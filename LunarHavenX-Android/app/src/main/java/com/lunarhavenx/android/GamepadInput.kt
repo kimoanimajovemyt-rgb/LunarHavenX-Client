@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,7 +111,7 @@ class GamepadInputState {
 }
 
 @Composable
-fun ControllerScreen(state: GamepadInputState) {
+fun ControllerScreen(state: GamepadInputState, onTouchSettings: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("CONTROLES E DISPOSITIVOS", color = Color(0xFF39D9FF), fontSize = 17.sp)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
@@ -146,6 +148,14 @@ fun ControllerScreen(state: GamepadInputState) {
             }
         }
         Spacer(Modifier.height(2.dp))
+        Button(
+            onClick = onTouchSettings,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087BFF)),
+            shape = RoundedCornerShape(10.dp)
+        ) {
+            Text("Configurar controles touch", fontSize = 12.sp)
+        }
         Text("Teclado e mouse externos serão encaminhados ao motor quando ele estiver integrado. Este painel valida a entrada reconhecida pelo Android; os comandos ainda não movimentam o Minecraft nesta etapa.",
             color = Color(0xFFFFD18B), fontSize = 11.sp)
     }
