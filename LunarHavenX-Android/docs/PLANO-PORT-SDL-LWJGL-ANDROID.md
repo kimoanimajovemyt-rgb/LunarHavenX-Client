@@ -16,7 +16,7 @@ Preparar a integração seletiva do renderer do Amethyst no LunarHavenX, mantend
 | Componente | Evidência no upstream fixado | Estratégia no LunarHavenX |
 |---|---|---|
 | Bootstrap JVM | app_pojavlauncher/src/main/jni/Android.mk compila pojavexec, incluindo jre_launcher.c e hooks | Portar seletivamente o bootstrap e revisar o cabeçalho/licença de cada fonte antes de compilar |
-| SDL Android | SDL-release.aar, fontes Java em org.libsdl.app e submódulo SDL3 | Preferir compilar SDL a partir do submódulo fixado; não copiar o AAR pré-compilado sem proveniência e licença verificadas |
+| SDL Android | SDL-release.aar rastreado, fontes Java em org.libsdl.app e declaração de submódulo SDL no .gitmodules; a árvore Git do commit fixado não expõe gitlink SDL correspondente | AAR rastreado foi identificado, mas não será copiado ao LunarHavenX até auditar seu conteúdo, licenças e ABI; obter fonte SDL reproduzível para build NDK |
 | SDL2 compatibility | Submódulo sdl2-compat declarado no .gitmodules | Incluir somente se a combinação escolhida de LWJGL/Minecraft exigir a API SDL2 |
 | LWJGL | Fontes modificadas em jre_lwjgl3glfw/lwjgl-3.3.3 e lwjgl-3.4.1; upstream gera JARs mesclados | Escolher uma versão compatível com o jogo e manter JARs Java separados dos binários nativos |
 | LWJGL natives | Upstream contém AARs nativos separados para LWJGL 3.3.3 e 3.4.1 | Recompilar/validar por ABI; nunca assumir que o AAR contém apenas ARM64 ou que corresponde ao commit sem conferir conteúdo |
@@ -52,14 +52,14 @@ Não usar natives Linux desktop no Android. A resolução de bibliotecas deve se
 
 ## Estado desta etapa
 
-**Auditoria de arquitetura concluída; portabilidade ainda não integrada.** A ponte JNI própria e o host MinecraftGameSurfaceView são preparação, não um renderer. A etapa atual não adiciona AARs ou bibliotecas nativas do Amethyst ao APK e não habilita JOGAR. O próximo incremento de código deve ser o módulo SDL host e os testes de ciclo de vida/eventos, após fechar a proveniência/licença do submódulo SDL.
+**Auditoria de arquitetura e sonda SDL3 concluídas; portabilidade ainda não integrada.** A ponte JNI própria e o host MinecraftGameSurfaceView são preparação, não um renderer. A etapa atual não adiciona AARs ou bibliotecas nativas do Amethyst ao APK e não habilita JOGAR. O próximo incremento de código deve ser o módulo SDL host e os testes de ciclo de vida/eventos, após fechar a proveniência/licença do submódulo SDL.
 
 
 ## Verificação adicional da fonte SDL no commit fixado
 
-Na revisão do commit `9423d6054115767b56de7ed0b83ed18fc1eba3c2`, o arquivo `.gitmodules` declara os caminhos `app_pojavlauncher/src/main/jni/SDL` e `app_pojavlauncher/src/main/jni/sdl2-compat`, mas esses caminhos não foram resolvidos como conteúdo acessível na árvore consultada desse commit. Portanto, ainda não há um SHA de gitlink verificável para fixar e reproduzir a compilação SDL a partir desse snapshot.
+Na revisão do commit `9423d6054115767b56de7ed0b83ed18fc1eba3c2`, o arquivo `.gitmodules` declara os caminhos `app_pojavlauncher/src/main/jni/SDL` e `app_pojavlauncher/src/main/jni/sdl2-compat`, mas a árvore Git consultada não contém gitlinks para esses caminhos. O snapshot contém `app_pojavlauncher/libs/SDL-release.aar`, headers SDL3 e classes Java `org.libsdl.app`, então há material de integração no upstream, mas a fonte SDL completa não está disponível como submódulo nesse commit.
 
-**Decisão:** não criar um submódulo SDL com branch móvel, não presumir o SHA do SDL e não adicionar dependências AAR de origem incerta. Antes de escrever o adaptador nativo, obter um commit SDL verificável, confirmar que ele corresponde às alterações esperadas pelo LWJGL modificado e registrar a licença/commit em um manifesto de dependências. Se a árvore upstream permanecer inconsistente, selecionar um snapshot SDL compatível de forma explícita e documentar o desvio.
+**Decisão:** não criar um submódulo SDL com branch móvel nem adicionar o AAR do upstream sem auditoria. O JNI do LunarHavenX agora possui uma sonda de disponibilidade SDL3 (`dlopen` + verificação dos símbolos `SDL_Init`/`SDL_Quit`), sem inicializar SDL. Isso permite detectar a biblioteca quando ela for empacotada, mas não substitui a integração do `SDLActivity`, ciclo de vida Android, superfície e eventos. O próximo passo é auditar o AAR rastreado e obter fonte SDL reproduzível para build NDK.
 
 ## Verificação do CI antes da próxima alteração de código
 
