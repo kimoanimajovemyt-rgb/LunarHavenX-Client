@@ -68,8 +68,7 @@ internal class MinecraftAccountAuthService(
             "https://api.minecraftservices.com/entitlements/mcstore",
             minecraftToken
         )
-        val entitlementItems = entitlements.optJSONArray("items")
-        val ownsJava = entitlementItems != null && entitlementItems.length() > 0
+        val ownsJava = hasMinecraftJavaEntitlement(entitlements)
         if (!ownsJava) {
             throw AuthenticationFlowException("A conta autenticou, mas a API não confirmou uma licença Minecraft Java.")
         }
@@ -175,5 +174,16 @@ internal class MinecraftAccountAuthService(
         private const val CONNECT_TIMEOUT_MS = 12_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val MAX_RESPONSE_BYTES = 1024 * 1024
+    }
+}
+
+
+/** Only recognized Java product entitlement identifiers count as ownership proof. */
+internal fun hasMinecraftJavaEntitlement(response: JSONObject): Boolean {
+    val items = response.optJSONArray("items") ?: return false
+    val recognized = setOf("game_minecraft", "product_minecraft")
+    return (0 until items.length()).any { index ->
+        val item = items.optJSONObject(index) ?: return@any false
+        item.optString("name") in recognized
     }
 }
