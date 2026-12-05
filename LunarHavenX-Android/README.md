@@ -29,3 +29,7 @@ O workflow `.github/workflows/build-launcher-android.yml` compila este projeto c
 ## Licenças
 
 O projeto Android novo é separado da implementação antiga. Qualquer biblioteca ou motor de terceiros que venha a ser incorporado deverá ter sua licença, avisos e obrigações preservados. Não serão copiados componentes proprietários de outros launchers.
+
+## Build atual
+
+O workflow de Android compila exclusivamente `LunarHavenX-Android/` e faz checkout com `submodules: false`; o ponteiro antigo do Zalith foi removido da branch ativa.
