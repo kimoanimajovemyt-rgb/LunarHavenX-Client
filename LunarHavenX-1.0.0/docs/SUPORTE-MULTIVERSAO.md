@@ -13,7 +13,7 @@ O Minecraft é baixado dos servidores oficiais. O perfil de jogo padrão é vani
 | Catálogo | Descobrir versões release do manifesto oficial Mojang | Implementado no launcher desktop |
 | Vanilla PC | Baixar dependências oficiais e iniciar versão selecionada | Implementado no núcleo; precisa de teste por versão/plataforma |
 | Vanilla Android | Gerenciar e iniciar versões pelo runtime Android derivado do Zalith | APK debug em compilação; ainda precisa teste em aparelho |
-| Cliente PvP 1.8.9 | Preservar cliente legado Forge | Fontes históricos presentes; build e integração precisam validação atual |
+| Cliente PvP 1.8.9 | Cliente legado Forge com HUD PvP próprio | HUD implementado nas fontes; build Forge e teste dentro do jogo ainda precisam validação |
 | HUD PvP 1.21.1 | HUD integrado via Fabric | Módulo compilou no CI; ainda requer teste em jogo |
 | Voz PC | Simple Voice Chat oficial em combinações suportadas | Não integrado ao launcher; exige cliente e servidor compatíveis |
 | Voz Android | Voz adaptada ao runtime mobile | Não implementada; Simple Voice Chat oficial não suporta Android |
@@ -29,6 +29,18 @@ A estratégia de adaptação é por famílias e APIs:
 - Minecraft 1.21.x: manter adaptadores por versão minor e loader. O módulo atual tem alvo 1.21.1/Fabric.
 
 Não há uma API universal que permita um único JAR de HUD funcionar em todas as versões do Minecraft. Cada adaptador precisa compilar e ser testado com a versão exata do jogo.
+
+
+### HUD PvP na versão 1.8.9
+
+A versão 1.8.9 também faz parte do escopo obrigatório do LunarHavenX PvP. O módulo Forge 1.8.9 já contém um HUD próprio em `client-mod/src/main/java/com/lunarhavenx/client/hud/LunarHudOverlay.java`, registrado no barramento de eventos do Forge. Os elementos implementados nas fontes incluem:
+- FPS, coordenadas XYZ, relógio, bioma e direção;
+- painel de armadura e status do jogador (vida, fome e efeitos);
+- keystrokes configuráveis e contador CPS para cliques esquerdo/direito;
+- editor visual, posições e escala ajustáveis, opacidade e opção de ativar/desativar;
+- atalhos de teclado para alternar o HUD e abrir as configurações.
+
+Isso é uma implementação de HUD para 1.8.9, não apenas uma promessa de adaptar o HUD 1.21.1. O workflow Forge 1.8.9 é separado e manual; portanto, a presença do código não substitui uma compilação verde e teste real no Minecraft 1.8.9. O objetivo é que PC e Android recebam a mesma experiência funcional nessa versão, respeitando as diferenças de renderização e controles de cada plataforma.
 
 ## Recursos do cliente PvP
 
