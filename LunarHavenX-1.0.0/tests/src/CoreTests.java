@@ -3,6 +3,8 @@ import com.lunarhavenx.client.core.*;
 import com.lunarhavenx.legacy.LegacyPvpSnapshot;
 import com.lunarhavenx.legacy.LegacyBridgeCodec;
 import com.lunarhavenx.legacy.LegacyBridgeChannel;
+import com.lunarhavenx.legacy.LegacyHudLayout;
+import com.lunarhavenx.legacy.LegacyHudLayoutStore;
 import com.lunarhavenx.legacy.LegacyBootstrapTransformer;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
