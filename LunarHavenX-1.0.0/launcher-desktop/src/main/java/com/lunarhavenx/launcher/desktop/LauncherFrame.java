@@ -2,6 +2,7 @@ package com.lunarhavenx.launcher.desktop;
 
 import com.lunarhavenx.launcher.core.LaunchService;
 import com.lunarhavenx.launcher.core.LauncherConfig;
+import com.lunarhavenx.launcher.core.VersionManager;
 import com.lunarhavenx.launcher.core.Platform;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
@@ -29,11 +30,11 @@ public final class LauncherFrame extends JFrame {
     private final LauncherConfig config = LauncherConfig.load(root);
     private final AccountStore store = new AccountStore(root);
     private Account account = store.load();
-    private final BufferedImage bg = loadImage("/assets/launcher_bg.jpg");
+    private final BufferedImage bg = BrandArtwork.createBanner(1600, 900);
 
     private final JLabel accountLabel = label("", 14, false);
     private final GlowButton loginButton = new GlowButton("ENTRAR COM MICROSOFT", false);
-    private final JComboBox<String> versionBox = new JComboBox<>(new String[]{"1.8.9 + Forge + LunarHavenX Client", "1.8.9 Vanilla (sem mod)"});
+    private final JComboBox<String> versionBox = new JComboBox<>(new String[]{"1.8.9"});
     private final JComboBox<String> profileBox = new JComboBox<>(new String[]{"Padrão (equilibrado)", "Baixo consumo (até 2 GB)", "Compatibilidade (Winlator / GameHub)"});
     private final JSlider ramSlider = new JSlider(2, 16, Math.max(2, Math.min(16, config.ramMb / 512)));
     private final JLabel ramLabel = label("", 13, false);
@@ -45,7 +46,7 @@ public final class LauncherFrame extends JFrame {
     public LauncherFrame() {
         super("LunarHavenX Launcher 1.0.0");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        BufferedImage icon = loadImage("/assets/icon.png");
+        BufferedImage icon = BrandArtwork.createIcon();
         if (icon != null) setIconImage(icon);
         setContentPane(new Background());
         getContentPane().setLayout(null);
@@ -55,7 +56,8 @@ public final class LauncherFrame extends JFrame {
         build();
         refreshAccountLabel();
         log("Pasta de dados: " + root);
-        log("Java 8 é necessário para o Minecraft 1.8.9; se não houver um instalado, o launcher baixa o Temurin 8.");
+        log("Versões vanilla oficiais: o launcher seleciona automaticamente Java 8, 16, 17 ou 21 conforme a versão do Minecraft.");
+        loadReleaseCatalog();
     }
 
     private void build() {
@@ -75,9 +77,9 @@ public final class LauncherFrame extends JFrame {
         loginButton.addActionListener(e -> onLoginButton());
         add(loginButton);
 
-        add(sectionTitle("VERSÃO", 232));
+        add(sectionTitle("VERSÃO DO MINECRAFT", 232));
         versionBox.setBounds(52, 256, 300, 30);
-        versionBox.setSelectedIndex(config.useForge ? 0 : 1);
+        versionBox.setSelectedItem(config.minecraftVersion);
         add(versionBox);
 
         add(sectionTitle("PERFIL DE DESEMPENHO", 298));
@@ -121,6 +123,29 @@ public final class LauncherFrame extends JFrame {
         sp.setBounds(400, 470, 650, 170);
         sp.setBorder(BorderFactory.createLineBorder(new Color(46, 197, 255, 120)));
         add(sp);
+    }
+
+    private void loadReleaseCatalog() {
+        versionBox.setEnabled(false);
+        new Thread(() -> {
+            try {
+                java.util.List<String> releases = VersionManager.releaseVersions();
+                SwingUtilities.invokeLater(() -> {
+                    DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+                    for (String release : releases) model.addElement(release);
+                    versionBox.setModel(model);
+                    versionBox.setSelectedItem(config.minecraftVersion);
+                    if (versionBox.getSelectedIndex() < 0) versionBox.setSelectedItem("1.8.9");
+                    versionBox.setEnabled(true);
+                    log("Catálogo oficial carregado: " + releases.size() + " versões estáveis.");
+                });
+            } catch (Exception e) {
+                SwingUtilities.invokeLater(() -> {
+                    versionBox.setEnabled(true);
+                    log("Não foi possível atualizar o catálogo online; mantendo a versão selecionada. " + e.getMessage());
+                });
+            }
+        }, "minecraft-release-catalog").start();
     }
 
     // ---------------------------------------------------------------- conta
@@ -322,7 +347,7 @@ public final class LauncherFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "Adicione uma conta Microsoft, Ely.by, LunarHavenX ou Offline antes de jogar.", "Conta necessária", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        config.useForge = versionBox.getSelectedIndex() == 0;
+        config.minecraftVersion = String.valueOf(versionBox.getSelectedItem());
         config.ramMb = ramSlider.getValue() * 512;
         config.performanceProfile = profileBox.getSelectedIndex() == 1 ? "LOW_MEMORY" : (profileBox.getSelectedIndex() == 2 ? "COMPATIBILITY" : "BALANCED");
         try { config.save(); } catch (IOException ignored) { }
