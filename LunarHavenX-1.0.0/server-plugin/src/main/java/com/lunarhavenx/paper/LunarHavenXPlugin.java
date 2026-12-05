@@ -115,7 +115,11 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
         String password = event.getMessage();
         pending.remove(id);
         if (System.currentTimeMillis() > login.expiresAt || password.isEmpty() || password.length() > 128) {
-            event.getPlayer().sendMessage(color("&cTempo esgotado ou senha inválida. Use /lhx login <usuario>."));
+            UUID playerId = id;
+            getServer().getScheduler().runTask(this, () -> {
+                Player player = getServer().getPlayer(playerId);
+                if (player != null) player.sendMessage(color("&cTempo esgotado ou senha inválida. Use /lhx login <usuario>."));
+            });
             return;
         }
         authenticating.add(id);
