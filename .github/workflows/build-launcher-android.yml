@@ -1,13 +1,11 @@
-name: Build LunarHavenX Android debug APK
+name: Build LunarHavenX Android (standalone)
 on:
   workflow_call:
   workflow_dispatch:
   push:
     branches: [dev/launcher]
     paths:
-      - ".gitmodules"
-      - "LunarHavenX-1.0.0/launcher-android/**"
-      - "LunarHavenX-1.0.0/docs/PLANO-ANDROID-IOS.md"
+      - "LunarHavenX-Android/**"
       - ".github/workflows/build-launcher-android.yml"
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,94 +13,42 @@ concurrency:
 
 permissions:
   contents: read
+
 jobs:
   build-android:
-    name: Compile Android debug APK
+    name: Build standalone Android debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
-      - name: Baixar repositório e submódulo
+      - name: Checkout sem submódulos externos
         uses: actions/checkout@v4
         with:
-          submodules: true
-          fetch-depth: 0
-      - name: Instalar JDK 8 para o toolchain do LWJGL 3.3.3
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "8"
-      - name: Preparar JDK 17 para Gradle e Android
+          submodules: false
+      - name: Instalar JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - name: Preparar Android SDK
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
-      - name: Instalar SDK e NDK exigidos pelo upstream
-        shell: bash
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      - name: Compilar APK debug independente
+        working-directory: LunarHavenX-Android
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Verificar APK
         run: |
-          # As dependências exigem API 37. O pacote oficial é android-37.0.
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;25.2.9519653"
-          # AGP procura android-37 pelo hash antigo; o SDK Manager instala android-37.0.
-          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
-            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
-          fi
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
-      - name: Preparar Rust e ABIs Android
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android, armv7-linux-androideabi, i686-linux-android, x86_64-linux-android
-      - name: Instalar cargo-ndk
-        run: cargo install cargo-ndk --locked
-      - name: Aplicar marca e remover assinatura upstream
-        run: python3 LunarHavenX-1.0.0/launcher-android/scripts/prepare_upstream.py LunarHavenX-1.0.0/launcher-android/upstream
-      - name: Compilar APKs ARM32 e ARM64 separados
-        working-directory: LunarHavenX-1.0.0/launcher-android/upstream
-        shell: bash
-        run: |
-          chmod +x ./gradlew
-          mkdir -p "$GITHUB_WORKSPACE/dist/android-32bit" "$GITHUB_WORKSPACE/dist/android-64bit"
-          for entry in "arm:32bit:armeabi-v7a" "arm64:64bit:arm64-v8a"; do
-            IFS=: read -r arch bits abi <<< "$entry"
-            echo "==> Compilando Android $bits ($abi)"
-            rm -rf ZalithLauncher/build/outputs/apk/debug
-            success=false
-            for attempt in 1 2 3; do
-              echo "Tentativa $attempt/3 para $abi"
-              if [ "$attempt" -eq 1 ]; then
-                if ./gradlew --no-daemon --stacktrace -Darch="$arch" :ZalithLauncher:assembleDebug; then success=true; break; fi
-              else
-                if ./gradlew --no-daemon --stacktrace --info --refresh-dependencies -Darch="$arch" :ZalithLauncher:assembleDebug; then success=true; break; fi
-              fi
-              if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
-            done
-            if [ "$success" != true ]; then echo "Falha definitiva para $abi"; exit 1; fi
-            mapfile -t apks < <(find ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print)
-            if [ "${#apks[@]}" -ne 1 ]; then
-              echo "Esperado exatamente um APK para $abi; encontrados: ${#apks[@]}"
-              printf '%s\\n' "${apks[@]}"
-              exit 1
-            fi
-            if [ "$bits" = "32bit" ]; then destination="$GITHUB_WORKSPACE/dist/android-32bit/LunarHavenX-Android-32bit-debug.apk";
-            else destination="$GITHUB_WORKSPACE/dist/android-64bit/LunarHavenX-Android-64bit-debug.apk"; fi
-            cp "${apks[0]}" "$destination"
-            sha256sum "$destination"
-            ls -lh "$destination"
-          done
-      - name: Publicar APK Android 32 bits
+          test -s LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publicar APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: LunarHavenX-Android-32-bit-ARMv7
-          path: dist/android-32bit/LunarHavenX-Android-32bit-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-      - name: Publicar APK Android 64 bits
-        uses: actions/upload-artifact@v4
-        with:
-          name: LunarHavenX-Android-64-bit-ARM64
-          path: dist/android-64bit/LunarHavenX-Android-64bit-debug.apk
+          name: LunarHavenX-Android-Standalone-debug
+          path: LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
