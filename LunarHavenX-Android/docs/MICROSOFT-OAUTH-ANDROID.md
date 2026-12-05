@@ -1,39 +1,63 @@
-# Login Microsoft no Android — MSAL + OAuth 2.0 / PKCE
+# Login Microsoft no Android — configuração do aplicativo
 
-O LunarHavenX Android usa a biblioteca oficial **Microsoft Authentication Library (MSAL) para Android**. Ela conduz o fluxo interativo pelo navegador, usa os mecanismos OAuth/OIDC compatíveis com clientes públicos e administra seu próprio cache de tokens. Não implementamos um client secret no APK.
+O LunarHavenX Android usa o SDK oficial MSAL para Android. O aplicativo é um **cliente público**: não deve conter client secret. O ID do aplicativo (client ID) é um identificador público, não uma senha.
 
-## Configuração do aplicativo Microsoft
+## 1. Registrar o aplicativo no Microsoft Entra
 
-1. Registre o LunarHavenX como aplicativo Android no Microsoft Entra.
-2. Use a ID de aplicativo (client ID) pública fornecida pelo portal.
-3. Registre os dois identificadores de pacote, pois o projeto gera variantes diferentes:
+Acesse o [Centro de administração do Microsoft Entra](https://entra.microsoft.com/) com uma conta que tenha permissão para registrar aplicativos.
+
+1. Abra **Identity > Applications > App registrations** e escolha **New registration**.
+2. Dê o nome **LunarHavenX Client Android**.
+3. Em tipos de conta, selecione **Accounts in any organizational directory and personal Microsoft accounts** para permitir contas Microsoft pessoais e organizacionais. Se o projeto for limitado a contas pessoais, a configuração poderá ser restringida posteriormente.
+4. Conclua o registro e copie o campo **Application (client) ID** da página Overview. Esse é o único valor de configuração que precisamos nesta etapa.
+5. Em **Authentication**, adicione a plataforma **Android**. Registre o nome do pacote e o hash de assinatura de cada variante que será testada:
    - Debug: `com.lunarhavenx.android.dev`
    - Release: `com.lunarhavenx.android`
-4. Para cada variante, registre o URI MSAL calculado com o pacote e o hash SHA-1 do certificado de assinatura:
-   `msauth://PACOTE/HASH_BASE64_DO_CERTIFICADO`
-5. Habilite o fluxo de cliente público conforme a configuração recomendada pelo portal Microsoft.
-6. No arquivo `LunarHavenX-Android/gradle.properties` local, defina:
+6. Use a opção de gerar o *development signature hash* para Debug e siga o comando indicado pelo portal Microsoft. Para Release, use o certificado de assinatura oficial de Release e registre seu hash separadamente.
+7. Salve as duas configurações Android. O portal gera os URIs MSAL correspondentes no formato `msauth://PACOTE/HASH`.
+8. Em **Authentication > Advanced settings**, confirme **Allow public client flows** como **Yes**, se solicitado pela configuração MSAL.
+
+A Microsoft documenta o formato Android como `msauth://<PACKAGE_NAME>/<SIGNATURE_HASH>`; pacote e hash precisam corresponder à assinatura instalada. Consulte a documentação oficial antes de publicar novas variantes.
+
+## 2. Configurar o ID público no Gradle
+
+Não coloque o ID em código-fonte Kotlin e não crie um client secret.
+
+No computador que compila o projeto, abra o arquivo de propriedades global do Gradle:
+
+- Windows: `%USERPROFILE%\.gradle\gradle.properties`
+- Linux/macOS: `~/.gradle/gradle.properties`
+
+Se o arquivo não existir, crie-o. Acrescente:
 
 ```properties
-MICROSOFT_CLIENT_ID=seu-client-id-publico
+MICROSOFT_CLIENT_ID=COLE_AQUI_O_APPLICATION_CLIENT_ID
 ```
 
-O hash muda conforme o certificado. Debug e release precisam usar os respectivos certificados/URIs. O manifesto recebe o applicationId de cada variante e a configuração MSAL calcula o hash do certificado instalado. Confira se os URIs calculados correspondem exatamente aos cadastrados no portal.
+Substitua o texto de exemplo pelo GUID **Application (client) ID** copiado do portal. Não inclua aspas. A propriedade global fica fora do repositório e é lida pelo Gradle durante a compilação.
 
-**Nunca adicione client secret, senha, código de autenticação ou token ao GitHub.** Aplicativos Android são clientes públicos; o client ID é um identificador público, não um segredo.
+Para CI, configure a variável de ambiente protegida `ORG_GRADLE_PROJECT_MICROSOFT_CLIENT_ID` no ambiente de build. Não coloque o valor em arquivos de workflow versionados.
 
-## O que está implementado nesta etapa
+## 3. Verificação
 
-- Inicialização do MSAL para contas Microsoft pessoais e organizacionais.
-- Solicitação interativa do escopo `XboxLive.signin`.
-- Fluxo OAuth 2.0 com PKCE conduzido pelo SDK oficial.
-- Persistência do token de acesso Xbox no cofre AES-GCM do Android Keystore.
-- Cache de renovação de tokens gerenciado pelo MSAL, sem copiar refresh token para o cofre próprio.
+Depois de configurar o ID:
 
-## O que ainda não está concluído
+1. Compile a variante Debug.
+2. Instale no Android e abra **Contas > Entrar com Microsoft**.
+3. Confirme que o navegador abre a tela Microsoft e retorna ao LunarHavenX.
+4. Confirme que o token Xbox é protegido pelo Android Keystore.
+5. Não considere a conta pronta para iniciar Minecraft ainda: Xbox Live, XSTS, Minecraft Services, perfil e entitlement Java são etapas seguintes.
 
-Receber um token Microsoft/Xbox não comprova que o jogador possui Minecraft Java. Ainda será necessário implementar e testar a troca Xbox Live, XSTS, autenticação Minecraft Services, leitura do perfil e validação do entitlement Java. Até lá, o aplicativo não deve liberar o botão de iniciar o jogo como se a licença já estivesse confirmada.
+Se o botão ainda indicar que falta configuração, confira se o GUID foi digitado corretamente e se o Gradle foi executado novamente após salvar o arquivo.
 
-## Testes
+## Segurança
 
-O build de CI consegue validar compilação, mas o login real exige client ID registrado, URIs corretos para os certificados usados e teste em Android físico/emulador. Não compartilhe credenciais pessoais para fazer esses testes.
+- Nunca compartilhe senha, código de autenticação, cookie, token de acesso ou refresh token.
+- Nunca crie ou adicione client secret ao APK.
+- Não envie o arquivo global `gradle.properties` ao GitHub.
+- O client ID pode aparecer na configuração do aplicativo, mas é melhor mantê-lo fora dos commits para separar cada ambiente.
+- Debug e Release usam assinaturas diferentes; cada hash precisa estar cadastrado no portal.
+
+## Estado
+
+O código MSAL e a leitura da propriedade Gradle estão preparados. O registro do aplicativo no Entra e o client ID real dependem do proprietário do aplicativo. O CI sem esse valor compila com o login desabilitado, por segurança.
