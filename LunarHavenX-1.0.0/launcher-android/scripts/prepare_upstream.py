@@ -180,5 +180,52 @@ private fun <E: TitledNavKey> TopBar("""
 if screen.count(surface_end) != 1:
     raise SystemExit("Final da tela principal mudou; overlay não foi inserido")
 screen = screen.replace(surface_end, overlay_end, 1)
+# Keep the same brand hierarchy as the desktop launcher: logo mark, name and subtitle.
+# Compose-native banner adapts to phone/tablet widths without copying Swing widgets.
+brand_banner = """            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                shape = MaterialTheme.shapes.large,
+                color = Color(0xFF080D28),
+                contentColor = Color.White
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "∞",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color(0xFF55D8FF)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "LUNARHAVENX",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "CLIENT  •  MINECRAFT VERSION HUB",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF55D8FF)
+                        )
+                    }
+                }
+            }
+
+"""
+if "LUNARHAVENX" not in screen or "brand_banner" in screen:
+    raise SystemExit("Tela principal já foi personalizada ou estrutura inesperada")
+topbar_anchor = """            TopBar(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp),"""
+if screen.count(topbar_anchor) != 1:
+    raise SystemExit("Ponto do cabeçalho principal mudou; revisão manual necessária")
+screen = screen.replace(topbar_anchor, brand_banner + topbar_anchor, 1)
 main_screen.write_text(screen, encoding="utf-8")
 print("Preparação Android concluída: marca aplicada, assinatura upstream removida, sem chaves de release.")
