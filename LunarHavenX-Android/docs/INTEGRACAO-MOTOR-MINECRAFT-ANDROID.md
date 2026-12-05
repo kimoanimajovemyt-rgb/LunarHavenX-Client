@@ -40,7 +40,7 @@ A revisão do commit upstream `9423d6054115767b56de7ed0b83ed18fc1eba3c2` encontr
 - `MinecraftGLSurface` integra superfície, toque, mouse, teclado e gamepad. Encaminha eventos de controle por `SDLActivity.handleKeyEvent()` e `SDLActivity.getMotionListener().onGenericMotion()`, e atualiza/destrói a superfície por meio de `SDLSurface`.
 - Portanto, copiar apenas `SDLActivity.java`, criar uma Activity vazia que a estenda ou ligar somente `libSDL3.so` não reproduz a integração funcional do Amethyst.
 
-O upstream também contém `SDL-release.aar` (4.064.412 bytes) e fontes Java SDL no mesmo commit. A presença do AAR no repositório não prova, por si só, que seu conteúdo, módulos Prefab, ABIs, classes Java e licença sejam compatíveis com a configuração atual do LunarHavenX. O AAR ainda não foi incorporado.
+O AAR foi inspecionado como ZIP no commit upstream fixado. Ele contém bibliotecas nativas SDL3 e SDL2-compat para `arm64-v8a`, `armeabi-v7a`, `x86` e `x86_64`, além dos arquivos de licença zlib em `assets/licenses/`. O `classes.jar` tem apenas 22 bytes (sem classes Java úteis) e não há pacote Prefab. Portanto, ele fornece os binários nativos, não o host Android Java. O binário não é versionado diretamente no repositório: `scripts/download-pinned-sdl-aar.sh` baixa o arquivo do commit imutável, valida tamanho, Git blob SHA e integridade ZIP, e o coloca em `app/libs/SDL-release.aar` (caminho ignorado pelo Git). O módulo app declara o AAR como dependência local; seus assets de licença são empacotados junto ao aplicativo.
 
 ## Contrato de eventos Android criado
 
@@ -50,7 +50,7 @@ Foi adicionado `MinecraftEngineEventSink`, um contrato independente de SDL, e `M
 - movimentos de mouse/controle;
 - pressionamento e liberação de teclas.
 
-O contrato não inicializa SDL nem cria um renderer. Ele separa a vista Android do futuro adaptador nativo e evita importar classes específicas do Amethyst para a UI. A implementação concreta só deve ser ligada depois que o AAR e as fontes Java correspondentes forem auditados e os binários nativos necessários forem empacotados. O adaptador deverá respeitar a thread exigida pelo motor e não poderá manter uma `Surface` depois de destruída.
+O contrato não inicializa SDL nem cria um renderer. Ele separa a vista Android do futuro adaptador nativo e evita importar classes específicas do Amethyst para a UI. O AAR nativo agora é empacotado pelo módulo app; a implementação concreta do host Java e a integração SDL/LWJGL ainda precisam ser portadas separadamente. O adaptador deverá respeitar a thread exigida pelo motor e não poderá manter uma `Surface` depois de destruída.
 
 ## Fonte upstream fixada e contrato JNI
 
@@ -60,13 +60,13 @@ O módulo `engine-bridge` contém a declaração Java compatível com a entrada 
 
 **Compatibilidade de build:** o commit upstream consultado usa Gradle 9.6.1, Android Gradle Plugin 9.3.1 e compileSdk 37; o LunarHavenX ainda usa Gradle 8.9, AGP 8.7.3 e compileSdk 35. Não é seguro incluir o aplicativo Amethyst inteiro como subprojeto Gradle. A integração precisa selecionar e portar os componentes de runtime/renderer, preservando o launcher próprio.
 
-**Licenças:** o repositório upstream declara LGPL-3.0, mas isso não significa que todos os arquivos tenham essa licença. A fonte Java SDL consultada identifica licença zlib; outros arquivos e binários podem ter termos diferentes. Qualquer incorporação exige revisão arquivo a arquivo e inclusão dos avisos/fontes correspondentes. Não copiar keystores ou arquivos de assinatura do upstream.
+**Licenças:** o repositório upstream declara LGPL-3.0, mas isso não significa que todos os arquivos tenham essa licença. O AAR inclui arquivos de licença zlib separados para SDL3 e SDL2-compat; eles são preservados como assets no APK. A fonte Java SDL também identifica licença zlib. Outros arquivos e binários podem ter termos diferentes. Qualquer incorporação adicional exige revisão arquivo a arquivo e inclusão dos avisos/fontes correspondentes. Não copiar keystores ou arquivos de assinatura do upstream.
 
 ## Trabalho necessário antes de habilitar JOGAR
 
-1. Auditar o conteúdo de `SDL-release.aar`: classes Java, módulos Prefab, versões, ABIs, dependências transitivas e licenças.
+1. Manter a origem e o SHA do AAR fixados; validar em CI que o SDL3 carrega e exporta `SDL_Init` e `SDL_Quit` nas ABIs de teste.
 2. Selecionar e portar o subconjunto SDL Java necessário, removendo dependências diretas de `MainActivity` e `MinecraftGLSurface` do Amethyst sem quebrar o contrato JNI.
-3. Integrar o host de superfície com SDL e com a janela/callbacks usados pelo LWJGL, incluindo recriação da superfície, pausa/retomada, perda de foco e teclado virtual.
+3. Portar o host Java SDL compatível com o fork, substituindo as dependências Pojav específicas por APIs do LunarHavenX; integrar a superfície com SDL e com a janela/callbacks usados pelo LWJGL, incluindo recriação, pausa/retomada, perda de foco e teclado virtual.
 4. Portar/ligar o renderer LWJGL do upstream, selecionando uma versão compatível com Minecraft 1.8.9.
 5. Portar/ligar os binários NDK para ARM64, incluindo a camada de tradução OpenGL, OpenAL e bibliotecas de compatibilidade LWJGL 2 necessárias ao Minecraft 1.8.9.
 6. Adaptar o bootstrap para consumir os arquivos instalados em `filesDir/minecraft`, runtime selecionado e token Minecraft obtido em memória pelo repositório de sessão. Nunca gravar token em argumentos de log, preferências ou arquivos de configuração.

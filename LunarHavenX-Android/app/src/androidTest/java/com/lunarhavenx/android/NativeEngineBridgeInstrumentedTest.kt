@@ -27,10 +27,12 @@ class NativeEngineBridgeInstrumentedTest {
     }
 
     @Test
-    fun sdl3RuntimeProbeDoesNotPretendTheLibraryIsIntegrated() {
+    fun sdl3NativeRuntimeIsPackagedAndExportsRequiredEntryPoints() {
         assertTrue(NativeEngineBridge.isLoaded)
-        // The app does not package SDL3 yet; a missing runtime must fail closed.
-        assertFalse(NativeEngineBridge.hasSdl3Runtime)
+        assertTrue(
+            "Pinned SDL3 native runtime or SDL_Init/SDL_Quit symbols are missing",
+            NativeEngineBridge.hasSdl3Runtime
+        )
     }
 
     @Test

@@ -37,6 +37,9 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: "emulator platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1"
+      - name: Baixar SDL AAR upstream fixado e verificar integridade
+        shell: bash
+        run: bash LunarHavenX-Android/scripts/download-pinned-sdl-aar.sh
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
         run: gradle --no-daemon --stacktrace :engine-bridge:testDebugUnitTest :engine-bridge:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug

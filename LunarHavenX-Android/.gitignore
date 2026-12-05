@@ -9,3 +9,6 @@ local.properties
 *.keystore
 secrets.properties
 gradle.properties.local
+
+# Reproducibly downloaded upstream native runtime (never hand-edit)
+app/libs/SDL-release.aar
