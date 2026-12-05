@@ -351,6 +351,7 @@ public class CoreTests {
         int clickHooks = 0;
         int editorGuards = 0;
         int earlyReturns = 0;
+        int guardFrames = 0;
         for (MethodNode method : inputNode.methods) {
             for (org.objectweb.asm.tree.AbstractInsnNode insn = method.instructions.getFirst();
                  insn != null; insn = insn.getNext()) {
@@ -363,12 +364,14 @@ public class CoreTests {
                             && "com/lunarhavenx/legacy/LegacyHudRenderer".equals(call.owner)
                             && "isEditorOpen".equals(call.name)) editorGuards++;
                 }
+                if (insn instanceof org.objectweb.asm.tree.FrameNode) guardFrames++;
                 if (insn.getOpcode() == Opcodes.RETURN) earlyReturns++;
             }
         }
         eq(clickHooks, 2, "transformer captura cliques esquerdo e direito sem automatizá-los");
         eq(editorGuards, 2, "transformer consulta editor antes dos cliques vanilla");
         eq(earlyReturns, 2, "transformer inclui saída antecipada para bloquear interação no mundo");
+        eq(guardFrames, 2, "transformer preserva stack map frames nas saídas antecipadas");
 
 
         System.out.println("HUD legado 1.8.9 / layout e persistência");
