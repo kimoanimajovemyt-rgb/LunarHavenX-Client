@@ -6,7 +6,9 @@ import com.lunarhavenx.client.gui.GuiLunarMainMenu;
 import com.lunarhavenx.client.hud.LunarHudOverlay;
 import com.lunarhavenx.client.input.LunarKeybindManager;
 import com.lunarhavenx.client.mobile.LunarMobileCompatibility;
+import io.netty.buffer.ByteBufOutputStream;
 import io.netty.buffer.Unpooled;
+import java.io.DataOutputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.C17PacketCustomPayload;
@@ -68,13 +70,15 @@ public class LunarHavenXMod {
       }
       if (this.identitySent || minecraft.getCurrentServerData() == null || minecraft.getNetHandler() == null) return;
       try {
-         PacketBuffer payload = new PacketBuffer(Unpooled.buffer());
-         payload.writeByte(1);
-         payload.writeUTF("LunarHavenX");
-         payload.writeUTF(VERSION);
-         minecraft.getNetHandler().addToSendQueue(new C17PacketCustomPayload("LHX|Identity", payload));
+         io.netty.buffer.ByteBuf data = Unpooled.buffer();
+         DataOutputStream output = new DataOutputStream(new ByteBufOutputStream(data));
+         output.writeByte(1);
+         output.writeUTF("LunarHavenX");
+         output.writeUTF(VERSION);
+         output.flush();
+         minecraft.getNetHandler().addToSendQueue(new C17PacketCustomPayload("LHX|Identity", new PacketBuffer(data)));
          this.identitySent = true;
-      } catch (RuntimeException ignored) {
+      } catch (Exception ignored) {
          // Identity is optional; a failed handshake must never affect joining a server.
       }
    }
