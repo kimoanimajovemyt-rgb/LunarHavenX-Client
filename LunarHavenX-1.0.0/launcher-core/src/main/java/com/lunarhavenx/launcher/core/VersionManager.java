@@ -266,7 +266,7 @@ public final class VersionManager {
     }
 
     // ---------------------------------------------------------------- downloads
-    static boolean upToDate(Download d) {
+    private static boolean upToDate(Download d) {
         try {
             if (!Files.isRegularFile(d.dest)) return false;
             if (d.size > 0 && Files.size(d.dest) != d.size) return false;
