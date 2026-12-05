@@ -39,7 +39,7 @@ jobs:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
-        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
       - name: Publicar relatórios dos testes Kotlin
         if: always()
         uses: actions/upload-artifact@v4
