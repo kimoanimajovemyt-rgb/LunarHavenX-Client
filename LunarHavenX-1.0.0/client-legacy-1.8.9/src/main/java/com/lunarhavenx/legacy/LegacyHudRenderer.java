@@ -8,6 +8,7 @@ import java.nio.file.Paths;
 public final class LegacyHudRenderer {
     private static final long WINDOW_MS = 1000L;
     private static final FrameStability FRAME_STABILITY = new FrameStability();
+    private static final AdaptivePerformanceAdvisor ADAPTIVE_ADVISOR = new AdaptivePerformanceAdvisor();
     private static final java.util.Deque<Long> LEFT = new java.util.ArrayDeque<Long>();
     private static final java.util.Deque<Long> RIGHT = new java.util.ArrayDeque<Long>();
     private static final LegacyHudLayout LAYOUT = new LegacyHudLayout();
@@ -63,6 +64,9 @@ public final class LegacyHudRenderer {
         long now = frameNowNs / 1000000L;
         updateFps(now);
         FRAME_STABILITY.record(frameNowNs);
+        AdaptivePerformanceAdvisor.Recommendation adaptiveRecommendation = ADAPTIVE_ADVISOR.update(
+                frameNowNs, FRAME_STABILITY.getSampleCount(), FRAME_STABILITY.getP95TenthsMs(),
+                FRAME_STABILITY.getSlowFramePercent());
         try {
             pollKeys();
             int left;
@@ -84,7 +88,9 @@ public final class LegacyHudRenderer {
 
             String title = "LunarHavenX | 1.8.9";
             String fpsText = "FPS " + fps + " | P95 " + FRAME_STABILITY.getP95MillisText() + "ms";
-            String stabilityText = FRAME_STABILITY.getStatus() + " | QUEDAS " + FRAME_STABILITY.getSlowFramePercent() + "%";
+            String stabilityText = FRAME_STABILITY.getStatus() + " | QUEDAS " + FRAME_STABILITY.getSlowFramePercent()
+                    + "% | AUTO: " + (adaptiveRecommendation == AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS
+                    ? "ECONOMIA" : "NORMAL");
             String cpsText = "CPS " + left + " | " + right;
             drawWidget(font, "brand", title, 0xFFFF5555, 8, 8);
             drawWidget(font, "fps", fpsText, 0xFFFFFFFF, 8, 20);
@@ -331,6 +337,14 @@ public final class LegacyHudRenderer {
 
         int getSlowFramePercent() {
             return slowFramePercent;
+        }
+
+        int getSampleCount() {
+            return count;
+        }
+
+        long getP95TenthsMs() {
+            return p95TenthsMs;
         }
 
         String getStatus() {
