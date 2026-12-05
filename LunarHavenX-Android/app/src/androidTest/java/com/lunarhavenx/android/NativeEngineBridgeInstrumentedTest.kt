@@ -44,9 +44,9 @@ class NativeEngineBridgeInstrumentedTest {
     }
 
     @Test
-    fun nativeSdlMainEntryPointRemainsAbsentUntilEngineBootstrapIsImplemented() {
+    fun nativeSdlMainEntryPointIsExportedByTheEngineLibrary() {
         assertTrue(NativeEngineBridge.isLoaded)
-        assertFalse("SDL_main must not be reported until a real SDL host entry point exists", NativeEngineBridge.hasSdlMain)
+        assertTrue("The SDL host entry point must be exported by lunarhavenx_engine", NativeEngineBridge.hasSdlMain)
     }
 
     @Test
