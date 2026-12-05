@@ -4,10 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf build dist
-mkdir -p build/classes build/tests dist/client
+mkdir -p build/classes build/legacy-classes build/tests dist/client
 find launcher-core client-core launcher-desktop -name '*.java' -print0 | xargs -0 javac --release 17 -encoding UTF-8 -d build/classes
-javac --release 17 -encoding UTF-8 -cp build/classes -d build/tests tests/src/CoreTests.java
-java -cp build/classes:build/tests CoreTests
+find client-legacy-1.8.9/src/main/java -name '*.java' -print0 | xargs -0 javac --release 8 -encoding UTF-8 -d build/legacy-classes
+javac --release 17 -encoding UTF-8 -cp build/classes:build/legacy-classes -d build/tests tests/src/CoreTests.java
+java -cp build/classes:build/legacy-classes:build/tests CoreTests
 cp -r launcher-desktop/src/main/resources/assets build/classes/
 printf 'Main-Class: com.lunarhavenx.launcher.desktop.Main\n' > build/manifest.txt
 jar --create --file dist/LunarHavenX-Launcher.jar --manifest build/manifest.txt -C build/classes .
