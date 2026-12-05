@@ -155,6 +155,28 @@ public class CoreTests {
         } catch (java.io.IOException e) { traversalRejected = true; }
         check(traversalRejected, "rejeita path traversal no ZIP");
 
+        VersionAdapterRegistry adapterRegistry = new VersionAdapterRegistry();
+        VersionAdapterDescriptor classicAdapter = new VersionAdapterDescriptor(
+                "minecraft-1-8-9", "1.8.9", "classic",
+                EnumSet.of(VersionCapability.FPS, VersionCapability.PING,
+                        VersionCapability.CPS, VersionCapability.KEYSTROKES), true);
+        adapterRegistry.register(classicAdapter);
+        eq(adapterRegistry.size(), 1, "registro de adaptadores");
+        check(adapterRegistry.findVersion("1.8.9").isPresent(), "busca adaptador pela versão");
+        check(adapterRegistry.findId("minecraft-1-8-9").isPresent(), "busca adaptador pelo ID");
+        check(classicAdapter.supports(VersionCapability.CPS), "capacidade declarada pelo adaptador");
+        boolean duplicateVersionRejected = false;
+        try {
+            adapterRegistry.register(new VersionAdapterDescriptor(
+                    "minecraft-1-8-9-alt", "1.8.9", "classic", Set.of(), true));
+        } catch (IllegalArgumentException e) { duplicateVersionRejected = true; }
+        check(duplicateVersionRejected, "versão duplicada de adaptador rejeitada");
+        boolean invalidVersionRejected = false;
+        try {
+            new VersionAdapterDescriptor("invalid-version", "1.8", "classic", Set.of(), true);
+        } catch (IllegalArgumentException e) { invalidVersionRejected = true; }
+        check(invalidVersionRejected, "versão Minecraft malformada rejeitada");
+
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
         c.ramMb = 4096; c.msClientId = "abc"; c.minecraftVersion = "1.21.1"; c.save();
