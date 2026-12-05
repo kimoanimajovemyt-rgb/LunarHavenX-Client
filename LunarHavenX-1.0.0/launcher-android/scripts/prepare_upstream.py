@@ -11,7 +11,9 @@ root = Path(sys.argv[1]).resolve()
 props = root / "ZalithLauncher" / "gradle.properties"
 gradle = root / "ZalithLauncher" / "build.gradle.kts"
 main_screen = root / "ZalithLauncher" / "src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt"
-for path in (props, gradle, main_screen):
+settings = root / "settings.gradle.kts"
+root_gradle_props = root / "gradle.properties"
+for path in (props, gradle, main_screen, settings, root_gradle_props):
     if not path.is_file():
         raise SystemExit(f"Arquivo upstream esperado ausente: {path}")
 
@@ -87,6 +89,28 @@ if text.count(line) != 1:
 text = text.replace(line, "", 1)
 gradle.write_text(text, encoding="utf-8")
 
+# CI installs both required JDK toolchains directly, so Foojay's settings
+# plugin is unnecessary and would add another external plugin resolution.
+settings_text = settings.read_text(encoding="utf-8")
+foojay_block = '''plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version("1.0.0")
+}
+
+'''
+if settings_text.count(foojay_block) != 1:
+    raise SystemExit("Bloco Foojay upstream mudou; revisão manual necessária")
+settings_text = settings_text.replace(foojay_block, "", 1)
+settings.write_text(settings_text, encoding="utf-8")
+
+toolchain_property = "org.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64"
+gradle_props_text = root_gradle_props.read_text(encoding="utf-8")
+gradle_props_lines = [
+    line for line in gradle_props_text.splitlines()
+    if not line.strip().startswith("org.gradle.java.installations.fromEnv=")
+]
+gradle_props_lines.append(toolchain_property)
+root_gradle_props.write_text("\\n".join(gradle_props_lines) + "\\n", encoding="utf-8")
+
 for name in ("zalith_launcher.jks", "zalith_launcher_debug.jks"):
     key_file = root / "ZalithLauncher" / name
     if key_file.exists():
@@ -113,81 +137,6 @@ if "LunarHavenX — Unofficial Modified Versions" in screen:
     raise SystemExit("Identificação legal já aplicada; evite duplicar")
 screen = screen.replace(marker, notice + marker, 1)
 
-# A lightweight brand loading overlay is shown while launcher tasks are active.
-screen = screen.replace(
-    "var taskRunning by remember { mutableStateOf(true) }",
-    "var taskRunning by remember { mutableStateOf(false) }",
-    1,
-)
-screen = screen.replace("taskRunning = noTasks", "taskRunning = !noTasks", 1)
-surface_start = """    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = backgroundColor,
-        contentColor = onBackgroundColor()
-    ) {"""
-if screen.count(surface_start) != 1:
-    raise SystemExit("Estrutura Surface da tela principal mudou; revisão manual necessária")
-screen = screen.replace(
-    surface_start,
-    """    Box(modifier = Modifier.fillMaxSize()) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = backgroundColor,
-        contentColor = onBackgroundColor()
-    ) {""",
-    1,
-)
-surface_end = """        }
-    }
-}
-
-@Composable
-private fun <E: TitledNavKey> TopBar("""
-overlay_end = """        }
-    }
-    if (taskRunning) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color(0xE8070B24)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(28.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "LUNARHAVENX",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color(0xFF55D8FF)
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Preparando sua versão do Minecraft…",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(0.72f),
-                    color = Color(0xFF55D8FF)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "LunarHavenX Client • carregamento otimizado",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFB9C9E8)
-                )
-            }
-        }
-    }
-    }
-}
-
-@Composable
-private fun <E: TitledNavKey> TopBar("""
-if screen.count(surface_end) != 1:
-    raise SystemExit("Final da tela principal mudou; overlay não foi inserido")
-screen = screen.replace(surface_end, overlay_end, 1)
 # Keep the same brand hierarchy as the desktop launcher: logo mark, name and subtitle.
 # Compose-native banner adapts to phone/tablet widths without copying Swing widgets.
 brand_banner = """            Surface(
@@ -268,8 +217,13 @@ adaptive.mkdir(parents=True, exist_ok=True)
 # Re-reading the source here would discard that insertion before banner injection.
 
 screen = screen.replace(
+    'import androidx.compose.foundation.clickable',
+    'import androidx.compose.foundation.Image\\nimport androidx.compose.foundation.clickable',
+    1,
+)
+screen = screen.replace(
     'import androidx.compose.ui.graphics.Color',
-    'import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.res.painterResource\nimport androidx.compose.ui.layout.ContentScale',
+    'import androidx.compose.ui.graphics.Color\\nimport androidx.compose.ui.layout.ContentScale',
     1,
 )
 banner_anchor = '            Surface(\n                modifier = Modifier\n                    .fillMaxWidth()\n                    .padding(horizontal = 12.dp, vertical = 6.dp),'
