@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +52,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
 
 private val Space = Color(0xFF03091F)
 private val Panel = Color(0xFF081632)
@@ -117,6 +120,13 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
     var selectedVersion by remember { mutableStateOf(versionPreferences.getString("selected_version", "1.8.9") ?: "1.8.9") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    val installScope = rememberCoroutineScope()
+    var installingMinecraft by remember { mutableStateOf(false) }
+    var installMessage by remember { mutableStateOf<String?>(null) }
+    var installProgress by remember { mutableStateOf<MinecraftVersionInstaller.Progress?>(null) }
+    var installedMinecraft by remember(selectedVersion) {
+        mutableStateOf(File(context.filesDir, "minecraft/versions/$selectedVersion/$selectedVersion.jar").isFile)
+    }
 
     LaunchedEffect(Unit) {
         gamepadInput.refreshConnectedDevices()
@@ -150,6 +160,33 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
                 when (selectedTab) {
                     "Início" -> HomeScreen(
                         selectedVersion = selectedVersion,
+                        installedMinecraft = installedMinecraft,
+                        installingMinecraft = installingMinecraft,
+                        installProgress = installProgress,
+                        installMessage = installMessage,
+                        onInstall = {
+                            if (!installingMinecraft) {
+                                installingMinecraft = true
+                                installMessage = null
+                                installProgress = null
+                                installScope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            MinecraftVersionInstaller().install(
+                                                selectedVersion,
+                                                File(context.filesDir, "minecraft")
+                                            ) { progress -> installProgress = progress }
+                                        }
+                                    }.onSuccess {
+                                        installedMinecraft = true
+                                        installMessage = "Arquivos oficiais do Minecraft Java $selectedVersion instalados e verificados."
+                                    }.onFailure { failure ->
+                                        installMessage = failure.message ?: "Não foi possível instalar esta versão."
+                                    }
+                                    installingMinecraft = false
+                                }
+                            }
+                        },
                         onVersions = { selectedTab = "Versões" },
                         onAccounts = { selectedTab = "Contas" }
                     )
@@ -221,6 +258,11 @@ private fun Header() {
 @Composable
 private fun HomeScreen(
     selectedVersion: String,
+    installedMinecraft: Boolean,
+    installingMinecraft: Boolean,
+    installProgress: MinecraftVersionInstaller.Progress?,
+    installMessage: String?,
+    onInstall: () -> Unit,
     onVersions: () -> Unit,
     onAccounts: () -> Unit
 ) {
@@ -297,6 +339,47 @@ private fun HomeScreen(
             Text("LunarHavenX Client está chegando ao Android!", color = Color.White, fontWeight = FontWeight.Bold)
             Text("Uma experiência independente, com interface própria e recursos desenvolvidos para jogar no celular.", color = Muted, fontSize = 12.sp)
             Text("O motor de jogo ainda está em desenvolvimento.", color = Color(0xFFFFD18B), fontSize = 10.sp)
+        }
+    }
+
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(17.dp),
+        border = BorderStroke(1.dp, Line),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("MINECRAFT JAVA $selectedVersion", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                if (installedMinecraft) "Arquivos oficiais instalados neste aparelho."
+                else "O jogo ainda não foi instalado neste aparelho.",
+                color = Muted, fontSize = 11.sp
+            )
+            if (installingMinecraft) {
+                CircularProgressIndicator(color = Cyan)
+                installProgress?.let {
+                    Text("Baixando " + it.currentFile + " (" + it.completed + "/" + it.total + ")", color = Muted, fontSize = 10.sp)
+                }
+            }
+            installMessage?.let { Text(it, color = if (installedMinecraft) Cyan else Color(0xFFFFC078), fontSize = 11.sp) }
+            Button(
+                onClick = onInstall,
+                enabled = !installingMinecraft,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Blue, disabledContainerColor = PanelLight)
+            ) {
+                Text(if (installingMinecraft) "Instalando arquivos..." else if (installedMinecraft) "Verificar / reinstalar arquivos" else "Instalar Minecraft $selectedVersion")
+            }
+            Button(
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(disabledContainerColor = PanelLight)
+            ) { Text("JOGAR — motor Android ainda em integração") }
+            Text(
+                "A instalação baixa arquivos oficiais e bibliotecas Java comuns. O jogo ainda não pode iniciar: faltam as bibliotecas nativas Android/LWJGL e o serviço de execução gráfica.",
+                color = Color(0xFFFFD18B), fontSize = 10.sp
+            )
         }
     }
 
