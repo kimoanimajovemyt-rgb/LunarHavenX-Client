@@ -10,13 +10,16 @@ package com.lunarhavenx.android
 object AndroidRuntimeCatalog {
     private const val RELEASE_BASE =
         "https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/download/release/"
+    private const val JAVA8_RELEASE_BASE =
+        "https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/download/download_jre8/"
 
     private fun arm64(
         major: Int,
         fileName: String,
-        sha256: String
+        sha256: String,
+        releaseBase: String = RELEASE_BASE
     ) = JavaRuntimePackageInstaller.PackageSpec(
-        downloadUrl = RELEASE_BASE + fileName,
+        downloadUrl = releaseBase + fileName,
         sha256 = sha256,
         abi = JavaRuntimeManager.ABI_ARM64,
         javaMajor = major,
@@ -25,6 +28,12 @@ object AndroidRuntimeCatalog {
     )
 
     val arm64Packages: Map<Int, JavaRuntimePackageInstaller.PackageSpec> = mapOf(
+        8 to arm64(
+            major = 8,
+            fileName = "jre8-android-arm64.tar.xz",
+            sha256 = "9a59124d9791957d55c68be664ab76831f336cf2e1e1cd4414220c6fdbf0e06d",
+            releaseBase = JAVA8_RELEASE_BASE
+        ),
         17 to arm64(
             major = 17,
             fileName = "jre17-android-arm64.tar.xz",
