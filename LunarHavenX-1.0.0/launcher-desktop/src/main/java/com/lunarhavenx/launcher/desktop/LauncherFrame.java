@@ -42,6 +42,7 @@ public final class LauncherFrame extends JFrame {
     private final JProgressBar bar = new JProgressBar(0, 1000);
     private final JLabel status = label("Pronto.", 13, false);
     private final JTextArea log = new JTextArea();
+    private volatile LoadingDialog loadingDialog;
 
     public LauncherFrame() {
         super("LunarHavenX Launcher 1.0.0");
@@ -352,6 +353,8 @@ public final class LauncherFrame extends JFrame {
         config.performanceProfile = profileBox.getSelectedIndex() == 1 ? "LOW_MEMORY" : (profileBox.getSelectedIndex() == 2 ? "COMPATIBILITY" : "BALANCED");
         try { config.save(); } catch (IOException ignored) { }
         playButton.setEnabled(false);
+        loadingDialog = new LoadingDialog(this, config.minecraftVersion);
+        SwingUtilities.invokeLater(() -> loadingDialog.setVisible(true));
         new Thread(() -> {
             try {
                 if (!account.accessValid()) {
@@ -368,13 +371,18 @@ public final class LauncherFrame extends JFrame {
                 log("ERRO: " + e.getMessage());
                 setStatus("Falhou: " + e.getMessage(), 0);
             } finally {
-                SwingUtilities.invokeLater(() -> playButton.setEnabled(true));
+                SwingUtilities.invokeLater(() -> {
+                    playButton.setEnabled(true);
+                    if (loadingDialog != null) { loadingDialog.dispose(); loadingDialog = null; }
+                });
             }
         }, "launch").start();
     }
 
     // ---------------------------------------------------------------- util UI
     private void setStatus(String text, double fraction) {
+        LoadingDialog current = loadingDialog;
+        if (current != null) current.updateStatus(text, fraction);
         SwingUtilities.invokeLater(() -> {
             status.setText(text.length() > 46 ? text.substring(0, 45) + "…" : text);
             status.setToolTipText(text);
