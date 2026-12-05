@@ -121,9 +121,10 @@ public class CoreTests {
 
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
-        c.ramMb = 4096; c.msClientId = "abc"; c.save();
+        c.ramMb = 4096; c.msClientId = "abc"; c.minecraftVersion = "1.21.1"; c.save();
         LauncherConfig c2 = LauncherConfig.load(tmp);
         eq(c2.ramMb, 4096, "config persiste RAM");
+        eq(c2.minecraftVersion, "1.21.1", "config persiste versão do Minecraft");
 
         System.out.println("\n" + passed + " ok, " + failures + " falhas");
         System.exit(failures == 0 ? 0 : 1);
