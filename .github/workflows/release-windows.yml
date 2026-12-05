@@ -82,4 +82,4 @@ jobs:
         run: |
           $version = "${{ inputs.version }}"
           $tag = "windows-v$version"
-          gh release create $tag release-assets/* --repo $env:GITHUB_REPOSITORY --title "LunarHavenX Client $version — Windows" --prerelease --generate-notes --notes "Primeira prévia do LunarHavenX Client para Windows. Inclui instalador EXE, pacote portátil e SHA256SUMS. Esta é uma versão Preview; teste instalação, inicialização e login. A integração completa com Bedrock e Horizon ainda está em desenvolvimento."
+          gh release create $tag release-assets/* --repo $env:GITHUB_REPOSITORY --title "LunarHavenX Client $version — Windows" --prerelease --target dev/launcher --notes "Primeira prévia do LunarHavenX Client para Windows. Inclui instalador EXE, pacote portátil e SHA256SUMS. Esta é uma versão Preview; teste instalação, inicialização e login. A integração completa com Bedrock e Horizon ainda está em desenvolvimento."
