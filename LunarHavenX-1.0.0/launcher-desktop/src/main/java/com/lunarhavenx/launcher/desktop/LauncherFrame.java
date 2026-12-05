@@ -269,7 +269,8 @@ public final class LauncherFrame extends JFrame {
             loginButton.setText("ADICIONAR CONTA");
         } else {
             skinMenuItem.setEnabled(account.isLunarHavenX());
-            String provider = account.isOffline() ? "Offline" : (account.isElyBy() ? "Ely.by" : (account.isLunarHavenX() ? "LunarHavenX" : "Microsoft"));
+            String provider = account.isOffline() ? "Offline" : (account.isElyBy() ? "Ely.by · sessão temporária"
+                    : (account.isLunarHavenX() ? "LunarHavenX · sessão temporária" : "Microsoft · sessão temporária"));
             accountLabel.setText("Jogador: " + account.name + " (" + provider + ")");
             loginButton.setText("TROCAR / SAIR DA CONTA");
         }
