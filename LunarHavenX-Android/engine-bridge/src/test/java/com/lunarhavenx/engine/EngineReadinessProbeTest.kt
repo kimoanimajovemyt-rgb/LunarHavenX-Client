@@ -14,7 +14,7 @@ class EngineReadinessProbeTest {
             val gameJar = File(root, "1.8.9.jar").apply { writeText("client") }
             val runtime = File(root, "runtime").apply {
                 mkdirs()
-                File(this, "release").writeText("JAVA_VERSION=\\\"1.8.0\\\"")
+                File(this, "release").writeText("JAVA_VERSION=1.8.0")
             }
             val result = EngineReadinessProbe.inspect(nativeDir, gameJar, runtime, "arm64-v8a", false, false)
             assertFalse(result.canLaunch)
@@ -36,7 +36,7 @@ class EngineReadinessProbeTest {
             val gameJar = File(root, "1.8.9.jar").apply { writeText("client") }
             val runtime = File(root, "runtime").apply {
                 mkdirs()
-                File(this, "release").writeText("JAVA_VERSION=\\\"1.8.0\\\"")
+                File(this, "release").writeText("JAVA_VERSION=1.8.0")
             }
             val result = EngineReadinessProbe.inspect(nativeDir, gameJar, runtime, "arm64-v8a", true, false)
             assertFalse(result.canLaunch)
