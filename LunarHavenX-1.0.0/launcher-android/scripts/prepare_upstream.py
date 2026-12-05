@@ -264,7 +264,9 @@ adaptive.mkdir(parents=True, exist_ok=True)
     encoding="utf-8",
 )
 # The banner is part of the same Compose header used on Android.
-screen = main_screen.read_text(encoding="utf-8")
+# Preserve the in-memory screen: it already contains the LunarHavenX header.
+# Re-reading the source here would discard that insertion before banner injection.
+
 screen = screen.replace(
     'import androidx.compose.ui.graphics.Color',
     'import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.res.painterResource\nimport androidx.compose.ui.layout.ContentScale',
