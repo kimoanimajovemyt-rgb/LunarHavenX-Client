@@ -109,7 +109,7 @@ public final class LegacyHudRenderer {
         alpha = alpha * LAYOUT.getOpacity() / 100;
         int finalColor = (color & 0x00FFFFFF) | (alpha << 24);
         float scale = LAYOUT.getScale() / 100.0F;
-        Object gl = Class.forName("org.lwjgl.opengl.GL11");
+        Class<?> gl = Class.forName("org.lwjgl.opengl.GL11");
         gl.getMethod("glPushMatrix").invoke(null);
         try {
             gl.getMethod("glTranslatef", Float.TYPE, Float.TYPE, Float.TYPE)
