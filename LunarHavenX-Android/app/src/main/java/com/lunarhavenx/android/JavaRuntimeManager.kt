@@ -7,8 +7,8 @@ import java.io.File
 /**
  * Detects and validates app-private Java runtimes for the future game launch service.
  *
- * This class deliberately does not download or execute a JVM yet. A runtime is considered
- * installed only when its release metadata and executable are present and match the device ABI.
+ * Runtime package download and extraction are handled by JavaRuntimePackageInstaller.
+ * This class validates an installed runtime's metadata and target device ABI.
  */
 object JavaRuntimeManager {
     const val ABI_ARM64 = "arm64-v8a"
