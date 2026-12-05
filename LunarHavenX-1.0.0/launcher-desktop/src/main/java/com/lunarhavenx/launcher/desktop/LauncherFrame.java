@@ -3,6 +3,7 @@ package com.lunarhavenx.launcher.desktop;
 import com.lunarhavenx.launcher.core.LaunchService;
 import com.lunarhavenx.launcher.core.LauncherConfig;
 import com.lunarhavenx.launcher.core.VersionManager;
+import com.lunarhavenx.launcher.core.PortableInstancePackage;
 import com.lunarhavenx.launcher.core.Platform;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
@@ -14,6 +15,7 @@ import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.FileOutputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -50,6 +52,7 @@ public final class LauncherFrame extends JFrame {
         BufferedImage icon = BrandArtwork.createIcon();
         if (icon != null) setIconImage(icon);
         setContentPane(new Background());
+        setJMenuBar(buildMenu());
         getContentPane().setLayout(null);
         setSize(1100, 690);
         setResizable(false);
@@ -59,6 +62,49 @@ public final class LauncherFrame extends JFrame {
         log("Pasta de dados: " + root);
         log("Versões vanilla oficiais: o launcher seleciona automaticamente Java 8, 16, 17 ou 21 conforme a versão do Minecraft.");
         loadReleaseCatalog();
+    }
+
+    private JMenuBar buildMenu() {
+        JMenuBar bar = new JMenuBar();
+        JMenu file = new JMenu("Arquivo");
+        JMenuItem export = new JMenuItem("Exportar instalação .lhxpack…");
+        export.addActionListener(e -> exportDefaultInstance());
+        file.add(export);
+        bar.add(file);
+        return bar;
+    }
+
+    private void exportDefaultInstance() {
+        Path instance = new LaunchService(root, config).instanceDir();
+        if (!java.nio.file.Files.isDirectory(instance)) {
+            JOptionPane.showMessageDialog(this, "Ainda não existe uma instalação para exportar. Inicie o Minecraft primeiro.",
+                    "Exportar .lhxpack", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Exportar instalação LunarHavenX");
+        chooser.setSelectedFile(new java.io.File("LunarHavenX-" + config.minecraftVersion + ".lhxpack"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        java.io.File target = chooser.getSelectedFile();
+        if (!target.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".lhxpack"))
+            target = new java.io.File(target.getParentFile(), target.getName() + ".lhxpack");
+        final java.io.File output = target;
+        new Thread(() -> {
+            try (FileOutputStream stream = new FileOutputStream(output)) {
+                PortableInstancePackage.InstanceInfo info = new PortableInstancePackage.InstanceInfo(
+                        "default-" + config.minecraftVersion.replace('.', '-'),
+                        "Minecraft " + config.minecraftVersion, config.minecraftVersion,
+                        null, null, "lunarhavenx-pc");
+                PortableInstancePackage.exportPackage(instance, info, stream);
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Pacote criado com sucesso:\\n" + output.getAbsolutePath(),
+                        "Exportação concluída", JOptionPane.INFORMATION_MESSAGE));
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Não foi possível exportar: " + ex.getMessage(),
+                        "Falha na exportação", JOptionPane.ERROR_MESSAGE));
+            }
+        }, "lhxpack-export").start();
     }
 
     private void build() {
