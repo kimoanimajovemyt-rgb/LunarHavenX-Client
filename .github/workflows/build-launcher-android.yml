@@ -40,17 +40,34 @@ jobs:
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
-      - name: Gerar Signature Hash MSAL do APK debug
+      - name: Gerar Signature Hash MSAL a partir do APK assinado
         shell: bash
         run: |
           set -euo pipefail
-          KEYSTORE="$HOME/.android/debug.keystore"
-          test -f "$KEYSTORE" || { echo "::error::O keystore debug não foi criado pela compilação."; exit 1; }
-          HASH="$(keytool -exportcert -alias androiddebugkey -keystore "$KEYSTORE" -storepass android | openssl sha1 -binary | openssl base64 -A)"
-          test -n "$HASH"
+          APK_DIR="LunarHavenX-Android/app/build/outputs/apk/debug"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | sort)
+          test "${#APKS[@]}" -gt 0 || { echo "::error::Nenhum APK debug foi encontrado."; exit 1; }
+          test -x "$APKSIGNER" || { echo "::error::apksigner não foi encontrado no Android SDK."; exit 1; }
+
+          EXPECTED_HASH=""
+          for APK in "${APKS[@]}"; do
+            CERT_SHA1="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-1 digest:/ { print $2; exit }' | tr -d ':[:space:]')"
+            test "${#CERT_SHA1}" -eq 40 || { echo "::error::Não foi possível ler o SHA-1 do certificado em $APK."; exit 1; }
+            HASH="$(printf '%s' "$CERT_SHA1" | xxd -r -p | openssl base64 -A)"
+            test -n "$HASH"
+            if [[ -z "$EXPECTED_HASH" ]]; then
+              EXPECTED_HASH="$HASH"
+            elif [[ "$HASH" != "$EXPECTED_HASH" ]]; then
+              echo "::error::Os APKs foram assinados com certificados diferentes."
+              exit 1
+            fi
+            echo "Assinatura verificada: $APK"
+          done
+
           echo "Pacote Android debug: com.lunarhavenx.android.dev"
-          echo "MSAL Signature Hash: $HASH"
-          echo "::notice title=MSAL Android Signature Hash::$HASH"
+          echo "MSAL Signature Hash (Base64): $EXPECTED_HASH"
+          echo "::notice title=MSAL Android Signature Hash::$EXPECTED_HASH"
       - name: Publicar relatórios dos testes Kotlin
         if: always()
         uses: actions/upload-artifact@v4
