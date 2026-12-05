@@ -6,6 +6,10 @@ import com.lunarhavenx.client.gui.GuiLunarMainMenu;
 import com.lunarhavenx.client.hud.LunarHudOverlay;
 import com.lunarhavenx.client.input.LunarKeybindManager;
 import com.lunarhavenx.client.mobile.LunarMobileCompatibility;
+import io.netty.buffer.Unpooled;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.network.play.client.C17PacketCustomPayload;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraftforge.client.event.GuiOpenEvent;
@@ -26,6 +30,7 @@ public class LunarHavenXMod {
    public static final String VERSION = "0.5.9-alpha";
    // Avoid replaying the startup animation on every return to the main menu.
    private boolean loadingScreenShown;
+   private boolean identitySent;
 
    @EventHandler
    public void preInit(FMLPreInitializationEvent event) {
@@ -55,11 +60,31 @@ public class LunarHavenXMod {
       }
    }
 
+   private void sendClientIdentity() {
+      Minecraft minecraft = Minecraft.getMinecraft();
+      if (minecraft.theWorld == null) {
+         this.identitySent = false;
+         return;
+      }
+      if (this.identitySent || minecraft.getCurrentServerData() == null || minecraft.getNetHandler() == null) return;
+      try {
+         PacketBuffer payload = new PacketBuffer(Unpooled.buffer());
+         payload.writeByte(1);
+         payload.writeUTF("LunarHavenX");
+         payload.writeUTF(VERSION);
+         minecraft.getNetHandler().addToSendQueue(new C17PacketCustomPayload("LHX|Identity", payload));
+         this.identitySent = true;
+      } catch (RuntimeException ignored) {
+         // Identity is optional; a failed handshake must never affect joining a server.
+      }
+   }
+
    @SubscribeEvent
    public void onClientTick(ClientTickEvent event) {
       if(event.phase == Phase.END) {
          LunarMobileCompatibility.prepareClientTick();
          LunarKeybindManager.get().tick();
+         sendClientIdentity();
       }
 
    }
