@@ -184,6 +184,13 @@ public final class LauncherFrame extends JFrame {
         add(sectionTitle("VERSÃO DO MINECRAFT", 232));
         versionBox.setBounds(52, 256, 300, 30);
         versionBox.setSelectedItem(config.minecraftVersion);
+        versionBox.addActionListener(e -> {
+            Object selected = versionBox.getSelectedItem();
+            if (selected != null) {
+                config.minecraftVersion = selected.toString();
+                try { config.save(); } catch (IOException ex) { log("Não foi possível salvar a versão selecionada: " + ex.getMessage()); }
+            }
+        });
         add(versionBox);
 
         add(sectionTitle("PERFIL DE DESEMPENHO", 298));
@@ -233,7 +240,7 @@ public final class LauncherFrame extends JFrame {
         versionBox.setEnabled(false);
         new Thread(() -> {
             try {
-                java.util.List<String> releases = VersionManager.releaseVersions();
+                java.util.List<String> releases = VersionManager.supportedVersions();
                 SwingUtilities.invokeLater(() -> {
                     DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
                     for (String release : releases) model.addElement(release);
@@ -241,7 +248,7 @@ public final class LauncherFrame extends JFrame {
                     versionBox.setSelectedItem(config.minecraftVersion);
                     if (versionBox.getSelectedIndex() < 0) versionBox.setSelectedItem("1.8.9");
                     versionBox.setEnabled(true);
-                    log("Catálogo oficial carregado: " + releases.size() + " versões estáveis.");
+                    log("Catálogo oficial carregado: " + releases.size() + " releases e snapshots.");
                 });
             } catch (Exception e) {
                 SwingUtilities.invokeLater(() -> {
