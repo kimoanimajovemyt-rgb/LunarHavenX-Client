@@ -41,7 +41,7 @@ A matriz abaixo é um plano de implementação e validação, não uma declaraç
 
 | Versão-alvo | Geração | Estado |
 |---|---|---|
-| 1.21.1 | Moderna | Protótipo de integração existente; editor arrastável em validação |
+| 1.21.1 | Moderna | Adaptador de referência compila no Actions; teste dentro do jogo pendente |
 | 1.20.4 | Moderna | Adaptador planejado |
 | 1.16.5 | Intermediária | Adaptador planejado |
 | 1.12.2 | Legada | Adaptador planejado |
@@ -52,10 +52,13 @@ Outras versões release podem ser adicionadas depois de validar o pipeline de ru
 ## Arquitetura de compatibilidade
 
 1. **LHX Client Core:** modelo de widgets, métricas, eventos, perfis e configurações sem dependência de Minecraft.
-2. **Version Adapter:** coleta de dados da versão específica e conversão para os modelos do núcleo.
-3. **HUD Renderer:** desenha widgets usando a API gráfica da versão, sem lógica de jogo embutida no renderer.
-4. **Input Adapter:** teclado/mouse e, quando viável, controle/toque.
-5. **Profile Store:** configurações versionadas e migração de versões antigas de perfil.
+2. **Version Adapter:** contrato `MinecraftVersionAdapter`, contexto `VersionAdapterContext` e descritores de capacidades convertem dados específicos da versão para os modelos do núcleo.
+3. **VersionAdapterRegistry:** registra descritores por versão e rejeita versões/IDs duplicados.
+4. **HUD Renderer:** desenha widgets usando a API gráfica da versão, sem lógica de jogo embutida no renderer.
+5. **Input Adapter:** teclado/mouse e, quando viável, controle/toque.
+6. **Profile Store:** configurações versionadas e migração de versões antigas de perfil.
+
+A especificação detalhada está em [ARQUITETURA-ADAPTADORES-VERSOES.md](ARQUITETURA-ADAPTADORES-VERSOES.md).
 
 Não se deve compilar um único adaptador contra APIs incompatíveis de várias gerações. Cada linha terá seu próprio módulo de integração e pipeline de build, compartilhando somente o núcleo neutro.
 
@@ -76,9 +79,9 @@ Lunar Client, Badlion Client e CMPACK são referências de categorias de recurso
 
 ## Estado real do desenvolvimento
 
-- Núcleo compartilhado já possui modelos iniciais de métricas, registro de módulos e configurações.
-- Integração de referência 1.21.1 existe e contém coleta inicial de FPS, ping, CPS e teclas.
-- Persistência de posição global do painel e prévia arrastável do editor foram adicionadas; arrastar widgets individualmente ainda não está implementado.
+- Núcleo compartilhado possui métricas, registro de módulos, configurações persistentes e contratos neutros de adaptadores por versão.
+- Integração de referência 1.21.1 contém coleta inicial de FPS, ping, CPS e teclas; o workflow Fabric reportou compilação bem-sucedida no commit `4751347`.
+- Persistência de posições individuais por widget e editor com seleção/arraste de widget foram adicionados; a validação dentro do jogo ainda está pendente.
 - 1.8.9, 1.12.2, 1.16.5 e 1.20.4 ainda não possuem adaptadores verificados neste projeto.
 - O protótipo Fabric é ferramenta de desenvolvimento; a distribuição final deve integrar a camada LHX ao runtime próprio, sem exigir mod separado.
 
