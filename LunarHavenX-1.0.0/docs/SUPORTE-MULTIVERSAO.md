@@ -1,42 +1,70 @@
-# LunarHavenX — suporte a várias versões
+# LunarHavenX — suporte multiversão e paridade PC/Android
 
-## Objetivo
+## Objetivo de produto
 
-Manter o Minecraft Java 1.8.9 para PvP clássico e adicionar suporte moderno sem tentar carregar um único mod em versões incompatíveis. Cada família do Minecraft possui APIs, Java mínimo e carregadores próprios.
+O LunarHavenX terá uma experiência visual coerente entre PC e Android: marca, paleta azul/ciano e roxa, banner/identidade, telas de carregamento, catálogo de versões, configurações de desempenho e experiência PvP. Cada plataforma mantém componentes nativos próprios; paridade significa funções e identidade equivalentes, não reutilizar a mesma interface Swing no Android.
 
-## Estrutura atual
+O Minecraft é baixado dos servidores oficiais. O perfil de jogo padrão é vanilla: sem modpacks, pacotes de textura, shaders ou mods de terceiros escolhidos pelo jogador. Recursos avançados do próprio LunarHavenX podem ser integrados à camada cliente quando houver um adaptador compatível.
 
-| Módulo | Plataforma | Estado |
+## Camadas de compatibilidade
+
+| Camada | O que significa | Situação verificada |
 | --- | --- | --- |
-| `client-mod/` | Forge 1.8.9, Java 8 | Base existente; preservar compatibilidade |
-| `client-fabric-1.21.1/` | Fabric 1.21.1, Java 21 | Primeiro adaptador moderno; HUD inicial e CI adicionados |
-| `launcher-core/` | Launcher desktop | Inicialização atual focada em 1.8.9 |
-| `launcher-android/` | Android | Derivado do Zalith Launcher; build debug precisa ser validado |
+| Catálogo | Descobrir versões release do manifesto oficial Mojang | Implementado no launcher desktop |
+| Vanilla PC | Baixar dependências oficiais e iniciar versão selecionada | Implementado no núcleo; precisa de teste por versão/plataforma |
+| Vanilla Android | Gerenciar e iniciar versões pelo runtime Android derivado do Zalith | APK debug em compilação; ainda precisa teste em aparelho |
+| Cliente PvP 1.8.9 | Preservar cliente legado Forge | Fontes históricos presentes; build e integração precisam validação atual |
+| HUD PvP 1.21.1 | HUD integrado via Fabric | Módulo compilou no CI; ainda requer teste em jogo |
+| Voz PC | Simple Voice Chat oficial em combinações suportadas | Não integrado ao launcher; exige cliente e servidor compatíveis |
+| Voz Android | Voz adaptada ao runtime mobile | Não implementada; Simple Voice Chat oficial não suporta Android |
 
-## Primeiro incremento moderno
+## Famílias de versões
 
-O módulo Fabric 1.21.1 é independente do projeto Forge 1.8.9. Inclui:
-- carregamento como mod client-side Fabric;
-- HUD LunarHavenX simples;
-- atalho SHIFT DIREITO para mostrar/ocultar o HUD;
-- strings em português brasileiro e inglês;
-- workflow separado para compilar e publicar o JAR como artefato.
+O catálogo vanilla pode listar versões antigas e atuais de release do manifesto Mojang. Isso não significa que o HUD PvP, voz ou outras funções do LunarHavenX estejam disponíveis em todas elas.
 
-O primeiro build de CI precisa passar antes de considerar esse módulo compilável. O JAR ainda precisa ser testado dentro do Minecraft 1.21.1 com Fabric Loader e Fabric API compatíveis.
+A estratégia de adaptação é por famílias e APIs:
+- Minecraft 1.8.9: manter um adaptador legado próprio, baseado na fonte Forge existente, sem presumir compatibilidade binária com versões modernas.
+- Minecraft 1.9–1.16: criar adaptadores específicos por linha de API/loader conforme a demanda e a viabilidade técnica.
+- Minecraft 1.17–1.20.x: validar APIs e versões de Java; não reutilizar o JAR 1.21.1.
+- Minecraft 1.21.x: manter adaptadores por versão minor e loader. O módulo atual tem alvo 1.21.1/Fabric.
 
-## Próximas etapas
+Não há uma API universal que permita um único JAR de HUD funcionar em todas as versões do Minecraft. Cada adaptador precisa compilar e ser testado com a versão exata do jogo.
 
-1. Fazer o build Fabric 1.21.1 passar e testar em jogo.
-2. Migrar recursos do cliente antigo para módulos equivalentes modernos: editor de HUD, keystrokes, CPS, coordenadas, status, perfis e configurações.
-3. Criar adaptadores por carregador/linha de versão (Fabric e NeoForge quando aplicável), sem compartilhar classes que dependam de APIs específicas do Minecraft.
-4. Evoluir o launcher para catálogo de versões, instâncias isoladas, seleção de carregador e requisitos de Java por versão.
-5. Unificar configurações e preferências em uma camada comum, mantendo implementações específicas em cada módulo.
-6. Testar separadamente Windows, Android, GPU/renderizador, login, instalação e inicialização do jogo.
+## Recursos do cliente PvP
 
-## Compatibilidade honesta
+A meta funcional para os adaptadores é evoluir o HUD original LunarHavenX com:
+- FPS e ping;
+- vida, armadura e coordenadas;
+- CPS e keystrokes, quando suportados pelo contexto de entrada;
+- editor de posição/escala e opção para ocultar/mostrar elementos;
+- status de efeitos e informações de jogo relevantes;
+- perfis e configurações sincronizadas entre PC e Android.
 
-"Versões recentes" não significa que um JAR Fabric 1.21.1 funcione em todas as versões atuais. O módulo acima mira especificamente Minecraft 1.21.1. Cada outra versão ou carregador precisará de adaptação, dependências e testes próprios. O cliente Forge 1.8.9 continua separado.
+A primeira implementação Fabric 1.21.1 contém FPS, ping, vida, armadura, XYZ e atalho Shift Direito. Ela ainda não contém editor de HUD, CPS ou keystrokes.
+
+Esses recursos devem ser desenhados por código/interface do cliente, sem distribuir texturas, resource packs ou shaders. A interface de jogo pode ser integrada ao cliente sem oferecer ao jogador uma seção para instalar mods de terceiros.
+
+## Paridade do launcher
+
+### PC
+O launcher Swing tem banner/arte, contas, catálogo vanilla, perfil de memória, tela de carregamento por versão e log.
+
+### Android
+O app Android é derivado do Zalith Launcher 2 e conserva a arquitetura nativa Compose do upstream, com nome LunarHavenX, identificação legal exigida pelo projeto-base e tela de carregamento temática. Não é a mesma janela Swing do PC. A paridade completa exige continuar adaptando catálogo, contas, preferências de desempenho e navegação, preservando os avisos/licença GPL-3.0 e termos adicionais do upstream.
+
+## Simple Voice Chat
+
+O Simple Voice Chat oficial exige componente cliente e servidor compatíveis. No PC, a integração deve ser feita para as versões/loader oficialmente suportados, sem afirmar compatibilidade universal. O Android não é uma plataforma oficialmente suportada pelo Simple Voice Chat; uma versão mobile exige implementação própria e teste de áudio/rede. A meta de 256 MB é somente um alvo experimental de consumo adicional, não uma garantia nem requisito oficial.
+
+## Verificações já observadas no CI
+
+- Workflow Windows desktop: sucesso no run 47477612506.
+- Workflow Fabric 1.21.1: sucesso no run 47477612538.
+- Workflow do módulo PvP: sucesso no run 47477643403.
+- Workflow Android debug: o run 47477595328 estava compilando o APK na última consulta; não declarar artefato pronto antes da conclusão e download do artefato.
+
+Build verde não substitui teste real de login, GPU, renderizador, áudio, servidor, controles mobile ou partida PvP.
 
 ## Licenças e identidade
 
-Usar recursos e código originais do LunarHavenX. Não copiar código, assets, marcas ou serviços proprietários do Lunar Client, Badlion Client ou CMPack Client. Preservar as licenças e avisos dos projetos de terceiros que forem usados como dependências ou base.
+O LunarHavenX deve usar código e arte originais. Lunar Client, Badlion Client e CMPACK são referências de experiência e não componentes a copiar. Preservar avisos e licenças do Zalith Launcher e de quaisquer dependências de terceiros.
