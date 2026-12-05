@@ -43,7 +43,7 @@ Aceita PNG 64x64 ou 64x32, até 1 MB. A propriedade `textures` do perfil é assi
 
 Servidores que optarem por confiar no provedor podem configurar o authlib-injector com a raiz Yggdrasil publicada em `LHX_API_ROOT`. Isso precisa ser feito pelo administrador do servidor e requer DNS, HTTPS válido e a chave pública do provedor. O launcher, sozinho, não altera a autenticação de servidores de terceiros.
 
-Servidores offline/cracked que não usam autenticação Yggdrasil ainda precisarão de um plugin próprio para consultar o perfil/skin e aplicar a textura aos jogadores. Esse plugin não está incluído nesta primeira etapa.
+Para servidores Paper em modo offline, o repositório agora inclui um plugin inicial `server-plugin` que exige autenticação da conta LunarHavenX. Ele confirma o nome de perfil e libera o jogador, mas não converte o UUID offline nem garante skins/capas. Consulte `server-plugin/README.md` para instalação e limitações.
 
 ## Antes de abrir ao público — obrigatório
 
