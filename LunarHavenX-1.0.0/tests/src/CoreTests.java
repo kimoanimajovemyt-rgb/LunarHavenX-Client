@@ -136,6 +136,16 @@ public class CoreTests {
         check(cmd.contains("--tweakClass") && cmd.contains("net.minecraftforge.fml.common.launcher.FMLTweaker"), "tweakClass do Forge");
         eq(cmd.get(cmd.indexOf("--username") + 1), "Teste", "placeholder auth_player_name");
         check(!LaunchEngine.redact(cmd, acc).contains("SEGREDO123"), "token removido do log");
+        VersionManager.Resolved modernResolved = new VersionManager.Resolved();
+        modernResolved.clientJar = tmp.resolve("modern-client.jar");
+        modernResolved.json = Json.obj(Json.parse(
+                "{\"mainClass\":\"net.minecraft.client.main.Main\","
+                + "\"arguments\":{\"jvm\":[\"-Dlhx.library.path=${library_directory}\"],"
+                + "\"game\":[\"--username\",\"\u0024{auth_player_name}\"]}}"));
+        o.librariesDir = tmp.resolve("official-libraries");
+        List<String> modernCommand = LaunchEngine.buildCommand(modernResolved, o);
+        check(modernCommand.contains("-Dlhx.library.path=" + o.librariesDir),
+                "placeholder library_directory aponta para a pasta libraries real");
         o.mainClassOverride = "net.minecraft.launchwrapper.Launch";
         o.extraClasspath.add(tmp.resolve("client-runtimes/LunarHavenX-Client-1.8.9.jar").toString());
         o.extraGameArgs.add("--tweakClass");
