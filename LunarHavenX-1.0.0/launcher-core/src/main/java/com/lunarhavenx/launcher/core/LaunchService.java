@@ -42,7 +42,11 @@ public final class LaunchService {
 
         LaunchEngine.Options o = new LaunchEngine.Options();
         o.java = java; o.gameDir = game; o.nativesDir = natives; o.account = account;
-        o.ramMb = config.ramMb; o.extraJvmArgs = config.extraJvmArgs; o.assets = assets; o.versionId = versionId;
+        o.ramMb = config.ramMb;
+        o.performanceProfile = config.performanceProfile;
+        if ("LOW_MEMORY".equals(config.performanceProfile)) o.ramMb = Math.min(o.ramMb, 2048);
+        if ("COMPATIBILITY".equals(config.performanceProfile)) o.ramMb = Math.min(o.ramMb, 3072);
+        o.extraJvmArgs = config.extraJvmArgs; o.assets = assets; o.versionId = versionId;
         if (account.isElyBy() || account.isLunarHavenX()) {
             p.update("Preparando autenticação " + (account.isElyBy() ? "Ely.by" : "LunarHavenX") + "…", -1);
             o.authlibInjector = new ElyByAuth().ensureInjector(root);
