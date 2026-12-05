@@ -1,6 +1,11 @@
 name: Build LunarHavenX Client 1.8.9 (Forge)
 
 on:
+  push:
+    branches: [main, dev/launcher]
+    paths:
+      - 'LunarHavenX-1.0.0/client-mod/**'
+      - '.github/workflows/build-client-mod.yml'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +30,9 @@ jobs:
         id: source
         shell: bash
         run: |
-          if [[ -d "client-mod" ]]; then
+          if [[ -d "LunarHavenX-1.0.0/client-mod" ]]; then
+            MOD_DIR="LunarHavenX-1.0.0/client-mod"
+          elif [[ -d "client-mod" ]]; then
             MOD_DIR="client-mod"
           elif [[ -f "LunarHavenX-1.0.0-fonte-completo-com-referencia.zip" ]]; then
             mkdir -p .github-build/source
