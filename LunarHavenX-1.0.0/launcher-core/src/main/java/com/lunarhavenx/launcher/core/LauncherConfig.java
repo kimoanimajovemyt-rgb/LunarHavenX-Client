@@ -14,6 +14,7 @@ public final class LauncherConfig {
     public String msClientId = "";
     public boolean useForge = true;
     public String extraJvmArgs = "";
+    public String performanceProfile = "BALANCED";
 
     private final Path file;
 
@@ -31,6 +32,8 @@ public final class LauncherConfig {
                     c.msClientId = m.get("msClientId") == null ? "" : Json.str(m, "msClientId");
                     c.useForge = !Boolean.FALSE.equals(m.get("useForge"));
                     c.extraJvmArgs = m.get("extraJvmArgs") == null ? "" : Json.str(m, "extraJvmArgs");
+                    c.performanceProfile = m.get("performanceProfile") == null ? "BALANCED" : Json.str(m, "performanceProfile");
+                    if (!c.performanceProfile.equals("BALANCED") && !c.performanceProfile.equals("LOW_MEMORY") && !c.performanceProfile.equals("COMPATIBILITY")) c.performanceProfile = "BALANCED";
                 }
             }
         } catch (Exception ignored) { /* mantém padrões */ }
@@ -46,6 +49,7 @@ public final class LauncherConfig {
         m.put("msClientId", msClientId);
         m.put("useForge", useForge);
         m.put("extraJvmArgs", extraJvmArgs);
+        m.put("performanceProfile", performanceProfile);
         Files.createDirectories(file.getParent());
         Files.write(file, Json.write(m).getBytes(StandardCharsets.UTF_8));
     }
