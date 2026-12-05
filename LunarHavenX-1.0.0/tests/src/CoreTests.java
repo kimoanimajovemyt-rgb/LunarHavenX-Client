@@ -302,6 +302,63 @@ public class CoreTests {
         check(bootstrapInjected, "transformer injeta bootstrap no main do Minecraft");
         byte[] untouched = new LegacyBootstrapTransformer().transform("other.Class", "other.Class", originalMain);
         check(untouched == originalMain, "transformer não altera classes fora do alvo");
+        ClassWriter guiFixture = new ClassWriter(0);
+        guiFixture.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "avo", null, "java/lang/Object", null);
+        MethodVisitor overlay = guiFixture.visitMethod(Opcodes.ACC_PUBLIC, "a", "(F)V", null, null);
+        overlay.visitCode();
+        overlay.visitInsn(Opcodes.RETURN);
+        overlay.visitMaxs(0, 2);
+        overlay.visitEnd();
+        guiFixture.visitEnd();
+        byte[] transformedGui = new LegacyBootstrapTransformer().transform(
+                "avo", "net.minecraft.client.gui.GuiIngame", guiFixture.toByteArray());
+        ClassNode guiNode = new ClassNode();
+        new ClassReader(transformedGui).accept(guiNode, 0);
+        boolean hudHookInjected = false;
+        for (MethodNode method : guiNode.methods) {
+            if ("a".equals(method.name) && "(F)V".equals(method.desc)) {
+                for (org.objectweb.asm.tree.AbstractInsnNode insn = method.instructions.getFirst();
+                     insn != null; insn = insn.getNext()) {
+                    if (insn instanceof MethodInsnNode) {
+                        MethodInsnNode call = (MethodInsnNode) insn;
+                        if (call.getOpcode() == Opcodes.INVOKESTATIC
+                                && "com/lunarhavenx/legacy/LegacyHudRenderer".equals(call.owner)
+                                && "render".equals(call.name)
+                                && "(Ljava/lang/Object;F)V".equals(call.desc)) hudHookInjected = true;
+                    }
+                }
+            }
+        }
+        check(hudHookInjected, "transformer injeta HUD no overlay do Minecraft 1.8.9");
+
+        ClassWriter inputFixture = new ClassWriter(0);
+        inputFixture.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "ave", null, "java/lang/Object", null);
+        for (String methodName : new String[] {"aw", "ax"}) {
+            MethodVisitor click = inputFixture.visitMethod(Opcodes.ACC_PUBLIC, methodName, "()V", null, null);
+            click.visitCode();
+            click.visitInsn(Opcodes.RETURN);
+            click.visitMaxs(0, 1);
+            click.visitEnd();
+        }
+        inputFixture.visitEnd();
+        byte[] transformedInput = new LegacyBootstrapTransformer().transform(
+                "ave", "net.minecraft.client.Minecraft", inputFixture.toByteArray());
+        ClassNode inputNode = new ClassNode();
+        new ClassReader(transformedInput).accept(inputNode, 0);
+        int clickHooks = 0;
+        for (MethodNode method : inputNode.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode insn = method.instructions.getFirst();
+                 insn != null; insn = insn.getNext()) {
+                if (insn instanceof MethodInsnNode) {
+                    MethodInsnNode call = (MethodInsnNode) insn;
+                    if (call.getOpcode() == Opcodes.INVOKESTATIC
+                            && "com/lunarhavenx/legacy/LegacyClientBootstrap".equals(call.owner)
+                            && "onMouseClick".equals(call.name)) clickHooks++;
+                }
+            }
+        }
+        eq(clickHooks, 2, "transformer captura cliques esquerdo e direito sem automatizá-los");
+
 
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
