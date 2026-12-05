@@ -2,125 +2,257 @@ package com.lunarhavenx.legacy;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.nio.file.Paths;
 
-/**
- * HUD mínimo para o cliente vanilla 1.8.9.
- *
- * A renderização usa reflexão sobre os nomes obfuscados fixados para 1.8.9,
- * evitando compilar contra classes proprietárias do Minecraft. O hook é chamado
- * ao final de GuiIngame.renderGameOverlay, no thread de renderização.
- */
+/** Renderização e edição do HUD para o runtime vanilla 1.8.9. */
 public final class LegacyHudRenderer {
-    private static final long WINDOW_MS = 1_000L;
-    private static final Deque<Long> LEFT_CLICKS = new ArrayDeque<Long>();
-    private static final Deque<Long> RIGHT_CLICKS = new ArrayDeque<Long>();
-    private static long fpsWindowStart;
+    private static final long WINDOW_MS = 1000L;
+    private static final java.util.Deque<Long> LEFT = new java.util.ArrayDeque<Long>();
+    private static final java.util.Deque<Long> RIGHT = new java.util.ArrayDeque<Long>();
+    private static final LegacyHudLayout LAYOUT = new LegacyHudLayout();
+    private static final LegacyHudEditorController EDITOR = new LegacyHudEditorController();
+    private static final LegacyHudLayoutStore STORE = new LegacyHudLayoutStore(
+            Paths.get(System.getProperty("user.home", "."), ".lunarhavenx", "minecraft-1.8.9"));
+    private static long fpsStart;
     private static int frames;
     private static int fps;
-    private static volatile boolean enabled = true;
     private static boolean rightShiftWasDown;
-    private static volatile String lastRenderError;
+    private static boolean rightControlWasDown;
+    private static boolean mouseWasDown;
+    private static boolean editorOpen;
+    private static boolean dirty;
+    private static String lastError;
+    private static volatile boolean enabled = true;
+
+    static {
+        try {
+            LegacyHudLayout saved = STORE.load();
+            LAYOUT.setEnabled(saved.isEnabled());
+            LAYOUT.setScale(saved.getScale());
+            LAYOUT.setOpacity(saved.getOpacity());
+            for (java.util.Map.Entry<String, LegacyHudLayout.Position> entry : saved.getPositions().entrySet()) {
+                LegacyHudLayout.Position p = entry.getValue();
+                LAYOUT.setPosition(entry.getKey(), p.getX(), p.getY());
+            }
+            enabled = LAYOUT.isEnabled();
+        } catch (Throwable error) {
+            System.err.println("[LunarHavenX] Não foi possível carregar o layout HUD: " + error);
+        }
+    }
 
     private LegacyHudRenderer() { }
 
     public static void recordClick(boolean left) {
-        long now = System.nanoTime() / 1_000_000L;
-        synchronized (LEFT_CLICKS) {
-            Deque<Long> clicks = left ? LEFT_CLICKS : RIGHT_CLICKS;
-            clicks.addLast(Long.valueOf(now));
-            prune(clicks, now);
-            while (clicks.size() > 64) clicks.removeFirst();
+        long now = System.nanoTime() / 1000000L;
+        synchronized (LEFT) {
+            java.util.Deque<Long> queue = left ? LEFT : RIGHT;
+            queue.addLast(Long.valueOf(now));
+            prune(queue, now);
+            while (queue.size() > 64) queue.removeFirst();
         }
     }
 
     public static void render(Object gui, float partialTicks) {
         if (gui == null) return;
-        long now = System.nanoTime() / 1_000_000L;
+        long now = System.nanoTime() / 1000000L;
         updateFps(now);
-
         try {
-            // O cliente 1.8.9 usa LWJGL 2; consulta reflexiva evita dependência
-            // de compilação adicional no módulo Java 8.
-            pollToggleKey();
-
-            if (!enabled) return;
+            pollKeys();
             int left;
             int right;
-            synchronized (LEFT_CLICKS) {
-                prune(LEFT_CLICKS, now);
-                prune(RIGHT_CLICKS, now);
-                left = LEFT_CLICKS.size();
-                right = RIGHT_CLICKS.size();
+            synchronized (LEFT) {
+                prune(LEFT, now);
+                prune(RIGHT, now);
+                left = LEFT.size();
+                right = RIGHT.size();
             }
-
-            ClassLoader loader = gui.getClass().getClassLoader();
-            Class<?> minecraftClass = loader.loadClass("ave");
-            Method getMinecraft = minecraftClass.getDeclaredMethod("A");
-            getMinecraft.setAccessible(true);
-            Object minecraft = getMinecraft.invoke(null);
+            Object minecraft = getMinecraft(gui.getClass().getClassLoader());
             if (minecraft == null) return;
+            Object font = getField(minecraft, "k");
+            if (font == null) return;
+            int width = scaledDimension(minecraft, true);
+            int height = scaledDimension(minecraft, false);
+            if (editorOpen) updateMouse(minecraft, width, height, font);
+            if (!enabled && !editorOpen) return;
 
-            // MCP 1.8.9: Minecraft.fontRendererObj -> campo obfuscado "k".
-            Field fontField = minecraftClass.getDeclaredField("k");
-            fontField.setAccessible(true);
-            Object fontRenderer = fontField.get(minecraft);
-            if (fontRenderer == null) return;
-
-            // MCP 1.8.9: FontRenderer.drawString(String,float,float,int,boolean).
-            Method draw = fontRenderer.getClass().getDeclaredMethod(
-                    "a", String.class, Float.TYPE, Float.TYPE, Integer.TYPE, Boolean.TYPE);
-            draw.setAccessible(true);
-            draw.invoke(fontRenderer, "LunarHavenX  |  1.8.9", Float.valueOf(8.0F),
-                    Float.valueOf(8.0F), Integer.valueOf(0xFFFF5555), Boolean.TRUE);
-            draw.invoke(fontRenderer, "FPS " + fps + "   CPS " + left + " | " + right,
-                    Float.valueOf(8.0F), Float.valueOf(19.0F),
-                    Integer.valueOf(0xFFFFFFFF), Boolean.TRUE);
-            lastRenderError = null;
+            String title = "LunarHavenX | 1.8.9";
+            String fpsText = "FPS " + fps;
+            String cpsText = "CPS " + left + " | " + right;
+            drawWidget(font, "brand", title, 0xFFFF5555, 8, 8);
+            drawWidget(font, "fps", fpsText, 0xFFFFFFFF, 8, 20);
+            drawWidget(font, "cps", cpsText, 0xFFFFFFFF, 8, 32);
+            if (editorOpen) {
+                drawText(font, "EDITOR HUD  |  Arraste os widgets  |  CTRL direito fecha",
+                        8, Math.max(4, height - 14), 0xFFFFFF55);
+                drawText(font, "RSHIFT: HUD  |  Escala: " + LAYOUT.getScale()
+                        + "%  |  Opacidade: " + LAYOUT.getOpacity() + "%  |  Salvo automaticamente",
+                        8, Math.max(4, height - 26), 0xFFDDDDDD);
+            }
+            lastError = null;
         } catch (Throwable error) {
-            // Não derruba o jogo por falha opcional do HUD. O diagnóstico fica
-            // disponível no log, sem imprimir a cada frame.
             String message = error.getClass().getSimpleName() + ": " + error.getMessage();
-            if (!message.equals(lastRenderError)) {
-                System.err.println("[LunarHavenX] HUD 1.8.9 indisponível: " + message);
-                lastRenderError = message;
+            if (!message.equals(lastError)) {
+                System.err.println("[LunarHavenX] HUD 1.8.9: " + message);
+                lastError = message;
             }
         }
+    }
+
+    private static void drawWidget(Object font, String id, String text, int color, int dx, int dy) throws Exception {
+        if (!enabled && !editorOpen) return;
+        LegacyHudLayout.Position p = LAYOUT.getPosition(id, dx, dy);
+        int alpha = (color >>> 24) & 255;
+        alpha = alpha * LAYOUT.getOpacity() / 100;
+        int finalColor = (color & 0x00FFFFFF) | (alpha << 24);
+        float scale = LAYOUT.getScale() / 100.0F;
+        Object gl = Class.forName("org.lwjgl.opengl.GL11");
+        gl.getMethod("glPushMatrix").invoke(null);
+        try {
+            gl.getMethod("glTranslatef", Float.TYPE, Float.TYPE, Float.TYPE)
+                    .invoke(null, (float)p.getX(), (float)p.getY(), 0.0F);
+            gl.getMethod("glScalef", Float.TYPE, Float.TYPE, Float.TYPE)
+                    .invoke(null, scale, scale, 1.0F);
+            drawText(font, text, 0, 0, finalColor);
+        } finally {
+            gl.getMethod("glPopMatrix").invoke(null);
+        }
+    }
+
+    private static void drawText(Object font, String text, int x, int y, int color) throws Exception {
+        Method draw = findMethod(font.getClass(), "a",
+                new Class<?>[] {String.class, Float.TYPE, Float.TYPE, Integer.TYPE, Boolean.TYPE});
+        if (draw == null) throw new NoSuchMethodException("FontRenderer.drawString");
+        draw.setAccessible(true);
+        draw.invoke(font, text, Float.valueOf(x), Float.valueOf(y), Integer.valueOf(color), Boolean.TRUE);
+    }
+
+    private static void updateMouse(Object minecraft, int width, int height, Object font) throws Exception {
+        Class<?> mouse = Class.forName("org.lwjgl.input.Mouse");
+        int displayWidth = ((Integer)getField(minecraft, "d")).intValue();
+        int displayHeight = ((Integer)getField(minecraft, "e")).intValue();
+        if (displayWidth < 1 || displayHeight < 1) return;
+        int mx = ((Integer)mouse.getMethod("getX").invoke(null)).intValue() * width / displayWidth;
+        int my = height - 1 - ((Integer)mouse.getMethod("getY").invoke(null)).intValue() * height / displayHeight;
+        boolean down = ((Boolean)mouse.getMethod("isButtonDown", Integer.TYPE).invoke(null, 0)).booleanValue();
+        if (down && !mouseWasDown) {
+            String[] ids = new String[] {"cps", "fps", "brand"};
+            for (String id : ids) {
+                LegacyHudLayout.Position p = LAYOUT.getPosition(id, 8, 8);
+                String sample = sampleFor(id);
+                int w = textWidth(font, sample);
+                int h = 10;
+                float scale = LAYOUT.getScale() / 100.0F;
+                if (EDITOR.beginDrag(LAYOUT, id, mx, my,
+                        Math.max(8, (int)Math.ceil(w * scale)), Math.max(8, (int)Math.ceil(h * scale)))) break;
+            }
+        }
+        if (down && EDITOR.isDragging()) {
+            String id = EDITOR.getDraggingWidget();
+            int widgetWidth = Math.max(8, (int)(textWidth(font, sampleFor(id)) * LAYOUT.getScale() / 100.0F));
+            EDITOR.dragTo(LAYOUT, mx, my, width, height, widgetWidth, 12);
+            dirty = true;
+        }
+        if (!down && mouseWasDown && EDITOR.isDragging()) {
+            EDITOR.endDrag();
+            saveLayout();
+        }
+        mouseWasDown = down;
+    }
+
+    private static String sampleFor(String id) {
+        if ("fps".equals(id)) return "FPS 9999";
+        if ("cps".equals(id)) return "CPS 99 | 99";
+        return "LunarHavenX | 1.8.9";
+    }
+
+    private static int textWidth(Object font, String text) {
+        try {
+            Method method = findMethod(font.getClass(), "a", new Class<?>[] {String.class});
+            if (method != null) return ((Integer)method.invoke(font, text)).intValue();
+        } catch (Throwable ignored) { }
+        return text.length() * 6;
+    }
+
+    private static void pollKeys() {
+        try {
+            Class<?> keyboard = Class.forName("org.lwjgl.input.Keyboard");
+            Method downMethod = keyboard.getMethod("isKeyDown", Integer.TYPE);
+            boolean shift = ((Boolean)downMethod.invoke(null, 54)).booleanValue();
+            boolean control = ((Boolean)downMethod.invoke(null, 157)).booleanValue();
+            if (shift && !rightShiftWasDown) {
+                enabled = !enabled;
+                LAYOUT.setEnabled(enabled);
+                saveLayout();
+            }
+            if (control && !rightControlWasDown) {
+                editorOpen = !editorOpen;
+                if (!editorOpen && EDITOR.isDragging()) {
+                    EDITOR.endDrag();
+                    saveLayout();
+                }
+            }
+            rightShiftWasDown = shift;
+            rightControlWasDown = control;
+        } catch (Throwable ignored) { }
+    }
+
+    private static void saveLayout() {
+        if (!dirty && enabled == LAYOUT.isEnabled()) return;
+        try {
+            LAYOUT.setEnabled(enabled);
+            STORE.save(LAYOUT);
+            dirty = false;
+        } catch (Throwable error) {
+            System.err.println("[LunarHavenX] Falha ao salvar HUD: " + error);
+        }
+    }
+
+    private static Object getMinecraft(ClassLoader loader) throws Exception {
+        Class<?> type = loader.loadClass("ave");
+        Method method = type.getDeclaredMethod("A");
+        method.setAccessible(true);
+        return method.invoke(null);
+    }
+
+    private static Object getField(Object target, String name) throws Exception {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(target);
+    }
+
+    private static int scaledDimension(Object minecraft, boolean horizontal) throws Exception {
+        int display = ((Integer)getField(minecraft, horizontal ? "d" : "e")).intValue();
+        int scaleFactor = 1;
+        int guiScale = ((Integer)getField(minecraft, "ar")).intValue();
+        while (scaleFactor < guiScale && display / (scaleFactor + 1) >= 320) scaleFactor++;
+        return display / scaleFactor;
+    }
+
+    private static Method findMethod(Class<?> type, String name, Class<?>[] parameters) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            try { return current.getDeclaredMethod(name, parameters); }
+            catch (NoSuchMethodException ignored) { }
+        }
+        return null;
     }
 
     private static void updateFps(long now) {
-        if (fpsWindowStart == 0L) fpsWindowStart = now;
+        if (fpsStart == 0L) fpsStart = now;
         frames++;
-        long elapsed = now - fpsWindowStart;
+        long elapsed = now - fpsStart;
         if (elapsed >= WINDOW_MS) {
-            fps = (int) Math.round(frames * 1000.0D / Math.max(1L, elapsed));
+            fps = (int)Math.round(frames * 1000.0D / Math.max(1L, elapsed));
             frames = 0;
-            fpsWindowStart = now;
+            fpsStart = now;
         }
     }
 
-    private static void prune(Deque<Long> clicks, long now) {
-        while (!clicks.isEmpty() && (now < clicks.peekFirst().longValue()
-                || now - clicks.peekFirst().longValue() >= WINDOW_MS)) {
-            clicks.removeFirst();
-        }
-    }
-
-    private static void pollToggleKey() {
-        try {
-            Class<?> keyboard = Class.forName("org.lwjgl.input.Keyboard", false,
-                    LegacyHudRenderer.class.getClassLoader());
-            Method isKeyDown = keyboard.getMethod("isKeyDown", Integer.TYPE);
-            // LWJGL 2 Keyboard.KEY_RSHIFT = 54.
-            boolean down = ((Boolean) isKeyDown.invoke(null, Integer.valueOf(54))).booleanValue();
-            if (down && !rightShiftWasDown) enabled = !enabled;
-            rightShiftWasDown = down;
-        } catch (Throwable ignored) {
-            // Se o ambiente não expuser LWJGL 2, o HUD continua no estado atual.
-        }
+    private static void prune(java.util.Deque<Long> queue, long now) {
+        while (!queue.isEmpty() && (now < queue.peekFirst().longValue()
+                || now - queue.peekFirst().longValue() >= WINDOW_MS)) queue.removeFirst();
     }
 
     public static boolean isEnabled() { return enabled; }
     public static int getFps() { return fps; }
+    public static boolean isEditorOpen() { return editorOpen; }
 }
