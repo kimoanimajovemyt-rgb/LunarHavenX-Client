@@ -1,6 +1,8 @@
 package com.lunarhavenx.android
 
 import android.os.Bundle
+import android.app.ActivityManager
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -118,10 +121,7 @@ private fun LunarHavenXApp() {
                         versions, selectedVersion, loading, error,
                         onSelect = { selectedVersion = it; selectedTab = "Início" }
                     )
-                    "Configurações" -> InfoPanel(
-                        "⚙  CONFIGURAÇÕES",
-                        "Personalize memória, resolução, renderização, Java, controles de toque e diretório das instâncias. Estas opções serão ativadas conforme os módulos forem implementados."
-                    )
+                    "Configurações" -> MemorySettingsScreen()
                     else -> InfoPanel(
                         "✦  SOBRE O LUNARHAVENX",
                         "LunarHavenX Client para Android. Um launcher independente, com identidade visual própria e desenvolvimento separado do cliente para Windows."
@@ -326,6 +326,47 @@ private fun VersionsScreen(
             Text(version, color = Color.White, fontWeight = FontWeight.SemiBold)
             Text(if (version == selectedVersion) "SELECIONADA" else "ESCOLHER", color = Cyan, fontSize = 10.sp)
         }
+    }
+}
+
+@Composable
+private fun MemorySettingsScreen() {
+    val context = LocalContext.current
+    val memory = remember(context) {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+    }
+    val totalGb = memory.totalMem / (1024.0 * 1024.0 * 1024.0)
+    val availableGb = memory.availMem / (1024.0 * 1024.0 * 1024.0)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("⚙  DESEMPENHO E MEMÓRIA", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, Line),
+            colors = CardDefaults.cardColors(containerColor = Panel)
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("MEMÓRIA DO DISPOSITIVO", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("RAM total: %.1f GB".format(totalGb), color = Color.White, fontSize = 15.sp)
+                Text("RAM atualmente disponível: %.1f GB".format(availableGb), color = Color.White, fontSize = 15.sp)
+                Text(
+                    if (memory.lowMemory) "O Android informou que o dispositivo está com pouca memória disponível."
+                    else "O Android não sinalizou condição crítica de memória neste momento.",
+                    color = if (memory.lowMemory) Color(0xFFFFC078) else Muted,
+                    fontSize = 12.sp
+                )
+            }
+        }
+        InfoPanel(
+            "PERFIS POR VERSÃO",
+            "O LunarHavenX terá perfis separados para Minecraft 1.8.9, 1.12.2, 1.16.5, 1.18+ e versões recentes. Cada perfil poderá ajustar memória, resolução e renderização conforme a capacidade do aparelho."
+        )
+        InfoPanel(
+            "ESTADO DA OTIMIZAÇÃO",
+            "Esta tela já lê os dados de memória do Android. A reserva de RAM do Minecraft e os ajustes gráficos ainda não são aplicados: dependem da integração e dos testes do motor Java. Não vamos prometer desempenho ou iniciar o jogo antes disso."
+        )
     }
 }
 
