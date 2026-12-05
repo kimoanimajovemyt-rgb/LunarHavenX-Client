@@ -32,6 +32,9 @@ public final class LaunchEngine {
         public String performanceProfile = "BALANCED";
         public VersionManager.AssetInfo assets;
         public String versionId;
+        public String mainClassOverride;
+        public List<String> extraClasspath = new ArrayList<>();
+        public List<String> extraGameArgs = new ArrayList<>();
         public Set<String> features = new HashSet<>();
     }
 
@@ -61,6 +64,12 @@ public final class LaunchEngine {
             if (cp.length() > 0) cp.append(java.io.File.pathSeparator);
             cp.append(s);
         }
+        for (String extra : o.extraClasspath) {
+            if (extra != null && !extra.trim().isEmpty()) {
+                if (cp.length() > 0) cp.append(java.io.File.pathSeparator);
+                cp.append(extra);
+            }
+        }
         v.put("classpath", cp.toString());
 
         List<String> cmd = new ArrayList<>();
@@ -77,18 +86,20 @@ public final class LaunchEngine {
         Map<String, Object> args = Json.obj(r.json.get("arguments"));
         if (args != null) {
             expand(Json.list(args.get("jvm")), v, o.features, cmd);
-            cmd.add(Json.str(r.json, "mainClass"));
+            cmd.add(o.mainClassOverride == null ? Json.str(r.json, "mainClass") : o.mainClassOverride);
             expand(Json.list(args.get("game")), v, o.features, cmd);
+            cmd.addAll(o.extraGameArgs);
         } else {
             cmd.add("-Djava.library.path=" + v.get("natives_directory"));
             cmd.add("-Dminecraft.launcher.brand=" + BRAND);
             cmd.add("-Dminecraft.launcher.version=" + LAUNCHER_VERSION);
             cmd.add("-cp");
             cmd.add(v.get("classpath"));
-            cmd.add(Json.str(r.json, "mainClass"));
+            cmd.add(o.mainClassOverride == null ? Json.str(r.json, "mainClass") : o.mainClassOverride);
             String legacy = Json.str(r.json, "minecraftArguments");
             if (legacy == null) throw new IllegalStateException("JSON sem arguments nem minecraftArguments");
             for (String t : legacy.trim().split("\\s+")) cmd.add(substitute(t, v));
+            cmd.addAll(o.extraGameArgs);
         }
         return cmd;
     }
