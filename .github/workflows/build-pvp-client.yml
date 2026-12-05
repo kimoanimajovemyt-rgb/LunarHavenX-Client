@@ -29,7 +29,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
-      - name: Build Fabric 1.21.1 client
+      - name: Validate fair-play policy documentation
+        run: python3 scripts/verify-pvp-policy.py
         run: gradle -p LunarHavenX-1.0.0/client-fabric-1.21.1 --no-daemon clean build
       - name: Upload client module
         uses: actions/upload-artifact@v4
