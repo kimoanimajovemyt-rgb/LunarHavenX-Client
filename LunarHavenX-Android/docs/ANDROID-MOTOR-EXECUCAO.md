@@ -49,6 +49,7 @@ Usaremos esses projetos como referências de arquitetura e componentes de códig
 
 ## Marcos de entrega
 
+- [x] Base de armazenamento seguro Android: cofre AES-256-GCM com chave Android Keystore, arquivo em diretório privado fora do backup e testes instrumentados adicionados. A execução desses testes ainda depende de dispositivo/emulador Android no CI.
 - [ ] A. Runtime ARM64 instalado e validado com teste Java mínimo.
 - [ ] B. Instalador baixa uma versão vanilla de fontes oficiais e valida todos os arquivos.
 - [ ] C. Processo de jogo monta argumentos e inicia uma versão de teste sem interface gráfica, apenas para validar o runtime.
