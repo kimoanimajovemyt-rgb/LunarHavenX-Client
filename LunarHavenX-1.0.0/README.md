@@ -4,7 +4,8 @@ Este pacote combina o ZIP do projeto completo (`LunarHavenX-1.0.0-fonte_17928655
 
 ## O que há no pacote
 
-- `client-mod/`: código-fonte disponível do mod Minecraft Java 1.8.9/Forge, recursos e configuração ForgeGradle 2.1. Há 25 arquivos `.java`.
+- `client-mod/`: cliente Minecraft Java 1.8.9/Forge, com recursos PvP e compatibilidade Android no código do mod.
+- `client-fabric-1.21.1/`: primeiro adaptador independente para Minecraft Java 1.21.1/Fabric, com HUD inicial, atalho configurável e build CI separado.
 - `launcher-core/` e `launcher-desktop/`: código-fonte disponível para o núcleo compartilhável e a interface desktop Swing; juntos somam 15 arquivos `.java`.
 - `tests/`: código de testes offline do núcleo.
 - `scripts/`, `.github/workflows/` e `docs/`: scripts, fluxo de build Windows existente e documentação.
@@ -43,11 +44,13 @@ cd client-mod
 
 No Windows, execute `gradlew.bat setupDecompWorkspace build` dentro de `client-mod`. O JAR de saída esperado, caso a compilação passe, fica em `client-mod/build/libs/`. Este build não foi executado nesta sessão.
 
-## Continuar pelo Android, sem PC
+## Android
 
-O ZIP contém fontes Java do cliente e do launcher desktop, mas **não contém um aplicativo Android LunarHavenX**, módulo Android, configuração Android Gradle ou APK. O plano em `docs/PLANO-ANDROID-IOS.md` é apenas planejamento. O `client-mod` é um mod Forge, não um launcher Android.
+O módulo `launcher-android/` contém uma aplicação derivada do Zalith Launcher 2, com identidade LunarHavenX e workflow próprio para APK debug. Ele não reutiliza a interface Swing do desktop nem o mod Forge como launcher. O APK precisa passar no GitHub Actions e ser testado em aparelho real; build verde não comprova login ou inicialização do Minecraft. Veja `launcher-android/README.md`.
 
-Para continuar usando apenas o celular, você pode guardar os arquivos em um repositório GitHub pelo navegador/app, editar os fontes no editor web do GitHub e abrir **Actions** para executar o workflow desktop incluído. Esse workflow ainda precisa ser executado para confirmar seu resultado; ele não produz um APK. Para desenvolver o launcher Android independente, será necessário implementar um módulo Android e integrar/validar um runtime compatível antes de gerar e testar qualquer APK.
+## Suporte a várias versões
+
+O cliente Forge 1.8.9 permanece separado do novo módulo Fabric 1.21.1. O segundo é a primeira base moderna e ainda precisa passar pelo workflow e por testes dentro do jogo. Outras versões e carregadores exigem adaptadores específicos. Consulte `docs/SUPORTE-MULTIVERSAO.md`.
 
 ## Arquivo histórico de referência
 
