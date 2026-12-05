@@ -42,11 +42,31 @@ public final class VersionManager {
 
     /** Lista somente releases estáveis publicados no manifesto oficial da Mojang. */
     public static List<String> releaseVersions() throws IOException {
+        return versionsByType("release");
+    }
+
+    /** Releases e snapshots suportados pelo fluxo atual de instalação.
+     * Betas/alphas antigas exigem um executor legado separado e ficam ocultas. */
+    public static List<String> supportedVersions() throws IOException {
         Object manifest = Json.parse(Http.get(MANIFEST_URL, null));
         List<String> result = new ArrayList<>();
         List<Object> versions = Json.list(Json.path(manifest, "versions"));
         if (versions != null) for (Object item : versions) {
-            if ("release".equals(Json.str(item, "type"))) {
+            String type = Json.str(item, "type");
+            if ("release".equals(type) || "snapshot".equals(type)) {
+                String id = Json.str(item, "id");
+                if (id != null) result.add(id);
+            }
+        }
+        return result;
+    }
+
+    private static List<String> versionsByType(String type) throws IOException {
+        Object manifest = Json.parse(Http.get(MANIFEST_URL, null));
+        List<String> result = new ArrayList<>();
+        List<Object> versions = Json.list(Json.path(manifest, "versions"));
+        if (versions != null) for (Object item : versions) {
+            if (type.equals(Json.str(item, "type"))) {
                 String id = Json.str(item, "id");
                 if (id != null) result.add(id);
             }
