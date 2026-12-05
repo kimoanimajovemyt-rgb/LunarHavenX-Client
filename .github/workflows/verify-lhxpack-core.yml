@@ -5,6 +5,7 @@ on:
     branches: [dev/launcher]
     paths:
       - "LunarHavenX-1.0.0/launcher-core/**"
+      - "LunarHavenX-1.0.0/client-legacy-1.8.9/**"
       - "LunarHavenX-1.0.0/tests/**"
       - "LunarHavenX-1.0.0/build.gradle"
       - "LunarHavenX-1.0.0/settings.gradle"
