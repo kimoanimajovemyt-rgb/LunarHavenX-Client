@@ -41,6 +41,11 @@ public final class AccountStore {
         this.protectedFile = root.resolve("account.dpapi");
     }
 
+    /** Informa se sessões online podem ser persistidas com proteção nativa nesta plataforma. */
+    public boolean supportsOnlinePersistence() {
+        return "windows".equals(Platform.osName());
+    }
+
     public Account load() {
         if ("windows".equals(Platform.osName()) && Files.isRegularFile(protectedFile)) {
             try {
