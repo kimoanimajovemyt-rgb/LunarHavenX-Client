@@ -19,6 +19,10 @@ public final class LegacyHudRenderer {
     private static boolean rightShiftWasDown;
     private static boolean rightControlWasDown;
     private static boolean mouseWasDown;
+    private static boolean scaleDownWasDown;
+    private static boolean scaleUpWasDown;
+    private static boolean opacityDownWasDown;
+    private static boolean opacityUpWasDown;
     private static boolean editorOpen;
     private static boolean dirty;
     private static String lastError;
@@ -84,7 +88,7 @@ public final class LegacyHudRenderer {
             if (editorOpen) {
                 drawText(font, "EDITOR HUD  |  Arraste os widgets  |  CTRL direito fecha",
                         8, Math.max(4, height - 14), 0xFFFFFF55);
-                drawText(font, "RSHIFT: HUD  |  Escala: " + LAYOUT.getScale()
+                drawText(font, "RSHIFT: HUD  |  [ ]: escala  |  , .: opacidade  |  Escala: " + LAYOUT.getScale()
                         + "%  |  Opacidade: " + LAYOUT.getOpacity() + "%  |  Salvo automaticamente",
                         8, Math.max(4, height - 26), 0xFFDDDDDD);
             }
@@ -179,9 +183,14 @@ public final class LegacyHudRenderer {
             Method downMethod = keyboard.getMethod("isKeyDown", Integer.TYPE);
             boolean shift = ((Boolean)downMethod.invoke(null, 54)).booleanValue();
             boolean control = ((Boolean)downMethod.invoke(null, 157)).booleanValue();
+            boolean scaleDown = ((Boolean)downMethod.invoke(null, 26)).booleanValue();
+            boolean scaleUp = ((Boolean)downMethod.invoke(null, 27)).booleanValue();
+            boolean opacityDown = ((Boolean)downMethod.invoke(null, 51)).booleanValue();
+            boolean opacityUp = ((Boolean)downMethod.invoke(null, 52)).booleanValue();
             if (shift && !rightShiftWasDown) {
                 enabled = !enabled;
                 LAYOUT.setEnabled(enabled);
+                dirty = true;
                 saveLayout();
             }
             if (control && !rightControlWasDown) {
@@ -191,8 +200,19 @@ public final class LegacyHudRenderer {
                     saveLayout();
                 }
             }
+            if (editorOpen) {
+                if (scaleDown && !scaleDownWasDown) { LAYOUT.setScale(LAYOUT.getScale() - 5); dirty = true; }
+                if (scaleUp && !scaleUpWasDown) { LAYOUT.setScale(LAYOUT.getScale() + 5); dirty = true; }
+                if (opacityDown && !opacityDownWasDown) { LAYOUT.setOpacity(LAYOUT.getOpacity() - 5); dirty = true; }
+                if (opacityUp && !opacityUpWasDown) { LAYOUT.setOpacity(LAYOUT.getOpacity() + 5); dirty = true; }
+                if (dirty) saveLayout();
+            }
             rightShiftWasDown = shift;
             rightControlWasDown = control;
+            scaleDownWasDown = scaleDown;
+            scaleUpWasDown = scaleUp;
+            opacityDownWasDown = opacityDown;
+            opacityUpWasDown = opacityUp;
         } catch (Throwable ignored) { }
     }
 
@@ -223,9 +243,14 @@ public final class LegacyHudRenderer {
     private static int scaledDimension(Object minecraft, boolean horizontal) throws Exception {
         int display = ((Integer)getField(minecraft, horizontal ? "d" : "e")).intValue();
         int scaleFactor = 1;
-        int guiScale = ((Integer)getField(minecraft, "ar")).intValue();
-        while (scaleFactor < guiScale && display / (scaleFactor + 1) >= 320) scaleFactor++;
-        return display / scaleFactor;
+        try {
+            Class<?> resolution = Class.forName("avr", true, minecraft.getClass().getClassLoader());
+            Object scaled = resolution.getConstructor(minecraft.getClass()).newInstance(minecraft);
+            Method getter = resolution.getMethod(horizontal ? "a" : "b");
+            return ((Integer)getter.invoke(scaled)).intValue();
+        } catch (Throwable unavailable) {
+            return display;
+        }
     }
 
     private static Method findMethod(Class<?> type, String name, Class<?>[] parameters) {
