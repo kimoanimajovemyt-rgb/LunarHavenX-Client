@@ -52,7 +52,7 @@ public class CoreTests {
         eq(JavaRuntime.parseMajor("java version \"21\""), 21, "Java 21");
         eq(JavaRuntime.parseMajor("lixo"), -1, "saída desconhecida");
         eq(LaunchService.requiredJavaMajor("1.8.9"), 8, "Minecraft 1.8.9 usa Java 8");
-        eq(LaunchService.requiredJavaMajor("1.17.1"), 16, "Minecraft 1.17 usa Java 16");
+        eq(LaunchService.requiredJavaMajor("1.17.1"), 17, "Minecraft 1.17 usa Java 17 compatível");
         eq(LaunchService.requiredJavaMajor("1.18.2"), 17, "Minecraft 1.18 usa Java 17");
         eq(LaunchService.requiredJavaMajor("1.20.4"), 17, "Minecraft 1.20.4 usa Java 17");
         eq(LaunchService.requiredJavaMajor("1.20.6"), 21, "Minecraft 1.20.6 usa Java 21");
