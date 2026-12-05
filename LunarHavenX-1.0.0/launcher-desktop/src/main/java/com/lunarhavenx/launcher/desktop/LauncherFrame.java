@@ -5,6 +5,8 @@ import com.lunarhavenx.launcher.core.LauncherConfig;
 import com.lunarhavenx.launcher.core.Platform;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
+import com.lunarhavenx.launcher.core.auth.ElyByAuth;
+import com.lunarhavenx.launcher.core.auth.OfflineAuth;
 import com.lunarhavenx.launcher.core.auth.MicrosoftAuth;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
@@ -114,10 +116,11 @@ public final class LauncherFrame extends JFrame {
     private void refreshAccountLabel() {
         if (account == null) {
             accountLabel.setText("Não conectado");
-            loginButton.setText("ENTRAR COM MICROSOFT");
+            loginButton.setText("ADICIONAR CONTA");
         } else {
-            accountLabel.setText("Jogador: " + account.name);
-            loginButton.setText("SAIR DA CONTA");
+            String provider = account.isOffline() ? "Offline" : (account.isElyBy() ? "Ely.by" : "Microsoft");
+            accountLabel.setText("Jogador: " + account.name + " (" + provider + ")");
+            loginButton.setText("TROCAR / SAIR DA CONTA");
         }
     }
 
@@ -128,9 +131,43 @@ public final class LauncherFrame extends JFrame {
             refreshAccountLabel();
             return;
         }
+        String[] providers = {"Microsoft", "Offline (nome local)", "Ely.by", "Conta própria LunarHavenX"};
+        String provider = (String) JOptionPane.showInputDialog(this,
+                "Escolha como deseja entrar no LunarHavenX:",
+                "Adicionar conta", JOptionPane.QUESTION_MESSAGE, null, providers, providers[0]);
+        if (provider == null) return;
+        if (provider.startsWith("Offline")) {
+            String username = JOptionPane.showInputDialog(this, "Nome de jogador (3 a 16 caracteres):", "Conta offline", JOptionPane.QUESTION_MESSAGE);
+            if (username == null) return;
+            try {
+                account = OfflineAuth.login(username);
+                store.save(account);
+                log("Sessão offline criada para " + account.name + ". Servidores online-mode não aceitam esse tipo de conta.");
+                refreshAccountLabel();
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Conta offline", JOptionPane.WARNING_MESSAGE);
+            }
+            return;
+        }
+        if (provider.equals("Ely.by")) {
+            startElyLogin();
+            return;
+        }
+        if (provider.startsWith("Conta própria")) {
+            JOptionPane.showMessageDialog(this,
+                    "O login LunarHavenX próprio será ativado quando o serviço oficial de contas e cadastro estiver hospedado.\n"
+                    + "Ele precisa de uma API segura, recuperação de conta e armazenamento protegido de credenciais.\n"
+                    + "Por enquanto, use Microsoft, Ely.by ou Offline.",
+                    "Contas LunarHavenX em desenvolvimento", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        startMicrosoftLogin();
+    }
+
+    private void startMicrosoftLogin() {
         if (!auth().isConfigured()) {
             String id = JOptionPane.showInputDialog(this,
-                    "Informe o Application (client) ID do seu app Azure aprovado pela Mojang.\n"
+                    "Informe o Application (client) ID do seu app Azure aprovado pela Mojang.\\n"
                             + "Veja docs/AUTENTICACAO.md. (Também pode usar a variável LHX_MS_CLIENT_ID.)",
                     "Application ID da Microsoft", JOptionPane.QUESTION_MESSAGE);
             if (id == null || id.trim().isEmpty()) return;
@@ -149,10 +186,10 @@ public final class LauncherFrame extends JFrame {
                 Account acc = a.completeLogin(dc, cancelled::get);
                 store.save(acc);
                 account = acc;
-                log("Login concluído como " + acc.name);
+                log("Login Microsoft concluído como " + acc.name);
             } catch (Exception e) {
-                log("Login falhou: " + e.getMessage());
-                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Login", JOptionPane.WARNING_MESSAGE));
+                log("Login Microsoft falhou: " + e.getMessage());
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Login Microsoft", JOptionPane.WARNING_MESSAGE));
             } finally {
                 SwingUtilities.invokeLater(() -> {
                     if (dlg[0] != null) dlg[0].dispose();
@@ -161,6 +198,42 @@ public final class LauncherFrame extends JFrame {
                 });
             }
         }, "ms-login").start();
+    }
+
+    private void startElyLogin() {
+        JTextField user = new JTextField(22);
+        JPasswordField pass = new JPasswordField(22);
+        JTextField otp = new JTextField(8);
+        Object[] fields = {
+                "Usuário ou e-mail Ely.by:", user,
+                "Senha (não será salva):", pass,
+                "Código de autenticação em duas etapas (opcional):", otp
+        };
+        int result = JOptionPane.showConfirmDialog(this, fields, "Entrar com Ely.by", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) return;
+        final char[] password = pass.getPassword();
+        if (password.length == 0) {
+            JOptionPane.showMessageDialog(this, "Informe sua senha Ely.by.", "Login Ely.by", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        loginButton.setEnabled(false);
+        new Thread(() -> {
+            try {
+                Account acc = new ElyByAuth().login(user.getText(), password, otp.getText());
+                store.save(acc);
+                account = acc;
+                log("Login Ely.by concluído como " + acc.name + ". A senha não foi armazenada.");
+            } catch (Exception e) {
+                log("Login Ely.by falhou: " + e.getMessage());
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Login Ely.by", JOptionPane.WARNING_MESSAGE));
+            } finally {
+                java.util.Arrays.fill(password, '\\0');
+                SwingUtilities.invokeLater(() -> {
+                    loginButton.setEnabled(true);
+                    refreshAccountLabel();
+                });
+            }
+        }, "elyby-login").start();
     }
 
     private JDialog showCodeDialog(MicrosoftAuth.DeviceCode dc, AtomicBoolean cancelled) {
@@ -189,7 +262,7 @@ public final class LauncherFrame extends JFrame {
     // ---------------------------------------------------------------- jogar
     private void onPlay() {
         if (account == null) {
-            JOptionPane.showMessageDialog(this, "Entre com sua conta Microsoft primeiro.", "Conta necessária", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Adicione uma conta Microsoft, Ely.by ou Offline antes de jogar.", "Conta necessária", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         config.useForge = versionBox.getSelectedIndex() == 0;
