@@ -5,6 +5,10 @@
 #include <cstdint>
 #include <mutex>
 
+// SDL_GetVersion is part of SDL3's public C ABI. CMake links the pinned
+// SDL3 shared library for the current Android ABI.
+extern "C" int SDL_GetVersion(void);
+
 #if defined(__aarch64__)
 #define LHX_ABI "arm64-v8a"
 #elif defined(__arm__)
@@ -29,7 +33,12 @@ bool has_symbol(void *handle, const char *name) {
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeBridgeVersion(JNIEnv *env, jclass) {
-    return env->NewStringUTF("LunarHavenX-JNI-bridge-0.2.0");
+    return env->NewStringUTF("LunarHavenX-JNI-bridge-0.3.0");
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeSdl3Version(JNIEnv *, jclass) {
+    return static_cast<jint>(SDL_GetVersion());
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -39,8 +48,7 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeProcessAbi(JNIEnv *env, jcl
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdl3Runtime(JNIEnv *, jclass) {
-    // Capability probe only: do not initialize SDL until its Android Java host,
-    // Activity lifecycle, and surface ownership are integrated.
+    // Capability probe only: SDL is linked, but this does not call SDL_Init.
     void *handle = dlopen("libSDL3.so", RTLD_NOW | RTLD_LOCAL);
     if (handle == nullptr) return JNI_FALSE;
     const bool available = has_symbol(handle, "SDL_Init") &&
@@ -51,8 +59,7 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdl3Runtime(JNIEnv *, jc
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdl3EventApi(JNIEnv *, jclass) {
-    // These functions are required by the planned event adapter. Checking their
-    // presence is safe before SDL_Init; it does not access the SDL event queue.
+    // Symbol check only; it does not access or mutate SDL's event queue.
     void *handle = dlopen("libSDL3.so", RTLD_NOW | RTLD_LOCAL);
     if (handle == nullptr) return JNI_FALSE;
     const bool available = has_symbol(handle, "SDL_PushEvent") &&

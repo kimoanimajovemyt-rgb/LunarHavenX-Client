@@ -14,7 +14,7 @@ class NativeEngineBridgeInstrumentedTest {
     @Test
     fun jniLibraryLoadsAndReportsTheRunningAbi() {
         assertTrue("LunarHavenX JNI library did not load: ${NativeEngineBridge.loadError}", NativeEngineBridge.isLoaded)
-        assertEquals("LunarHavenX-JNI-bridge-0.2.0", NativeEngineBridge.version)
+        assertEquals("LunarHavenX-JNI-bridge-0.3.0", NativeEngineBridge.version)
         assertTrue(NativeEngineBridge.processAbi?.let { Build.SUPPORTED_ABIS.contains(it) } == true)
     }
 
@@ -24,6 +24,12 @@ class NativeEngineBridgeInstrumentedTest {
         NativeEngineBridge.detachSurface()
         assertEquals(0, NativeEngineBridge.surfaceWidth)
         assertEquals(0, NativeEngineBridge.surfaceHeight)
+    }
+
+    @Test
+    fun linkedSdl3LibraryReportsThePinnedVersionBeforeInitialization() {
+        assertTrue(NativeEngineBridge.isLoaded)
+        assertEquals("SDL3 3.4.12 (3004012)", 3004012, NativeEngineBridge.sdl3Version)
     }
 
     @Test

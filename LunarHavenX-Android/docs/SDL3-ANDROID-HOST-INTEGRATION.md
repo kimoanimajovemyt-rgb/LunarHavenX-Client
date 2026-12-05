@@ -1,36 +1,30 @@
-# SDL3 Android host — análise da ponte JNI
+# SDL3 Android host — integração nativa
 
-## Incremento 0.2.0
+## Incremento 0.3.0 — vínculo nativo verificável
 
-Este incremento reforça a ponte JNI própria antes de ligar o backend SDL:
+O AAR fixado do Amethyst não contém Prefab nem headers SDL3, então não é possível usar find_package(SDL3 REQUIRED CONFIG) com esse artefato. O projeto agora usa um alvo CMake importado apontando para a biblioteca SDL3 extraída do AAR para a ABI em compilação.
 
-- A ponte expõe se existe uma ANativeWindow anexada.
-- Cada anexação e cada destruição efetiva incrementa um contador de geração, permitindo ao futuro renderer detectar substituições da superfície.
-- A ponte consulta a disponibilidade de SDL_PushEvent, SDL_PollEvent e SDL_PumpEvents, além de SDL_Init/SDL_Quit.
-- As sondas usam dlopen/dlsym e fecham o handle. Elas não inicializam SDL, não chamam a fila de eventos e não criam uma janela.
+O script scripts/download-pinned-sdl-aar.sh agora:
 
-## Por que ainda não chamamos SDL_Init
+- baixa o AAR do commit upstream imutável e verifica tamanho, Git blob SHA e integridade ZIP;
+- extrai as bibliotecas nativas de cada ABI para engine-bridge/build/sdl-aar/jniLibs/<ABI>/;
+- falha se libSDL3.so estiver ausente em qualquer uma das quatro ABIs.
 
-A auditoria do upstream fixado AngelAuraMC/Amethyst-Android@9423d6054115767b56de7ed0b83ed18fc1eba3c2 confirmou:
+O CMake importa a biblioteca SDL3 correspondente a ANDROID_ABI e vincula lunarhavenx_engine diretamente a ela. A ponte JNI consulta SDL_GetVersion() pelo vínculo nativo e o teste instrumentado exige SDL 3.4.12 (3004012). O AAR original continua como dependência do aplicativo, preservando o empacotamento nativo e os arquivos de licença sem duplicar bibliotecas em dois módulos.
 
-1. O fork inclui um host Java SDL 3.4.12 e headers SDL3 no diretório JNI.
-2. O método SDLActivity.externalInitialize(...) depende de um Context global, de um SDLSurface e de uma ViewGroup.
-3. O SDLSurface do fork chama classes específicas do Pojav, incluindo MinecraftGLSurface e Tools, e consulta preferências do launcher. Não é uma classe independente que possa ser adicionada ao projeto sem adaptação.
-4. O AAR SDL usado pelo LunarHavenX contém bibliotecas nativas, mas não fornece essas classes Java (seu classes.jar é vazio).
+## O que esta etapa comprova
 
-Portanto, chamar SDL_Init isoladamente a partir da JNI atual não seria uma integração Android correta: o SDL Android precisa receber o contexto e acompanhar o ciclo de vida da Activity/superfície. Também não devemos criar uma segunda SurfaceView concorrente com MinecraftGameSurfaceView.
+- O código nativo do LunarHavenX tem dependência de link explícita com SDL3, não apenas uma busca por símbolos via dlopen.
+- A versão realmente carregada pode ser consultada antes de SDL_Init.
+- A compilação falha cedo se o script não tiver preparado a biblioteca SDL3 da ABI solicitada.
 
-## Próximo passo de integração real
+## Limites que permanecem
 
-- Portar seletivamente o host Java SDL 3.4.12 para um pacote próprio do LunarHavenX.
-- Substituir as dependências Pojav por uma interface host pequena, baseada na Activity atual e na Surface existente.
-- Fazer o host coordenar criação, resize, pause/resume e destruição com a thread SDL.
-- Implementar o adaptador de eventos com estruturas oficiais de SDL_Event; não fabricar layouts binários de eventos.
-- Só então chamar SDL_Init, encaminhar eventos reais e testar a criação do contexto gráfico em aparelho físico.
+Este incremento não chama SDL_Init ou SDL_Quit, não cria uma janela SDL, não inicia EGL/OpenGL, não encaminha eventos e não inicia JVM/LWJGL/Minecraft. A ponte Android ainda não está ligada ao ciclo de vida da SDLActivity e da superfície do jogo. O botão JOGAR deve permanecer bloqueado.
 
-## Limite desta entrega
+## Próxima implementação
 
-O incremento 0.2.0 é uma melhoria verificável na ponte JNI e na detecção de capacidades. **Não** é ainda um host SDL funcional: não chama SDL_Init, não cria EGL/OpenGL, não envia eventos e não inicializa Minecraft/JVM. O botão JOGAR deve continuar desativado até a primeira tela gráfica ser validada.
-
-
-A compilação deste incremento deve validar a correspondência dos novos métodos JNI nas quatro ABIs; a aprovação do CI ainda não foi presumida.
+1. Portar o host Java SDL 3.4.12 seletivamente, preservando o ciclo de vida Android sem copiar dependências específicas do Pojav.
+2. Conectar a superfície Android existente ao backend SDL sem criar uma segunda superfície concorrente.
+3. Implementar o alvo SDL que inicializa e encerra corretamente, tratando pause/resume e perda de foco.
+4. Depois disso, encaminhar eventos reais e validar o contexto gráfico antes de integrar LWJGL/JVM.

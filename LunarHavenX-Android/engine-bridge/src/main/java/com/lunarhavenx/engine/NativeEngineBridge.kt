@@ -25,6 +25,10 @@ object NativeEngineBridge {
     val processAbi: String?
         get() = if (isLoaded) nativeProcessAbi() else null
 
+    /** SDL_GetVersion from the linked SDL3 library; safe before SDL_Init. */
+    val sdl3Version: Int
+        get() = if (isLoaded) nativeSdl3Version() else 0
+
     /** True only when SDL3 native symbols are loadable; this does not start SDL. */
     val hasSdl3Runtime: Boolean
         get() = isLoaded && nativeHasSdl3Runtime()
@@ -62,6 +66,7 @@ object NativeEngineBridge {
         get() = if (isLoaded) nativeSurfaceHeight() else 0
 
     @JvmStatic private external fun nativeBridgeVersion(): String
+    @JvmStatic private external fun nativeSdl3Version(): Int
     @JvmStatic private external fun nativeProcessAbi(): String
     @JvmStatic private external fun nativeHasSdl3Runtime(): Boolean
     @JvmStatic private external fun nativeHasSdl3EventApi(): Boolean
