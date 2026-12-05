@@ -1,0 +1,68 @@
+name: Publish LunarHavenX Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão da release (ex.: 1.0.0)"
+        required: true
+        default: "1.0.0"
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: write
+jobs:
+  android:
+    name: Build Android APK
+    uses: ./.github/workflows/build-launcher-android.yml
+  windows:
+    name: Build Windows EXE
+    uses: ./.github/workflows/build-launcher-windows.yml
+  publish:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [android, windows]
+    steps:
+      - name: Baixar APK Android
+        uses: actions/download-artifact@v4
+        with:
+          name: LunarHavenX-Android-debug
+          path: release-assets/android
+      - name: Baixar pacote Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: LunarHavenX-Launcher-Windows
+          path: release-assets/windows
+      - name: Renomear APK para a release
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find release-assets/android -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          cp "$apk" release-assets/LunarHavenX-Android-DEBUG.apk
+      - name: Validar arquivos de release
+        shell: bash
+        run: |
+          set -euo pipefail
+          find release-assets -maxdepth 4 -type f -print
+          test -n "$(find release-assets -type f -name '*.exe' -print -quit)"
+          test -n "$(find release-assets -type f -name '*.apk' -print -quit)"
+      - name: Publicar release de teste
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+          name: LunarHavenX Client ${{ inputs.version || github.ref_name }}
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            **Versão de testes do LunarHavenX Client.**
+
+            - APK Android: build debug assinado para instalação e testes; ainda não é uma assinatura final de distribuição.
+            - Windows: instalador EXE gerado com jpackage/WiX.
+            - Teste login, instalação, inicialização e compatibilidade no seu dispositivo antes de uso regular.
+
+            O suporte a Bedrock e Horizon continua sujeito às integrações específicas de cada edição.
+          files: |
+            release-assets/LunarHavenX-Android-*.apk
+            release-assets/windows/**/*.exe
+            release-assets/windows/**/*.*
