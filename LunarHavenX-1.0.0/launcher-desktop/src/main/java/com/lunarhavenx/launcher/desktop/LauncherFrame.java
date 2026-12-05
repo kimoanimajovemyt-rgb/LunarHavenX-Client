@@ -227,7 +227,7 @@ public final class LauncherFrame extends JFrame {
                 log("Login Ely.by falhou: " + e.getMessage());
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Login Ely.by", JOptionPane.WARNING_MESSAGE));
             } finally {
-                java.util.Arrays.fill(password, '\\0');
+                java.util.Arrays.fill(password, (char) 0);
                 SwingUtilities.invokeLater(() -> {
                     loginButton.setEnabled(true);
                     refreshAccountLabel();
