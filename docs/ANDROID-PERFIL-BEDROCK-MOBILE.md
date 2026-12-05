@@ -73,6 +73,27 @@ https://feedback.minecraft.net/hc/en-us/articles/50854070328845-Minecraft-Beta-P
 
 A nota 27.0.20 não é tratada como uma reformulação geral do PvP nem como uma nova configuração completa de controles. O LunarHavenX adota os princípios de resposta de entrada, cancelamento seguro e clareza de interface; não copia regras de combate ou protocolo Bedrock.
 
+## Perfil específico: Minecraft Java 1.8.9
+
+O perfil 1.8.9 reutiliza a camada visual e o rastreamento multitoque, mas deve possuir um adaptador de entrada próprio para o cliente/motor legado. Não presumir que o caminho de entrada das versões modernas seja compatível com 1.8.9.
+
+Requisitos do perfil:
+- Respeitar os atalhos configurados pelo jogador; os rótulos e ações dos botões touch representam ações do jogo, não teclas fixas impostas pelo LunarHavenX.
+- Encaminhar movimento, pulo, agachar, correr, ataque, uso/interação e soltar item pela camada de entrada normal da instância Java 1.8.9.
+- Preservar o comportamento de ataque, intervalo entre ataques, alcance, hitboxes, dano, knockback, invulnerabilidade e validações do servidor exatamente como fornecidos pelo jogo e pelo servidor.
+- Não adicionar clique automático, repetição artificial de ataque, macros, assistência de mira, alteração de temporização ou geração de pacotes de combate.
+- Manter multitoque para movimentação e câmera simultâneas; liberar ações em UP/CANCEL, pausa, perda de foco e ocultação/desanexação do HUD.
+- Manter configurações touch separadas por versão, para que preferências da 1.8.9 não sobrescrevam perfis de versões modernas.
+
+Critérios de validação 1.8.9:
+1. Confirmar que cada botão touch aciona a mesma ação que o atalho correspondente configurado no jogo.
+2. Confirmar que soltar ou cancelar um toque sempre libera a ação.
+3. Confirmar que dois ou mais dedos não liberam acidentalmente ações uns dos outros.
+4. Comparar o comportamento em servidor de teste com teclado/mouse e touch, sem modificar regras ou temporização de combate.
+5. Só declarar o perfil jogável após integração com o motor 1.8.9 e teste em aparelho Android físico.
+
+**Estado:** especificação definida; adaptador 1.8.9 e integração com o motor ainda não implementados. A interface de configuração e o estado multitoque, isoladamente, não significam que o cliente já execute Minecraft Java no Android.
+
 ## Integridade do PvP e compatibilidade com servidores
 
 O perfil não modifica alcance, hitboxes, velocidade, knockback, cooldowns, dano, invulnerabilidade, temporização de ataques, pacotes de combate ou validação anticheat. Não adiciona autoclicker, macros de combate, aim assist, radar oculto, x-ray ou bypass de anticheat.
