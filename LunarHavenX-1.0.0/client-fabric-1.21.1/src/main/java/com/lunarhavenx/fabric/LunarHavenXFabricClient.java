@@ -99,10 +99,10 @@ public final class LunarHavenXFabricClient implements ClientModInitializer {
 
         PvpMetrics.Snapshot snapshot = METRICS.snapshot(System.nanoTime() / 1_000_000L);
         int scale = settings.getHudScale();
-        int x = 8;
-        int y = 8;
         int line = Math.max(10, 12 * scale / 100);
         int width = Math.max(150, 166 * scale / 100);
+        int x = Math.max(0, Math.min(settings.getHudX(), client.getWindow().getScaledWidth() - width));
+        int y = Math.max(0, Math.min(settings.getHudY(), client.getWindow().getScaledHeight() - 80));
         int rows = 1;
         if (enabled("fps") || enabled("ping")) rows++;
         if (enabled("cps")) rows++;
