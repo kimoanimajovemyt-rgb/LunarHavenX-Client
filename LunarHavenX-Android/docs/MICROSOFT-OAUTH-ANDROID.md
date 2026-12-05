@@ -38,7 +38,7 @@ Não inclua aspas. A propriedade global fica fora do repositório e é lida pelo
 
 ## 3. Verificação
 
-Depois de configurar o ID:
+Depois de concluir o registro e adicionar os hashes de assinatura Android correspondentes no Entra:
 
 1. Compile a variante Debug.
 2. Instale no Android e abra **Contas > Entrar com Microsoft**.
@@ -53,7 +53,7 @@ Se o botão ainda indicar que falta configuração, confira se o GUID foi digita
 - Nunca compartilhe senha, código de autenticação, cookie, token de acesso ou refresh token.
 - Nunca crie ou adicione client secret ao APK.
 - Não envie o arquivo global `gradle.properties` ao GitHub.
-- O client ID pode aparecer na configuração do aplicativo, mas é melhor mantê-lo fora dos commits para separar cada ambiente.
+- O Client ID público desta aplicação está versionado como padrão do build. Isso é normal para clientes móveis públicos; nunca versione client secrets, tokens ou credenciais privadas.
 - Debug e Release usam assinaturas diferentes; cada hash precisa estar cadastrado no portal.
 
 ## 4. Etapas executadas depois do consentimento
@@ -73,4 +73,4 @@ As requisições têm timeout, limite de resposta, HTTPS obrigatório e redireci
 
 O código MSAL, a troca Xbox/XSTS, a verificação de entitlement Java, a consulta do perfil e o armazenamento da sessão Minecraft estão implementados. Há testes unitários para reconhecer identificadores de entitlement Java e rejeitar respostas vazias ou de outros produtos.
 
-Ainda são necessários o registro do aplicativo no Entra, o ID público real, os hashes de assinatura Debug/Release corretos e o teste real em aparelho. O CI sem o ID continua compilando com o botão de login desativado. O build de CI não substitui a validação de login real nem comprova que uma conta específica possui a licença.
+Ainda são necessários a confirmação das plataformas Android e dos hashes de assinatura Debug/Release no Entra e o teste real em aparelho. O Client ID informado já está integrado como padrão do build. O build de CI não substitui a validação de login real nem comprova que uma conta específica possui a licença.
