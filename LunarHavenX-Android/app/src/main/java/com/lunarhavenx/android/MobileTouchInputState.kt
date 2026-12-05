@@ -22,11 +22,11 @@ enum class MobileTouchAction {
 }
 
 class MobileTouchInputState {
-    private val pointerActions = LinkedHashMap<Int, MobileTouchAction>()
+    private val pointerActions = LinkedHashMap<Long, MobileTouchAction>()
     private var hudVisible: Boolean = true
 
     @Synchronized
-    fun press(pointerId: Int, action: MobileTouchAction): Boolean {
+    fun press(pointerId: Long, action: MobileTouchAction): Boolean {
         if (!hudVisible) return false
         pointerActions[pointerId] = action
         return true
@@ -34,7 +34,7 @@ class MobileTouchInputState {
 
     /** Releases only the pointer that received UP or CANCEL. */
     @Synchronized
-    fun release(pointerId: Int) {
+    fun release(pointerId: Long) {
         pointerActions.remove(pointerId)
     }
 
