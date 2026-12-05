@@ -1,17 +1,52 @@
-# Autenticação (Microsoft)
+# Autenticação do LunarHavenX
 
-Fluxo oficial *device code*: Microsoft → Xbox Live → XSTS → `api.minecraftservices.com`. O launcher **nunca vê sua senha**.
+O launcher oferece provedores distintos. Cada provedor tem limitações próprias e não deve ser tratado como substituto dos demais.
 
-## O que você precisa fazer (uma vez)
-1. No portal Azure (entra.microsoft.com → Registros de aplicativo) crie um app: contas pessoais Microsoft, **cliente público** ("Permitir fluxos de cliente público" = Sim).
-2. Copie o **Application (client) ID**.
-3. A Mojang exige aprovação do ID para usar a API do Minecraft. Sem ela, o passo `login_with_xbox` responde **403** (o launcher mostra essa mensagem). Solicite pelo formulário oficial descrito em wiki.vg / documentação da Mojang (procure "Minecraft API app review").
-4. Informe o ID na primeira vez que clicar em "Entrar", ou defina `LHX_MS_CLIENT_ID`.
+## Microsoft
 
-Não existe ID embutido no código: usar o ID de outro launcher violaria os termos dele.
+Fluxo oficial *device code*: Microsoft → Xbox Live → XSTS → Minecraft Services. O launcher não recebe a senha Microsoft.
 
-## Armazenamento
-`%APPDATA%\.lunarhavenx\account.json` guarda nome, UUID e tokens (sem senha). Em Linux/macOS o arquivo é 600. No Windows ainda não usa DPAPI/Credential Manager (item do plano de evolução).
+1. Registre um aplicativo cliente público no portal Azure para contas pessoais.
+2. Configure o Application (client) ID e os fluxos públicos.
+3. A API do Minecraft pode exigir aprovação do aplicativo pela Mojang/Microsoft.
+4. Informe o ID ao launcher ou use `LHX_MS_CLIENT_ID`.
 
-## Contas sem o jogo / menores
-Mensagens específicas para: sem Minecraft Java, sem perfil Xbox, país sem Xbox Live, conta infantil sem família.
+Não reutilize o ID de outro launcher.
+
+## Offline
+
+A conta offline cria uma identidade local a partir do nome escolhido. Não há verificação de propriedade de Minecraft, skins autenticadas ou identidade online. Servidores com `online-mode=true` rejeitam esse tipo de sessão. Use somente em mundos locais ou servidores que autorizem explicitamente esse modo.
+
+Nome permitido: 3–16 caracteres ASCII, letras, números e sublinhado.
+
+## Ely.by
+
+O launcher usa o endpoint Yggdrasil oficial `https://authserver.ely.by/auth/authenticate`. O login aceita usuário/e-mail, senha e, opcionalmente, o código 2FA anexado no formato exigido pelo serviço. A senha só é mantida temporariamente durante a solicitação e não é gravada em `account.json`.
+
+Para que o jogo reconheça a conta e use o serviço de sessão/skins, o launcher instala o authlib-injector oficial como Java agent. O JAR é baixado da página oficial de releases e validado por SHA-256 antes de ser executado. O parâmetro de integração `ely.by` segue a documentação Ely.by.
+
+- [Documentação Ely.by — autenticação Minecraft](https://docs.ely.by/en/minecraft-auth.html)
+- [Documentação Ely.by — authlib-injector](https://docs.ely.by/en/authlib-injector.html)
+- [Releases oficiais do authlib-injector](https://github.com/yushijinhun/authlib-injector/releases)
+
+A compatibilidade precisa ser validada por versão do Minecraft/carregador. A configuração atual do launcher desktop ainda inicia a instalação 1.8.9; ela não comprova suporte Ely.by em todas as versões modernas.
+
+## Conta própria LunarHavenX
+
+A opção aparece como em desenvolvimento e não aceita credenciais enquanto o serviço não estiver pronto. Para lançar contas próprias de verdade, o projeto precisa hospedar um backend HTTPS com:
+
+- cadastro e verificação de e-mail;
+- armazenamento de senha com hash forte e salt (nunca senha em texto puro);
+- autenticação com limitação de tentativas e proteção contra abuso;
+- tokens de sessão revogáveis e com expiração;
+- recuperação de conta e gestão de perfis;
+- API de sessão compatível com Yggdrasil/authlib-injector, caso as contas devam entrar em servidores que validem esse provedor;
+- política de privacidade, exclusão de conta e suporte.
+
+O repositório ainda não contém backend implantado nem domínio/API oficial. Por isso, a opção não finge criar contas ou validar senhas. O serviço deve ser desenvolvido e hospedado separadamente antes de ativar o botão.
+
+## Armazenamento local
+
+`%APPDATA%\\.lunarhavenx\\account.json` guarda nome, UUID, tipo de conta e tokens necessários; nunca grava senhas. Em sistemas POSIX o arquivo recebe permissão 600. No Windows ainda falta integração com DPAPI/Windows Credential Manager. Até essa melhoria, proteja a conta do usuário do sistema operacional e não compartilhe esse arquivo.
+
+O armazenamento atual mantém uma conta ativa por vez; um gerenciador com múltiplas contas salvas é uma melhoria separada.
