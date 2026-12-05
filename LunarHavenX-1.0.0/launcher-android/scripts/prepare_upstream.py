@@ -38,6 +38,18 @@ if missing:
 props.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 text = gradle.read_text(encoding="utf-8")
+compile_sdk_37 = """    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+"""
+if text.count(compile_sdk_37) != 1:
+    raise SystemExit("Configuração compileSdk 37 mudou; revisão manual necessária")
+text = text.replace(compile_sdk_37, """    compileSdk {
+        version = release(36)
+    }
+""", 1)
 for key in ("defaultStorePassword", "defaultKeyPassword"):
     pattern = rf"(?m)^val {key} = .*\n"
     text, count = re.subn(pattern, "", text)
