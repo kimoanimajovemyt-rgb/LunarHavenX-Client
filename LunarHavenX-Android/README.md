@@ -8,6 +8,7 @@ Este diretório contém o novo aplicativo Android nativo do LunarHavenX. Ele é 
 - Interface inicial LunarHavenX com navegação Início, Versões, Contas e Ajustes.
 - Consulta do manifesto oficial do Minecraft para listar versões release recentes.
 - Workflow próprio que compila um APK debug sem baixar ou inicializar submódulos.
+- Tela de controles com detecção de gamepads/joysticks Android, leitura de botões e eixos analógicos e mapeamento inicial.
 - MinSdk 26 e toolchain Java 17.
 
 ## O que ainda não está pronto
@@ -17,8 +18,9 @@ Esta primeira etapa é a fundação visual e de projeto, não um launcher de Min
 1. Download e instalação completos de versões, bibliotecas, assets e runtimes Java.
 2. Motor de execução do Minecraft Java para Android, incluindo integração gráfica/LWJGL e bibliotecas nativas compatíveis.
 3. Autenticação OAuth Microsoft e provedores Ely.by/Yggdrasil e LunarHavenX, sem copiar tokens de outro dispositivo.
-4. Controles touch configuráveis, perfis de desempenho e gerenciamento de instâncias.
-5. Testes reais em ARM64 e ARMv7; a etapa inicial ainda não incorpora binários nativos do jogo.
+4. Conectar a camada de entrada de gamepad ao motor do Minecraft; a tela atual valida eventos Android, mas ainda não movimenta o personagem.
+5. Controles touch configuráveis, perfis de desempenho e gerenciamento de instâncias.
+6. Testes reais em ARM64 e ARMv7; a etapa inicial ainda não incorpora binários nativos do jogo.
 
 O botão de iniciar jogo permanece indisponível até que o motor seja integrado. Não instale esta build esperando que ela já consiga entrar em um mundo ou servidor.
 
