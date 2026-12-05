@@ -69,4 +69,4 @@ O produto mantém Lunar Client, Badlion Client e CMPACK Client como referências
 
 ## Próxima rodada
 
-Aguardar CI das alterações de HTTP/cache. Em seguida, revisar o fluxo de login Microsoft, validação de claims e armazenamento de tokens, além do instalador Windows. Implementar armazenamento protegido por plataforma antes de declarar login persistente pronto. Depois, planejar a integração real do motor Android. Nenhum teste de dispositivo/servidor foi declarado como concluído nesta auditoria.
+Aguardar CI das alterações de autenticação e revisar o fluxo de login Microsoft, validação de claims e instalador Windows. Implementar armazenamento protegido por plataforma antes de declarar login persistente pronto. Depois, planejar a integração real do motor Android. Nenhum teste de dispositivo/servidor foi declarado como concluído nesta auditoria.
