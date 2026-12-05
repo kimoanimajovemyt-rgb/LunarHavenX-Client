@@ -7,6 +7,7 @@ version = '1.0.0'
 
 allprojects {
     repositories {
+        maven { url = 'https://libraries.minecraft.net/' }
         mavenCentral()
     }
 }
