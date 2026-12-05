@@ -1,0 +1,74 @@
+name: Build LunarHavenX Android (standalone)
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [dev/launcher]
+    paths:
+      - "LunarHavenX-Android/**"
+      - ".github/workflows/build-launcher-android.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build standalone Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sem submódulos externos
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Instalar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      - name: Compilar APK debug independente
+        working-directory: LunarHavenX-Android
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
+      - name: Gerar Signature Hash MSAL do APK debug
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$HOME/.android/debug.keystore"
+          test -f "$KEYSTORE" || { echo "::error::O keystore debug não foi criado pela compilação."; exit 1; }
+          HASH="$(keytool -exportcert -alias androiddebugkey -keystore "$KEYSTORE" -storepass android | openssl sha1 -binary | openssl base64 -A)"
+          test -n "$HASH"
+          echo "Pacote Android debug: com.lunarhavenx.android.dev"
+          echo "MSAL Signature Hash: $HASH"
+          echo "::notice title=MSAL Android Signature Hash::$HASH"
+      - name: Publicar relatórios dos testes Kotlin
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunarHavenX-Android-Unit-Test-Reports
+          path: LunarHavenX-Android/app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Verificar APKs por arquitetura
+        run: |
+          find LunarHavenX-Android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f -print
+          test "$(find LunarHavenX-Android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | wc -l)" -ge 5
+          sha256sum LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
+          ls -lh LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
+      - name: Publicar APKs debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunarHavenX-Android-ABI-Variants
+          path: LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
