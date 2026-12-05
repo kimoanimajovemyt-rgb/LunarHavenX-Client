@@ -16,13 +16,13 @@ public final class LaunchService {
     public LaunchService(Path root, LauncherConfig config) { this.root = root; this.config = config; }
     public Path instanceDir() { return root.resolve("instances").resolve("default"); }
 
-    static int requiredJavaMajor(String version) {
+    public static int requiredJavaMajor(String version) {
         String[] p = version.split("\\.");
         int minor = p.length > 1 ? Integer.parseInt(p[1]) : 0;
         int patch = p.length > 2 ? Integer.parseInt(p[2].replaceAll("[^0-9].*$", "")) : 0;
         if (minor >= 21 || (minor == 20 && patch >= 5)) return 21;
         if (minor >= 18 || minor == 20) return 17;
-        if (minor == 17) return 16;
+        if (minor == 17) return 17;
         return 8;
     }
 
