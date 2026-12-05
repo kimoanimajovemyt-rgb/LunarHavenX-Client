@@ -34,6 +34,28 @@ public class CoreTests {
     }
 
     public static void main(String[] args) throws Exception {
+        System.out.println("Desempenho adaptativo");
+        com.lunarhavenx.legacy.AdaptivePerformanceAdvisor advisor =
+                new com.lunarhavenx.legacy.AdaptivePerformanceAdvisor();
+        eq(advisor.update(1000000000L, 10, 400L, 40),
+                com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL,
+                "aguarda amostras suficientes");
+        eq(advisor.update(2000000000L, 60, 300L, 20),
+                com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL,
+                "não reduz por uma queda isolada");
+        eq(advisor.update(6000000000L, 60, 300L, 20),
+                com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL,
+                "mantém janela de degradação");
+        eq(advisor.update(7000000000L, 60, 300L, 20),
+                com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS,
+                "recomenda economia após degradação sustentada");
+        eq(advisor.update(22000000000L, 60, 180L, 2),
+                com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS,
+                "aguarda estabilidade para recuperar");
+        eq(advisor.update(23000000000L, 60, 180L, 2),
+                com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL,
+                "retorna ao normal após estabilidade prolongada");
+
         System.out.println("Json");
         Object j = Json.parse("{\"a\":[1,2.5,true,null,\"x\\n\\u00e9\"],\"b\":{\"c\":\"d\"}}");
         eq(Json.str(j, "b", "c"), "d", "path aninhado");
