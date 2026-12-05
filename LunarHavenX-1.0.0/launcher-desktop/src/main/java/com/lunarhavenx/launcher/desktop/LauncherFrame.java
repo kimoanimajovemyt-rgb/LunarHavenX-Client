@@ -90,12 +90,53 @@ public final class LauncherFrame extends JFrame {
             target = new java.io.File(target.getParentFile(), target.getName() + ".lhxpack");
         final java.io.File output = target;
         new Thread(() -> {
-            try (FileOutputStream stream = new FileOutputStream(output)) {
+            Path snapshot = null;
+            try {
+                snapshot = java.nio.file.Files.createTempDirectory("lhxpack-export-");
+                java.nio.file.Files.walkFileTree(instance, new java.nio.file.SimpleFileVisitor<Path>() {
+                    @Override
+                    public java.nio.file.FileVisitResult preVisitDirectory(
+                            Path directory, java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                        if (attrs.isSymbolicLink()) return java.nio.file.FileVisitResult.SKIP_SUBTREE;
+                        java.nio.file.Files.createDirectories(snapshot.resolve(instance.relativize(directory)));
+                        return java.nio.file.FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public java.nio.file.FileVisitResult visitFile(
+                            Path file, java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
+                        if (attrs.isRegularFile() && !attrs.isSymbolicLink()) {
+                            Path destination = snapshot.resolve(instance.relativize(file));
+                            java.nio.file.Files.createDirectories(destination.getParent());
+                            java.nio.file.Files.copy(file, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        }
+                        return java.nio.file.FileVisitResult.CONTINUE;
+                    }
+                });
+
+                // A game-data folder alone is not a runnable installation. Include the
+                // selected vanilla version metadata and client JAR so Android can list it.
+                Path versionSource = root.resolve("versions").resolve(config.minecraftVersion);
+                Path versionJson = versionSource.resolve(config.minecraftVersion + ".json");
+                Path versionJar = versionSource.resolve(config.minecraftVersion + ".jar");
+                if (!java.nio.file.Files.isRegularFile(versionJson) || !java.nio.file.Files.isRegularFile(versionJar)) {
+                    throw new IOException("Os arquivos da versão " + config.minecraftVersion
+                            + " não estão completos. Inicie o jogo uma vez e tente exportar novamente.");
+                }
+                Path versionTarget = snapshot.resolve("versions").resolve(config.minecraftVersion);
+                java.nio.file.Files.createDirectories(versionTarget);
+                java.nio.file.Files.copy(versionJson, versionTarget.resolve(versionJson.getFileName()),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                java.nio.file.Files.copy(versionJar, versionTarget.resolve(versionJar.getFileName()),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
                 PortableInstancePackage.InstanceInfo info = new PortableInstancePackage.InstanceInfo(
                         "default-" + config.minecraftVersion.replace('.', '-'),
                         "Minecraft " + config.minecraftVersion, config.minecraftVersion,
-                        null, null, "lunarhavenx-pc");
-                PortableInstancePackage.exportPackage(instance, info, stream);
+                        "vanilla", null, "lunarhavenx-pc");
+                try (FileOutputStream stream = new FileOutputStream(output)) {
+                    PortableInstancePackage.exportPackage(snapshot, info, stream);
+                }
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
                         "Pacote criado com sucesso:\\n" + output.getAbsolutePath(),
                         "Exportação concluída", JOptionPane.INFORMATION_MESSAGE));
@@ -103,6 +144,14 @@ public final class LauncherFrame extends JFrame {
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
                         "Não foi possível exportar: " + ex.getMessage(),
                         "Falha na exportação", JOptionPane.ERROR_MESSAGE));
+            } finally {
+                if (snapshot != null) {
+                    try (java.util.stream.Stream<Path> paths = java.nio.file.Files.walk(snapshot)) {
+                        paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                            try { java.nio.file.Files.deleteIfExists(path); } catch (IOException ignored) {}
+                        });
+                    } catch (IOException ignored) {}
+                }
             }
         }, "lhxpack-export").start();
     }
