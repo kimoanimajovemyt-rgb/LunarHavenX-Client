@@ -31,6 +31,10 @@ Esta primeira etapa é a fundação visual e de projeto, não um launcher de Min
 
 O botão de iniciar jogo permanece indisponível até que o motor seja integrado. Não instale esta build esperando que ela já consiga entrar em um mundo ou servidor.
 
+## Sistema de contas Android
+
+A arquitetura de contas, os tipos de acesso Minecraft, as limitações Mojang/Legacy, o perfil offline, os provedores Microsoft e Yggdrasil compatíveis, a conta central LunarHavenX e os requisitos de segurança estão documentados em [`docs/ANDROID-CONTAS.md`](../docs/ANDROID-CONTAS.md). A tela Contas identifica essas categorias, mas nenhum login remoto está ativo ainda; não inserir senhas ou tokens nesta versão.
+
 ## Perfil de controles Java Mobile
 
 O perfil Java Mobile já tem uma tela de configuração no aplicativo, com prévia e salvamento local. O desenho funcional, estado e critérios de aceitação estão em [`docs/ANDROID-PERFIL-BEDROCK-MOBILE.md`](../docs/ANDROID-PERFIL-BEDROCK-MOBILE.md). Apesar do nome histórico do documento, o perfil é Java-only: nenhuma ponte Bedrock será incluída.
