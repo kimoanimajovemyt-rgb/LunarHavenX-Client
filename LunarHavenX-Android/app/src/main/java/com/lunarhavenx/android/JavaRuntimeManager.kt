@@ -43,7 +43,7 @@ object JavaRuntimeManager {
      */
     fun requiredJavaMajor(versionId: String, manifestMajor: Int? = null): Int {
         if (manifestMajor != null && manifestMajor >= 8) return manifestMajor
-        val parts = Regex("""^(\\d+)\\.(\\d+)(?:\\.(\\d+))?""")
+        val parts = Regex("""^(\d+)\.(\d+)(?:\.(\d+))?""")
             .find(versionId.trim())
             ?.groupValues
             ?: return 21
@@ -108,7 +108,7 @@ object JavaRuntimeManager {
 
     fun parseJavaMajor(version: String): Int? {
         val normalized = version.trim()
-        val match = Regex("""^(?:1\\.)?(\\d+)""").find(normalized) ?: return null
+        val match = Regex("""^(?:1\.)?(\d+)""").find(normalized) ?: return null
         return match.groupValues[1].toIntOrNull()
     }
 }
