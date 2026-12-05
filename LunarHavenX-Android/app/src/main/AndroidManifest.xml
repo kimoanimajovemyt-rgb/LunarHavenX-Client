@@ -2,6 +2,7 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.joystick" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
         android:allowBackup="false"
         android:label="LunarHavenX Client"
@@ -10,13 +11,16 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
-            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            android:name="com.microsoft.identity.client.BrowserTabActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.lunarhavenx.android" android:host="oauth2redirect" />
+                <data
+                    android:scheme="msauth"
+                    android:host="${applicationId}"
+                    android:pathPrefix="/" />
             </intent-filter>
         </activity>
         <activity
