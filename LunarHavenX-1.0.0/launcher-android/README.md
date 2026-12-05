@@ -13,6 +13,12 @@ O script de preparação muda o nome mostrado para LunarHavenX, usa identificado
 
 A área Android é uma aplicação derivada do Zalith; não reutiliza a interface Swing do PC. O cabeçalho da tela principal foi personalizado para espelhar a hierarquia visual do desktop: símbolo infinito, marca LUNARHAVENX e subtítulo CLIENT • MINECRAFT VERSION HUB, com o mesmo azul/ciano e painel azul-noite. O app mantém componentes Compose nativos, dimensionamento adaptável e controles de toque; a equivalência é funcional e visual, não uma cópia pixel a pixel da janela desktop. O launcher-core atual não é ligado diretamente nesta etapa porque seu processo Java 8/ProcessBuilder é específico de desktop. Reuso de lógica pura poderá ser avaliado depois.
 
+## Importação de instalações do PC (.lhxpack)
+
+A integração Android já possui um botão na tela principal para abrir o seletor de documentos do sistema e importar um pacote `.lhxpack` exportado pelo LunarHavenX para PC. O importador usa o Storage Access Framework, valida o manifesto, os caminhos, os tamanhos e os hashes SHA-256, prepara os arquivos em uma área temporária e recusa sobrescrever arquivos existentes. Ao concluir, solicita a atualização da lista de versões.
+
+O exportador desktop inclui os arquivos de dados da instância e o JSON/JAR da versão vanilla selecionada. Bibliotecas e runtimes não são transportados: o launcher Android deverá obter as dependências compatíveis com seu próprio ambiente. A integração atual não promete compatibilidade com loaders modificados nem com binários proprietários de Lunar Client, Badlion ou CMPack. O APK precisa passar pelo workflow e por testes em aparelho real antes de ser considerado pronto.
+
 ## Segurança de assinatura
 
 O upstream contém keystores e valores de assinatura em sua configuração pública. O script remove esses arquivos e propriedades do checkout temporário antes do build e desliga a assinatura customizada debug do upstream. O APK de CI usa a assinatura debug padrão criada pelo Android Gradle Plugin. Não há chave de release nem assinatura de distribuição nesta branch.
