@@ -43,9 +43,10 @@ public final class LaunchService {
         LaunchEngine.Options o = new LaunchEngine.Options();
         o.java = java; o.gameDir = game; o.nativesDir = natives; o.account = account;
         o.ramMb = config.ramMb; o.extraJvmArgs = config.extraJvmArgs; o.assets = assets; o.versionId = versionId;
-        if (account.isElyBy()) {
-            p.update("Preparando autenticação Ely.by…", -1);
+        if (account.isElyBy() || account.isLunarHavenX()) {
+            p.update("Preparando autenticação " + (account.isElyBy() ? "Ely.by" : "LunarHavenX") + "…", -1);
             o.authlibInjector = new ElyByAuth().ensureInjector(root);
+            o.authlibInjectorServer = account.isElyBy() ? "ely.by" : account.authServer;
         }
         List<String> cmd = LaunchEngine.buildCommand(r, o);
         p.update("Iniciando Minecraft…", 1.0);
