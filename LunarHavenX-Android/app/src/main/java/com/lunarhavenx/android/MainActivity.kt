@@ -163,6 +163,9 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
             EngineBlocker.LUNARHAVENX_JNI_MISSING -> "Ponte JNI do LunarHavenX não carregada"
             EngineBlocker.AMETHYST_ENGINE_MISSING -> "Bibliotecas nativas Amethyst/LWJGL ainda ausentes"
             EngineBlocker.ENGINE_BOOTSTRAP_MISSING -> "Inicializador JVM do motor ainda não integrado"
+            EngineBlocker.SDL3_RUNTIME_MISSING -> "Biblioteca nativa SDL3 não encontrada"
+            EngineBlocker.SDL3_EVENT_API_MISSING -> "API de eventos SDL3 indisponível"
+            EngineBlocker.SDL3_ANDROID_GLUE_MISSING -> "SDL3 Android Java glue ainda não empacotado"
             EngineBlocker.CLIENT_JAR_MISSING -> "Client JAR da versão ausente"
             EngineBlocker.JAVA_RUNTIME_MISSING -> "Runtime Java ainda não validado"
         }
