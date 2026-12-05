@@ -51,7 +51,7 @@ Usaremos esses projetos como referências de arquitetura e componentes de códig
 
 - [x] Base de armazenamento seguro Android: cofre AES-256-GCM com chave Android Keystore, arquivo em diretório privado fora do backup e testes instrumentados adicionados. A execução desses testes ainda depende de dispositivo/emulador Android no CI.
 - [ ] A. Runtime ARM64 instalado e validado com teste Java mínimo.
-- [ ] B. Instalador baixa uma versão vanilla de fontes oficiais e valida todos os arquivos.
+- [ ] B. Instalador baixa uma versão vanilla de fontes oficiais e valida todos os arquivos. (implementação inicial adicionada; falta validação de ponta a ponta no aparelho)
 - [ ] C. Processo de jogo monta argumentos e inicia uma versão de teste sem interface gráfica, apenas para validar o runtime.
 - [ ] D. Superfície gráfica Android/LWJGL abre e encerra sem travar o app.
 - [ ] E. Minecraft vanilla inicia em aparelho físico ARM64.
@@ -104,3 +104,12 @@ Fonte upstream: https://github.com/AngelAuraMC/angelauramc-openjdk-build/release
 Os pacotes são baixados diretamente da fonte upstream no momento da instalação; não são incorporados ao APK. Os hashes estão fixados no código para impedir que um arquivo diferente seja instalado silenciosamente. A licença e os avisos de OpenJDK/terceiros ainda precisam ser revisados e incluídos na documentação de distribuição antes de qualquer lançamento público.
 
 **O que ainda falta:** testes de compilação/CI, download real, extração real, validação do executável e execução de uma JVM mínima em dispositivo Android ARM64. A validação do arquivo `release` não prova, sozinha, que o binário consegue iniciar no aparelho. O marco A continua pendente até o teste físico passar.
+
+
+## Implementação inicial — instalador de arquivos oficiais do Minecraft
+
+A branch agora contém `MinecraftVersionInstaller.kt` e uma ação na tela inicial para instalar a versão selecionada. O instalador consulta o manifesto oficial, baixa o JSON da versão, o client JAR, bibliotecas Java comuns, o índice de assets e os objetos de assets. Quando os metadados fornecem tamanho e SHA-1, ambos são verificados; downloads usam HTTPS, hosts permitidos, diretórios privados, arquivos temporários e limites de tamanho.
+
+**Limite importante:** os classificadores nativos desktop não são instalados como se fossem binários Android. Para 1.8.9, o pacote Java ARM64 8 também foi adicionado ao catálogo, com hash SHA-256 fixado. Isso prepara os arquivos e o runtime, mas não inicia o jogo.
+
+**Ainda pendente para jogar 1.8.9:** integrar e auditar as bibliotecas nativas Android compatíveis com LWJGL 2, montar o classpath e argumentos JVM/jogo, conectar a superfície gráfica Android e validar login e entrada no jogo em aparelho físico. O botão Jogar permanece desativado até essa integração ser comprovada.
