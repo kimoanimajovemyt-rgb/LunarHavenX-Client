@@ -13,7 +13,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipInputStream
@@ -66,7 +65,7 @@ object LunarHavenXPackageImporter {
                             createdDirs += dir
                         }
                     }
-                    Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                    Files.move(source.toPath(), target.toPath())
                     moved += target
                 }
             } catch (failure: Exception) {
