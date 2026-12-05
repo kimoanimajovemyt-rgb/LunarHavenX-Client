@@ -30,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -180,6 +181,7 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
                         installProgress = installProgress,
                         installMessage = installMessage,
                         selectedJavaMajor = selectedJavaMajor,
+                        runtimeAbi = deviceAbi,
                         runtimeReady = runtimeReady,
                         installingRuntime = installingRuntime,
                         runtimeMessage = runtimeMessage,
@@ -312,6 +314,7 @@ private fun HomeScreen(
     installProgress: MinecraftVersionInstaller.Progress?,
     installMessage: String?,
     selectedJavaMajor: Int,
+    runtimeAbi: String?,
     runtimeReady: Boolean,
     installingRuntime: Boolean,
     runtimeMessage: String?,
@@ -425,7 +428,7 @@ private fun HomeScreen(
                 Text(if (installingMinecraft) "Instalando arquivos..." else if (installedMinecraft) "Verificar / reinstalar arquivos" else "Instalar Minecraft $selectedVersion")
             }
             Divider(color = Line)
-            Text("RUNTIME JAVA $selectedJavaMajor • ${deviceAbi ?: "ABI não suportada"}", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("RUNTIME JAVA $selectedJavaMajor • ${runtimeAbi ?: "ABI não suportada"}", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Text(
                 if (runtimeReady) "Runtime Java instalado e metadados validados."
                 else "O runtime Java necessário ainda não está instalado.",
