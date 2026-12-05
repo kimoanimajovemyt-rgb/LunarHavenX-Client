@@ -7,6 +7,7 @@ Este módulo é o adaptador Java 8 do LunarHavenX para Minecraft 1.8.9. Ele é e
 - `LunarHavenXTweaker`: registra o transformer próprio no LaunchWrapper.
 - `LegacyBootstrapTransformer`: injeta o bootstrap no `Main.main`, a renderização no fim de `GuiIngame.renderGameOverlay(float)` e a contagem nos métodos vanilla de clique.
 - `LegacyHudRenderer`: HUD local de FPS e CPS, com alternância por Right Shift. Usa reflexão sobre os nomes obfuscados mapeados para 1.8.9 e não compila contra classes Minecraft.
+- `LegacyHudLayout` e `LegacyHudLayoutStore`: modelo Java 8 para posições individuais de widgets, escala, opacidade e estado do HUD, com gravação atômica em `config/lunarhavenx/hud-1.8.9.properties`.
 - `LegacyClientBootstrap`: inicialização idempotente e encaminhamento dos eventos reais de clique.
 - `LegacyPvpSnapshot`, `LegacyBridgeCodec` e `LegacyBridgeChannel`: contrato de métricas e framing local Java 8 para futura comunicação com o launcher.
 
@@ -21,7 +22,9 @@ Este módulo é o adaptador Java 8 do LunarHavenX para Minecraft 1.8.9. Ele é e
 - [x] Testes ASM verificam a injeção dos três pontos de integração.
 - [ ] Validar os nomes/descritores contra o JAR oficial obtido pelo launcher em execução limpa.
 - [ ] Executar o cliente em jogo real e verificar renderização em diferentes resoluções.
-- [ ] Adicionar editor visual, coordenadas, ping, teclas e demais widgets.
+- [x] Criar modelo de layout Java 8 com posições independentes, escala, opacidade e estado do HUD.
+- [x] Criar persistência atômica das preferências do HUD legado.
+- [ ] Conectar o layout ao renderizador e implementar o editor visual arrastável; coordenadas, ping, teclas e demais widgets ainda pendentes.
 - [ ] Integrar o canal de métricas ao processo launcher/runtime.
 - [ ] Testar single-player, multiplayer e encerramento/reabertura.
 
