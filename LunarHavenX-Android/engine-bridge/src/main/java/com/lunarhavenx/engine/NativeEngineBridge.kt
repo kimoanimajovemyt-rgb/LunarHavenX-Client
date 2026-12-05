@@ -1,5 +1,7 @@
 package com.lunarhavenx.engine
 
+import android.view.Surface
+
 /**
  * Small JNI diagnostic bridge owned by LunarHavenX.
  *
@@ -26,7 +28,26 @@ object NativeEngineBridge {
     val hasJvmBootstrap: Boolean
         get() = isLoaded && nativeHasJvmBootstrap()
 
+    /** Acquires an ANativeWindow reference for the current Android Surface. */
+    fun attachSurface(surface: Surface): Boolean =
+        isLoaded && nativeAttachSurface(surface)
+
+    /** Releases the ANativeWindow reference when Android destroys the Surface. */
+    fun detachSurface() {
+        if (isLoaded) nativeDetachSurface()
+    }
+
+    val surfaceWidth: Int
+        get() = if (isLoaded) nativeSurfaceWidth() else 0
+
+    val surfaceHeight: Int
+        get() = if (isLoaded) nativeSurfaceHeight() else 0
+
     @JvmStatic private external fun nativeBridgeVersion(): String
     @JvmStatic private external fun nativeProcessAbi(): String
     @JvmStatic private external fun nativeHasJvmBootstrap(): Boolean
+    @JvmStatic private external fun nativeAttachSurface(surface: Surface): Boolean
+    @JvmStatic private external fun nativeDetachSurface()
+    @JvmStatic private external fun nativeSurfaceWidth(): Int
+    @JvmStatic private external fun nativeSurfaceHeight(): Int
 }
