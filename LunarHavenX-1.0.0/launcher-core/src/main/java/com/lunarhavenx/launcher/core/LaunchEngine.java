@@ -25,6 +25,7 @@ public final class LaunchEngine {
         public Path gameDir;
         public Path nativesDir;
         public Path authlibInjector;
+        public String authlibInjectorServer;
         public Account account;
         public int ramMb = 2048;
         public String extraJvmArgs = "";
@@ -66,7 +67,7 @@ public final class LaunchEngine {
         cmd.add("-Xmx" + o.ramMb + "M");
         cmd.add("-Xms" + Math.min(512, o.ramMb) + "M");
         cmd.add("-XX:+UseG1GC");
-        if (o.authlibInjector != null) cmd.add("-javaagent:" + o.authlibInjector.toAbsolutePath() + "=ely.by");
+        if (o.authlibInjector != null) cmd.add("-javaagent:" + o.authlibInjector.toAbsolutePath() + "=" + (o.authlibInjectorServer == null ? "ely.by" : o.authlibInjectorServer));
         if (o.extraJvmArgs != null && !o.extraJvmArgs.trim().isEmpty()) {
             for (String t : o.extraJvmArgs.trim().split("\\s+")) cmd.add(t);
         }
