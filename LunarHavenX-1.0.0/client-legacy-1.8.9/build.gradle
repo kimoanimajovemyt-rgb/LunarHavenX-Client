@@ -2,9 +2,20 @@ plugins {
     id 'java-library'
 }
 
-description = 'Java 8 compatibility bridge for the LunarHavenX Minecraft 1.8.9 adapter.'
+description = 'Java 8 standalone runtime entrypoint for LunarHavenX Minecraft 1.8.9.'
 
-// Este módulo é isolado do Client Core moderno e gera bytecode compatível com Java 8.
+repositories {
+    maven { url = 'https://libraries.minecraft.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    // APIs de compilação; o launcher fornecerá estas bibliotecas no classpath do jogo.
+    compileOnly('net.minecraft:launchwrapper:1.12') { transitive = false }
+    compileOnly 'org.ow2.asm:asm-debug-all:5.0.3'
+}
+
+// O runtime legado gera bytecode Java 8 e permanece isolado do Client Core moderno.
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 8
