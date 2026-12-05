@@ -36,15 +36,33 @@ O módulo Android de aplicativo consome o AAR local e o empacotador Android sele
 
 O host Java SDL do Amethyst não pode ser copiado diretamente: no commit fixado, ele depende de classes e estado específicos como `MainActivity`, `MinecraftGLSurface` e `SDLActivity.externalInitialize()`. O fork não funciona como uma Activity SDL genérica.
 
+## CI validado
+
+A execução GitHub Actions `47571252858` (workflow **Build LunarHavenX Android (standalone)**, run #220) terminou com sucesso no commit `1c743512d42be179025d8d3d94f3dec580325a45`.
+
+Etapas relevantes concluídas:
+1. Download do AAR fixado e verificação de integridade.
+2. Compilação dos APKs Android debug.
+3. Verificação da biblioteca JNI própria por ABI.
+4. Teste Android Keystore em emulador API 35.
+5. Verificação dos APKs gerados por arquitetura.
+6. Verificação de `libSDL3.so` nas quatro ABIs.
+7. Publicação dos APKs debug e relatórios de teste.
+
+Esse resultado confirma o empacotamento e as verificações automatizadas; não confirma a inicialização do SDL como host de jogo, a inicialização da JVM ou a renderização do Minecraft.
+
 ## Próxima implementação segura
 
-1. Aguardar e analisar a execução do CI que baixa, valida, empacota e testa o SDL3.
-2. Portar seletivamente o host Java SDL, removendo dependências diretas de classes do Amethyst e preservando o ciclo de vida da Activity e da Surface.
-3. Conectar eventos de toque, mouse, teclado e gamepad ao loop SDL/LWJGL; não basta encaminhar eventos para callbacks ainda sem implementação.
+1. Portar seletivamente o host Java SDL, removendo dependências diretas de classes do Amethyst e preservando o ciclo de vida da Activity e da Surface.
+2. Implementar um adaptador concreto para o contrato `MinecraftEngineEventSink`, encaminhando toque, mouse, teclado e gamepad ao backend SDL/LWJGL.
+3. Validar pausa, retomada, perda de foco, recriação/destruição da Surface e encaminhamento de eventos em testes instrumentados.
+4. Só depois conectar o renderer LWJGL/OpenGL e o bootstrap JVM.
 
 ## Estado atual
 
 - A ponte JNI do LunarHavenX continua apenas detectando a presença do SDL3, sem inicializá-lo.
 - O AAR SDL é baixado e empacotado durante o build, mas não é versionado como binário no Git.
-- JVM bootstrap, LWJGL renderer e renderização Minecraft continuam ausentes.
+- O CI confirmou o AAR e `libSDL3.so` nos APKs das quatro ABIs.
+- O host Java SDL independente ainda não foi portado.
+- JVM bootstrap funcional, renderer LWJGL e renderização Minecraft continuam ausentes.
 - O botão JOGAR permanece desativado.
