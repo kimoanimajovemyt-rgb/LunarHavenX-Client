@@ -11,6 +11,30 @@ Projeto de um cliente Minecraft Java independente, com launcher, runtime e ident
 - Recursos PvP originais do cliente, por adaptadores específicos de versão: HUD, FPS, ping, vida, armadura, coordenadas e futuras opções como CPS/keystrokes.
 - Windows como plataforma principal inicial; Android como cliente independente em desenvolvimento; iOS/iPadOS com app complementar primeiro e cliente Java condicionado à viabilidade técnica; consoles somente por integrações oficiais/servidores compatíveis, sem prometer launcher instalável.
 
+## Produto principal: cliente PvP independente
+
+O objetivo central do LunarHavenX é oferecer uma experiência de Minecraft Java focada em PvP, com recursos integrados diretamente no próprio cliente. O jogador não deve precisar instalar Fabric, Forge, OptiFine, LunarHavenX Mod ou qualquer mod separado para usar os recursos nativos do LunarHavenX.
+
+As referências de experiência são Lunar Client, Badlion Client e CMPACK, mas toda implementação, interface, identidade visual, ícones e código do LunarHavenX devem ser originais.
+
+### Recursos planejados do cliente PvP
+
+- HUD modular: FPS, ping, CPS, keystrokes, coordenadas, direção e informações de sessão.
+- Combate: indicador de armadura e durabilidade, efeitos ativos, vida e informações de equipamento.
+- Personalização: mover, redimensionar, ocultar e configurar módulos; temas e perfis por versão/servidor.
+- Qualidade de vida: zoom configurável, contador de FPS, opções gráficas e atalhos próprios, sempre respeitando as regras do servidor.
+- Cosméticos próprios: capas, emblemas e elementos visuais LunarHavenX, exibidos conforme o suporte do cliente e do servidor.
+
+### Regras de implementação
+
+- Recursos de HUD e interface devem ser implementados na camada nativa LHX Client, não distribuídos como um pacote de mods separado.
+- Não implementar cheats, macros de combate, aim assist, autoclicker, reach, x-ray ou mecanismos para contornar anti-cheat.
+- Recursos que alterem a jogabilidade devem ser avaliados separadamente; o padrão é fornecer informação e personalização visual sem vantagem injusta.
+- Cada versão do Minecraft precisa de um adaptador próprio e testes. A versão aparecer no catálogo não significa que todos os módulos PvP já funcionem nela.
+- Não copiar código, assets, marca ou interface proprietária de Lunar Client, Badlion, CMPACK ou outros clientes.
+
+O plano de módulos, prioridades e critérios de aceitação está em [PVP-CLIENT-ESPECIFICACAO.md](docs/PVP-CLIENT-ESPECIFICACAO.md).
+
 ## Estrutura
 
 - `launcher-core/` e `launcher-desktop/`: núcleo e launcher PC próprios.
