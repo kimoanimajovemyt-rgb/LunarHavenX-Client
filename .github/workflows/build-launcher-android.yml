@@ -132,6 +132,27 @@ jobs:
           test "$(find LunarHavenX-Android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | wc -l)" -ge 5
           sha256sum LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
           ls -lh LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
+      - name: Verificar SDL3 empacotado nas quatro ABIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="LunarHavenX-Android/app/build/outputs/apk/debug"
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | sort)
+          test "${#APKS[@]}" -gt 0
+          for ABI in armeabi-v7a arm64-v8a x86 x86_64; do
+            FOUND=false
+            for APK in "${APKS[@]}"; do
+              if unzip -Z1 "$APK" | grep -q "^lib/$ABI/libSDL3.so$"; then
+                FOUND=true
+                echo "SDL3 encontrado para $ABI em $(basename "$APK")"
+                break
+              fi
+            done
+            if [[ "$FOUND" != true ]]; then
+              echo "::error::libSDL3.so não foi empacotada para a ABI $ABI"
+              exit 1
+            fi
+          done
       - name: Publicar APKs debug
         uses: actions/upload-artifact@v4
         with:
