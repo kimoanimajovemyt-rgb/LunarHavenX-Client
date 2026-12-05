@@ -5,6 +5,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -45,12 +47,12 @@ class AndroidSecureSessionStore(context: Context) {
                 output.write(encrypted)
                 output.fd.sync()
             }
-            if (sessionFile.exists() && !sessionFile.delete()) {
-                error("Não foi possível substituir a sessão anterior.")
-            }
-            if (!temporary.renameTo(sessionFile)) {
-                error("Não foi possível concluir a gravação segura.")
-            }
+            Files.move(
+                temporary.toPath(),
+                sessionFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE
+            )
         } finally {
             if (temporary.exists()) temporary.delete()
         }
