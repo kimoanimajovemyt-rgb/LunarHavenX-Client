@@ -80,13 +80,13 @@ public class CoreTests {
         Path validCache = tmp.resolve("cache-valid.jar");
         Files.write(validCache, "hello".getBytes("UTF-8"));
         VersionManager.Download validDownload = new VersionManager.Download(
-                null, validCache, "5d41402abc4b2a76b9719d911017c592", 5L, "cache válido");
+                null, validCache, "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d", 5L, "cache válido");
         vm.downloadAll(Collections.singletonList(validDownload), (message, progress) -> { }, "cache");
         check(true, "cache válido confere tamanho e SHA-1");
         Path corruptCache = tmp.resolve("cache-corrupt.jar");
         Files.write(corruptCache, "jello".getBytes("UTF-8"));
         VersionManager.Download corruptDownload = new VersionManager.Download(
-                null, corruptCache, "5d41402abc4b2a76b9719d911017c592", 5L, "cache corrompido");
+                null, corruptCache, "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d", 5L, "cache corrompido");
         boolean corruptRejected = false;
         try {
             vm.downloadAll(Collections.singletonList(corruptDownload), (message, progress) -> { }, "cache");
