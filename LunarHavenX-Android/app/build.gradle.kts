@@ -15,7 +15,11 @@ android {
         versionCode = 1
         versionName = "0.1.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "MICROSOFT_CLIENT_ID", "\"${providers.gradleProperty("MICROSOFT_CLIENT_ID").orNull.orEmpty()}\"")
+        // Client IDs are public identifiers, not secrets. Keep a local Gradle
+        // property override for alternate Entra registrations/build environments.
+        val microsoftClientId = providers.gradleProperty("MICROSOFT_CLIENT_ID")
+            .orElse("f8cdef31-a31e-4b4a-93e4-5f571e91255a")
+        buildConfigField("String", "MICROSOFT_CLIENT_ID", "\"${microsoftClientId.get()}\"")
     }
 
     // Gera APKs específicos por arquitetura, além de um APK universal.
