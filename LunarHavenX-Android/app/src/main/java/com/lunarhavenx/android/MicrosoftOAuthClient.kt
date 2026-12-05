@@ -21,8 +21,8 @@ import java.security.MessageDigest
 /**
  * Uses Microsoft's supported Android MSAL SDK. MSAL performs the browser-based
  * OAuth 2.0 authorization-code flow with PKCE and manages its own refresh cache.
- * The encrypted app vault keeps only the short-lived Xbox-scoped access token
- * needed by the next Minecraft authentication stage.
+ * The Android Keystore vault stores only the final Minecraft session after
+ * the Xbox/XSTS/Minecraft Services exchange succeeds.
  */
 class MicrosoftOAuthClient(context: Context) {
     private val appContext = context.applicationContext
