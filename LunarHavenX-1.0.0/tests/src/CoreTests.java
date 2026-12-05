@@ -3,6 +3,14 @@ import com.lunarhavenx.client.core.*;
 import com.lunarhavenx.legacy.LegacyPvpSnapshot;
 import com.lunarhavenx.legacy.LegacyBridgeCodec;
 import com.lunarhavenx.legacy.LegacyBridgeChannel;
+import com.lunarhavenx.legacy.LegacyBootstrapTransformer;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.OfflineAuth;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
@@ -247,6 +255,40 @@ public class CoreTests {
         try { new LegacyBridgeChannel(new java.io.ByteArrayInputStream(new byte[] {0, 0}), new java.io.ByteArrayOutputStream()).receive(); }
         catch (java.io.IOException expected) { partialHeaderRejected = true; }
         check(partialHeaderRejected, "pipe rejeita cabeçalho parcialmente recebido");
+
+        System.out.println("Bootstrap LaunchWrapper 1.8.9");
+        ClassWriter fixtureWriter = new ClassWriter(0);
+        fixtureWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "net/minecraft/client/main/Main",
+                null, "java/lang/Object", null);
+        MethodVisitor mainMethod = fixtureWriter.visitMethod(
+                Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "main", "([Ljava/lang/String;)V", null, null);
+        mainMethod.visitCode();
+        mainMethod.visitInsn(Opcodes.RETURN);
+        mainMethod.visitMaxs(0, 1);
+        mainMethod.visitEnd();
+        fixtureWriter.visitEnd();
+        byte[] originalMain = fixtureWriter.toByteArray();
+        byte[] transformedMain = new LegacyBootstrapTransformer().transform(
+                "net.minecraft.client.main.Main", "net.minecraft.client.main.Main", originalMain);
+        ClassNode transformedNode = new ClassNode();
+        new ClassReader(transformedMain).accept(transformedNode, 0);
+        boolean bootstrapInjected = false;
+        for (MethodNode method : transformedNode.methods) {
+            if ("main".equals(method.name) && "([Ljava/lang/String;)V".equals(method.desc)) {
+                for (org.objectweb.asm.tree.AbstractInsnNode insn = method.instructions.getFirst();
+                     insn != null; insn = insn.getNext()) {
+                    if (insn instanceof MethodInsnNode) {
+                        MethodInsnNode call = (MethodInsnNode) insn;
+                        if (call.getOpcode() == Opcodes.INVOKESTATIC
+                                && "com/lunarhavenx/legacy/LegacyClientBootstrap".equals(call.owner)
+                                && "onGameStart".equals(call.name)) bootstrapInjected = true;
+                    }
+                }
+            }
+        }
+        check(bootstrapInjected, "transformer injeta bootstrap no main do Minecraft");
+        byte[] untouched = new LegacyBootstrapTransformer().transform("other.Class", "other.Class", originalMain);
+        check(untouched == originalMain, "transformer não altera classes fora do alvo");
 
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
