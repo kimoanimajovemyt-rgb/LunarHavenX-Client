@@ -33,17 +33,11 @@ A compatibilidade precisa ser validada por versão do Minecraft/carregador. A co
 
 ## Conta própria LunarHavenX
 
-A opção aparece como em desenvolvimento e não aceita credenciais enquanto o serviço não estiver pronto. Para lançar contas próprias de verdade, o projeto precisa hospedar um backend HTTPS com:
+O repositório agora contém uma primeira implementação de desenvolvimento em `server-auth/`, com cadastro, login Yggdrasil, tokens, consulta de perfil, assinatura RSA de propriedades de skin e upload de PNG. O launcher desktop também já possui fluxo para entrar/criar conta e usa authlib-injector apontando para a API configurada.
 
-- cadastro e verificação de e-mail;
-- armazenamento de senha com hash forte e salt (nunca senha em texto puro);
-- autenticação com limitação de tentativas e proteção contra abuso;
-- tokens de sessão revogáveis e com expiração;
-- recuperação de conta e gestão de perfis;
-- API de sessão compatível com Yggdrasil/authlib-injector, caso as contas devam entrar em servidores que validem esse provedor;
-- política de privacidade, exclusão de conta e suporte.
+**Ainda não existe domínio nem serviço hospedado.** O backend só funciona quando alguém o executa e configura. O protótipo ainda precisa de verificação de e-mail, recuperação de conta, banco/backup de produção, rate limiting distribuído, HTTPS público e revisão de segurança. Não use credenciais reais até essas etapas serem concluídas.
 
-O repositório ainda não contém backend implantado nem domínio/API oficial. Por isso, a opção não finge criar contas ou validar senhas. O serviço deve ser desenvolvido e hospedado separadamente antes de ativar o botão.
+Para servidores que aceitam autenticação externa, o administrador precisa configurar o authlib-injector para confiar na raiz Yggdrasil LunarHavenX. Servidores offline/cracked sem authlib-injector ainda precisam de um plugin próprio, que não está pronto nesta etapa. Veja `server-auth/README.md` e `docs/SKINS_COMPATIBILIDADE.md`.
 
 ## Skins em servidores brasileiros e internacionais
 
