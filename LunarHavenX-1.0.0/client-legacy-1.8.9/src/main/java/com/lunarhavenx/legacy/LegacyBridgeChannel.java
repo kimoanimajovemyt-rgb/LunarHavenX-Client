@@ -37,11 +37,16 @@ public final class LegacyBridgeChannel {
      * Um frame parcialmente recebido sempre é tratado como erro.
      */
     public synchronized LegacyPvpSnapshot receive() throws IOException {
+        int first = input.read();
+        if (first < 0) return null;
         final int length;
         try {
-            length = input.readInt();
-        } catch (EOFException end) {
-            return null;
+            int b2 = input.readUnsignedByte();
+            int b3 = input.readUnsignedByte();
+            int b4 = input.readUnsignedByte();
+            length = (first << 24) | (b2 << 16) | (b3 << 8) | b4;
+        } catch (EOFException truncatedHeader) {
+            throw new IOException("Cabeçalho de frame incompleto", truncatedHeader);
         }
         if (length < 6 || length > MAX_FRAME_BYTES)
             throw new IOException("Comprimento de frame inválido");
