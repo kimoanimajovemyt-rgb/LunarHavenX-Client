@@ -29,7 +29,7 @@ O perfil mobile inspirado no Bedrock aproveita apenas ideias de usabilidade: HUD
 
 Esta primeira etapa é a fundação visual e de projeto, não um launcher de Minecraft funcional completo. Ainda precisam ser desenvolvidos e testados:
 
-1. Download e instalação completos de versões, bibliotecas, assets e runtimes Java.
+1. Finalizar e testar o instalador de versões, bibliotecas e assets (a implementação inicial já baixa os arquivos oficiais; falta validação ponta a ponta e tratamento completo de regras/plataformas).
 2. Motor de execução do Minecraft Java para Android, incluindo integração gráfica/LWJGL e bibliotecas nativas compatíveis.
 3. Autenticação OAuth Microsoft e provedores Ely.by/Yggdrasil e LunarHavenX, sem copiar tokens de outro dispositivo.
 4. Conectar a camada de entrada de gamepad ao motor do Minecraft; a tela atual valida eventos Android, mas ainda não movimenta o personagem.
