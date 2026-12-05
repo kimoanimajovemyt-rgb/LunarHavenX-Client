@@ -56,15 +56,17 @@ class MicrosoftOAuthClient(context: Context) {
                 callback(false, "A Microsoft não retornou um token válido. Tente novamente.")
                 return@performTokenRequest
             }
-            runCatching {
-                val payload = JSONObject(tokenResponse.jsonSerializeString())
-                require(payload.has("access_token")) { "Token response is incomplete." }
-                sessionStore.save(payload.toString().toByteArray(Charsets.UTF_8))
-            }.onSuccess {
-                callback(true, "Token Microsoft recebido e protegido pelo Android Keystore. A validação Minecraft ainda não foi concluída.")
-            }.onFailure {
-                callback(false, "Não foi possível proteger a sessão neste aparelho. Nenhuma sessão foi mantida.")
-            }
+            Thread({
+                runCatching {
+                    val payload = JSONObject(tokenResponse.jsonSerializeString())
+                    require(payload.has("access_token")) { "Token response is incomplete." }
+                    sessionStore.save(payload.toString().toByteArray(Charsets.UTF_8))
+                }.onSuccess {
+                    callback(true, "Token Microsoft recebido e protegido pelo Android Keystore. A validação Minecraft ainda não foi concluída.")
+                }.onFailure {
+                    callback(false, "Não foi possível proteger a sessão neste aparelho. Nenhuma sessão foi mantida.")
+                }
+            }, "LunarHavenX-SessionStore").start()
         }
     }
 
