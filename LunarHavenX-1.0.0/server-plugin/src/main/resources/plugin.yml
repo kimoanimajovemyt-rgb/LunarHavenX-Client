@@ -3,11 +3,11 @@ version: 1.0.0
 main: com.lunarhavenx.paper.LunarHavenXPlugin
 api-version: '1.20'
 author: LunarHavenX
-description: Autenticação de contas LunarHavenX para servidores Paper em modo offline.
+description: Autenticação, sincronização de skins e identificação de clients no TAB para Paper.
 commands:
   lhx:
     description: Autentica sua conta LunarHavenX.
-    usage: /lhx <login|cancel|status>
+    usage: /lhx <login|cancel|status|identity>
     aliases: [lunarhavenx]
 permissions:
   lunarhavenx.admin:
