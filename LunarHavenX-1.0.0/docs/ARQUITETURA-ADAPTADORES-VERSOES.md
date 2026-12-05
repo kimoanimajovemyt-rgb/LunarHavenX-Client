@@ -21,7 +21,9 @@ O módulo `client-legacy-1.8.9` foi criado isolado do núcleo moderno e compila 
 - `LegacyBridgeChannel`: enquadramento de mensagens por streams stdin/stdout do processo filho, com limite de tamanho e rejeição de cabeçalhos incompletos; não abre portas de rede.
 - Testes de ida/volta, assinatura inválida, truncamento e valores fora dos limites.
 
-O codec e o framing por streams definem o formato e o transporte por pipes locais, mas ainda não existe processo bridge integrado ao runtime nem coleta de dados do Minecraft. A próxima fase é implementar o ponto de entrada legado, conectar os streams ao processo do jogo e integrar hooks reais de 1.8.9. Nenhuma porta de rede é aberta.
+O runtime agora possui ponto de entrada LaunchWrapper próprio, transformer ASM e hooks direcionados ao bytecode vanilla 1.8.9: inicialização de `Main.main`, renderização após `GuiIngame.renderGameOverlay(float)` e observação dos métodos de clique esquerdo/direito para CPS. O primeiro HUD exibe FPS e CPS e pode ser alternado com Right Shift. As referências de classe/método obfuscadas são versionadas para 1.8.9; os testes ASM verificam a injeção em classes-fixture.
+
+O HUD usa reflexão no FontRenderer para não compilar contra classes Minecraft proprietárias. O bridge por streams continua sem conexão com o processo real. Os testes atuais não carregam o JAR oficial 1.8.9, portanto a compatibilidade binária e a renderização em jogo ainda precisam ser validadas. Nenhuma porta de rede é aberta.
 
 ## Contratos adicionados ao Client Core
 
@@ -41,7 +43,7 @@ O núcleo não importa classes Minecraft, Fabric, Forge, LWJGL ou APIs de render
 | 1.20.4 | a criar | Planejado |
 | 1.16.5 | a criar | Planejado |
 | 1.12.2 | a criar | Planejado |
-| 1.8.9 | `client-legacy-1.8.9` | Bridge Java 8 e protocolo binário local criados; integração no jogo pendente |
+| 1.8.9 | `client-legacy-1.8.9` | Runtime LaunchWrapper, hooks ASM de inicialização/renderização/cliques e HUD inicial FPS/CPS implementados; validação com JAR oficial e teste em jogo pendentes |
 
 A aprovação de compilação do adaptador 1.21.1 não significa que o cliente standalone completo esteja pronto. O módulo atual usa Fabric como ambiente de desenvolvimento e validação; não é a distribuição final sem mod separado.
 
