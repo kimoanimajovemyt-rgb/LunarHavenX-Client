@@ -10,33 +10,31 @@ Acesse o [Centro de administração do Microsoft Entra](https://entra.microsoft.
 2. Dê o nome **LunarHavenX Client Android**.
 3. Em tipos de conta, selecione **Accounts in any organizational directory and personal Microsoft accounts** para permitir contas Microsoft pessoais e organizacionais. Se o projeto for limitado a contas pessoais, a configuração poderá ser restringida posteriormente.
 4. Conclua o registro e copie o campo **Application (client) ID** da página Overview. Esse é o único valor de configuração que precisamos nesta etapa.
-5. Em **Authentication**, adicione a plataforma **Android**. Registre o nome do pacote e o hash de assinatura de cada variante que será testada:
+5. Em **Authentication > Add a platform > Android**, registre o nome do pacote e o hash de assinatura de cada variante que será testada. A Microsoft gera o redirect URI a partir desses dois dados; a assinatura precisa ser a mesma usada para assinar o APK instalado:
    - Debug: `com.lunarhavenx.android.dev`
    - Release: `com.lunarhavenx.android`
-6. Use a opção de gerar o *development signature hash* para Debug e siga o comando indicado pelo portal Microsoft. Para Release, use o certificado de assinatura oficial de Release e registre seu hash separadamente.
+6. Use a opção de gerar o *development signature hash* para Debug e siga o comando indicado pelo portal Microsoft. Para Release, use o certificado de assinatura oficial de Release e registre seu hash separadamente. Se o portal ainda não tiver essas duas plataformas cadastradas, o login não completará o retorno ao app mesmo com o Client ID correto.
 7. Salve as duas configurações Android. O portal gera os URIs MSAL correspondentes no formato `msauth://PACOTE/HASH`.
 8. Em **Authentication > Advanced settings**, confirme **Allow public client flows** como **Yes**, se solicitado pela configuração MSAL.
 
 A Microsoft documenta o formato Android como `msauth://<PACKAGE_NAME>/<SIGNATURE_HASH>`; pacote e hash precisam corresponder à assinatura instalada. Consulte a documentação oficial antes de publicar novas variantes.
 
-## 2. Configurar o ID público no Gradle
+## 2. Client ID integrado ao projeto
 
-Não coloque o ID em código-fonte Kotlin e não crie um client secret.
+O Application (client) ID informado para esta aplicação já está definido como valor público padrão em `app/build.gradle.kts`. Ele não é uma senha nem um client secret e pode aparecer no APK, como é esperado em um cliente móvel público.
 
-No computador que compila o projeto, abra o arquivo de propriedades global do Gradle:
+Se precisar compilar com outro registro Entra, é possível substituir o valor padrão sem alterar o repositório. No computador que compila o projeto, abra o arquivo de propriedades global do Gradle:
 
 - Windows: `%USERPROFILE%\.gradle\gradle.properties`
 - Linux/macOS: `~/.gradle/gradle.properties`
 
-Se o arquivo não existir, crie-o. Acrescente:
+Se o arquivo não existir, crie-o. Para substituir o valor padrão, acrescente:
 
 ```properties
-MICROSOFT_CLIENT_ID=COLE_AQUI_O_APPLICATION_CLIENT_ID
+MICROSOFT_CLIENT_ID=SEU_APPLICATION_CLIENT_ID_ALTERNATIVO
 ```
 
-Substitua o texto de exemplo pelo GUID **Application (client) ID** copiado do portal. Não inclua aspas. A propriedade global fica fora do repositório e é lida pelo Gradle durante a compilação.
-
-Para CI, configure a variável de ambiente protegida `ORG_GRADLE_PROJECT_MICROSOFT_CLIENT_ID` no ambiente de build. Não coloque o valor em arquivos de workflow versionados.
+Não inclua aspas. A propriedade global fica fora do repositório e é lida pelo Gradle durante a compilação. O CI pode usar `ORG_GRADLE_PROJECT_MICROSOFT_CLIENT_ID` para substituir o padrão quando necessário.
 
 ## 3. Verificação
 
@@ -60,7 +58,7 @@ Se o botão ainda indicar que falta configuração, confira se o GUID foi digita
 
 ## 4. Etapas executadas depois do consentimento
 
-Após o MSAL receber o token Microsoft com o escopo Xbox Live, o cliente executa a cadeia oficial de autenticação em HTTPS:
+Após o MSAL receber o token Microsoft com o escopo Xbox Live, o cliente executa a cadeia de autenticação em HTTPS. A autoridade MSAL usa `common` com a audiência `AzureADandPersonalMicrosoftAccount`, para contemplar contas pessoais e organizacionais conforme o público configurado no Entra:
 
 1. Xbox User Authentication: troca o token Microsoft por um Xbox User Token.
 2. XSTS: solicita o token XSTS para o relying party do Minecraft Services, usando o sandbox RETAIL.
