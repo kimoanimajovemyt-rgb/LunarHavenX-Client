@@ -11,6 +11,8 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
 
 /**
  * Hooks versionados para o bytecode vanilla 1.8.9:
@@ -122,6 +124,13 @@ public final class LegacyBootstrapTransformer implements IClassTransformer {
 
     private static void injectClick(MethodNode method, boolean left) {
         InsnList hook = new InsnList();
+        LabelNode allowVanillaClick = new LabelNode();
+        // Durante a edição, o clique é consumido pelo editor e não chega ao mundo.
+        hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HUD,
+                "isEditorOpen", "()Z", false));
+        hook.add(new JumpInsnNode(Opcodes.IFEQ, allowVanillaClick));
+        hook.add(new InsnNode(Opcodes.RETURN));
+        hook.add(allowVanillaClick);
         hook.add(new InsnNode(left ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
         hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, BOOTSTRAP,
                 "onMouseClick", "(Z)V", false));
