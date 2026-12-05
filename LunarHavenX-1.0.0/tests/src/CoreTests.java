@@ -185,6 +185,40 @@ public class CoreTests {
         catch (NullPointerException e) { nullContextRejected = true; }
         check(nullContextRejected, "contexto rejeita dependências nulas");
 
+        System.out.println("Bridge Java 8 / Minecraft 1.8.9");
+        LegacyPvpSnapshot legacySnapshot = new LegacyPvpSnapshot(
+                144, 42, 7, 4,
+                LegacyPvpSnapshot.KEY_FORWARD | LegacyPvpSnapshot.KEY_JUMP,
+                120.5, 64.0, -32.25, 18.0f, 20, 2, 90000L);
+        try {
+            byte[] packet = LegacyBridgeCodec.encode(legacySnapshot);
+            LegacyPvpSnapshot decoded = LegacyBridgeCodec.decode(packet);
+            eq(decoded.getFps(), 144, "bridge preserva FPS");
+            eq(decoded.getPingMs(), 42, "bridge preserva ping");
+            eq(decoded.getLeftCps(), 7, "bridge preserva CPS esquerdo");
+            eq(decoded.getRightCps(), 4, "bridge preserva CPS direito");
+            eq(decoded.getPressedKeys(), LegacyPvpSnapshot.KEY_FORWARD | LegacyPvpSnapshot.KEY_JUMP,
+                    "bridge preserva teclas pressionadas");
+            eq(decoded.getX(), 120.5, "bridge preserva coordenada X");
+            eq(decoded.getArmor(), 20, "bridge preserva armadura");
+            eq(decoded.getSessionMillis(), 90000L, "bridge preserva tempo de sessão");
+        } catch (java.io.IOException error) {
+            check(false, "round-trip do protocolo: " + error.getMessage());
+        }
+        boolean badMagicRejected = false;
+        try { LegacyBridgeCodec.decode(new byte[] {0, 0, 0, 0, 0, 1}); }
+        catch (java.io.IOException expected) { badMagicRejected = true; }
+        check(badMagicRejected, "bridge rejeita assinatura inválida");
+        boolean truncatedRejected = false;
+        try { LegacyBridgeCodec.decode(new byte[] {0x4c, 0x48, 0x58, 0x31, 0, 1}); }
+        catch (java.io.IOException expected) { truncatedRejected = true; }
+        check(truncatedRejected, "bridge rejeita pacote truncado");
+        boolean invalidSnapshotRejected = false;
+        try {
+            new LegacyPvpSnapshot(99999, 10, 1, 1, 0, 0, 64, 0, 20, 0, 0, 1);
+        } catch (IllegalArgumentException expected) { invalidSnapshotRejected = true; }
+        check(invalidSnapshotRejected, "bridge rejeita métricas fora do intervalo");
+
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
         c.ramMb = 4096; c.msClientId = "abc"; c.minecraftVersion = "1.21.1"; c.save();
