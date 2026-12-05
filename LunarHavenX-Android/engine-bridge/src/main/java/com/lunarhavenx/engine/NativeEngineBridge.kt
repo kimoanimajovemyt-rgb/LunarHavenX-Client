@@ -3,7 +3,7 @@ package com.lunarhavenx.engine
 import android.view.Surface
 
 /**
- * Small JNI diagnostic bridge owned by LunarHavenX.
+ * JNI and Android native-window bridge owned by LunarHavenX.
  *
  * It deliberately does not launch a JVM. The Amethyst/Pojav Android engine
  * and its audited native libraries must be integrated before that is enabled.
