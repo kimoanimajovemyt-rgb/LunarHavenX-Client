@@ -18,6 +18,12 @@ Sdl3HostController agora possui transições explícitas para retomada, pausa, p
 
 O alvo recebe notificações de lifecycle e deve encaminhá-las à thread proprietária do SDL. As transições são idempotentes e cobertas por testes unitários sem depender de um dispositivo.
 
+## Incremento 0.5.0 — preflight do ponto de entrada SDL_main
+
+A ponte JNI agora verifica se `liblunarhavenx_engine.so` exporta o símbolo C `SDL_main`, que é o ponto de entrada esperado pelo `SDLActivity` quando essa biblioteca é a última da lista `getLibraries()`. A verificação usa `dlsym` e não inicializa SDL nem chama o símbolo. O readiness gate bloqueia a inicialização enquanto o símbolo estiver ausente; o teste instrumentado confirma esse estado no APK atual.
+
+Este incremento é uma proteção contra iniciar a Activity com uma biblioteca incompleta. Ele **não implementa** `SDL_main`, não cria janela e não equivale à integração do host.
+
 ## O que esta etapa comprova
 
 - O vínculo nativo com SDL3 e a versão carregada são verificáveis.
@@ -31,6 +37,6 @@ Este incremento ainda não conecta Sdl3HostController à SDLActivity ou à Activ
 ## Próxima implementação
 
 1. Criar um host Activity específico que utilize o ciclo de vida SDL 3.4.12 e a superfície gerenciada pelo SDL.
-2. Exportar e testar um ponto de entrada nativo SDL_main real, sem inicialização fictícia.
+2. Implementar e testar um ponto de entrada nativo SDL_main real, com inicialização SDL e encerramento controlado.
 3. Conectar pausa/retomada e criação/destruição da janela no mesmo thread proprietário do SDL.
 4. Validar EGL/OpenGL e o encerramento limpo antes de encaminhar eventos e integrar LWJGL/JVM.

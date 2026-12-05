@@ -40,6 +40,10 @@ object NativeEngineBridge {
     val hasSdl3EventApi: Boolean
         get() = isLoaded && nativeHasSdl3EventApi()
 
+    /** True only if the final SDLActivity library exports the required SDL_main entry point. */
+    val hasSdlMain: Boolean
+        get() = isLoaded && nativeHasSdlMain()
+
     val hasJvmBootstrap: Boolean
         get() = isLoaded && nativeHasJvmBootstrap()
 
@@ -70,6 +74,7 @@ object NativeEngineBridge {
     @JvmStatic private external fun nativeProcessAbi(): String
     @JvmStatic private external fun nativeHasSdl3Runtime(): Boolean
     @JvmStatic private external fun nativeHasSdl3EventApi(): Boolean
+    @JvmStatic private external fun nativeHasSdlMain(): Boolean
     @JvmStatic private external fun nativeHasJvmBootstrap(): Boolean
     @JvmStatic private external fun nativeAttachSurface(surface: Surface): Boolean
     @JvmStatic private external fun nativeDetachSurface()

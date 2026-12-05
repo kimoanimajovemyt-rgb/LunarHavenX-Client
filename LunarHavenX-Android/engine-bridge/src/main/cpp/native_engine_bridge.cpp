@@ -70,6 +70,17 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdl3EventApi(JNIEnv *, j
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdlMain(JNIEnv *, jclass) {
+    // SDLActivity resolves SDL_main from the final library returned by getLibraries().
+    // Probe our own shared object without starting SDL or invoking the entry point.
+    void *handle = dlopen("liblunarhavenx_engine.so", RTLD_NOW | RTLD_LOCAL);
+    if (handle == nullptr) return JNI_FALSE;
+    const bool available = has_symbol(handle, "SDL_main");
+    dlclose(handle);
+    return available ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasJvmBootstrap(JNIEnv *, jclass) {
     // Verify that the pinned Amethyst native library and its dependencies
     // load and export the expected JNI entry point. This does not launch Minecraft.

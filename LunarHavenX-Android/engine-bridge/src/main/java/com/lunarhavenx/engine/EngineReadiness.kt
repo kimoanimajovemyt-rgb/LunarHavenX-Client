@@ -16,6 +16,7 @@ enum class EngineBlocker {
     SDL3_EVENT_API_MISSING,
     SDL3_ANDROID_GLUE_MISSING,
     SDL3_HOST_NOT_INTEGRATED,
+    SDL_MAIN_ENTRY_MISSING,
     CLIENT_JAR_MISSING,
     JAVA_RUNTIME_MISSING
 }
@@ -37,7 +38,8 @@ object EngineReadinessProbe {
         sdlRuntimeAvailable: Boolean = NativeEngineBridge.hasSdl3Runtime,
         sdlEventApiAvailable: Boolean = NativeEngineBridge.hasSdl3EventApi,
         sdlAndroidGlueAvailable: Boolean = Sdl3AndroidGlueProbe.isAvailable(),
-        sdlHostIntegrated: Boolean = false
+        sdlHostIntegrated: Boolean = false,
+        sdlMainAvailable: Boolean = NativeEngineBridge.hasSdlMain
     ): EngineReadiness {
         val blockers = linkedSetOf<EngineBlocker>()
 
@@ -59,6 +61,8 @@ object EngineReadinessProbe {
         // The presence of SDLActivity is not proof that its Activity lifecycle,
         // native window, and game bootstrap are connected to this application.
         if (!sdlHostIntegrated) blockers += EngineBlocker.SDL3_HOST_NOT_INTEGRATED
+        // SDLActivity calls SDL_main from the last library in getLibraries().
+        if (!sdlMainAvailable) blockers += EngineBlocker.SDL_MAIN_ENTRY_MISSING
         if (!clientJar.isFile || clientJar.length() <= 0L) {
             blockers += EngineBlocker.CLIENT_JAR_MISSING
         }

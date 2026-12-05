@@ -42,6 +42,12 @@ class NativeEngineBridgeInstrumentedTest {
     }
 
     @Test
+    fun nativeSdlMainEntryPointRemainsAbsentUntilEngineBootstrapIsImplemented() {
+        assertTrue(NativeEngineBridge.isLoaded)
+        assertFalse("SDL_main must not be reported until a real SDL host entry point exists", NativeEngineBridge.hasSdlMain)
+    }
+
+    @Test
     fun jvmBootstrapRemainsDisabledUntilUpstreamEngineIsIntegrated() {
         assertTrue(NativeEngineBridge.isLoaded)
         assertFalse(NativeEngineBridge.hasJvmBootstrap)

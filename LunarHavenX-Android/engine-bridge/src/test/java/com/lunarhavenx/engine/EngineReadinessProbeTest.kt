@@ -93,12 +93,14 @@ class EngineReadinessProbeTest {
                 nativeBootstrapAvailable = true,
                 sdlRuntimeAvailable = true,
                 sdlEventApiAvailable = true,
-                sdlAndroidGlueAvailable = true
+                sdlAndroidGlueAvailable = true,
+                sdlMainAvailable = false
             )
             // Bundled SDL classes and native symbols are not enough: the
             // actual SDL Activity/window/game lifecycle must be integrated.
             assertFalse(result.canLaunch)
             assertTrue(result.blockers.contains(EngineBlocker.SDL3_HOST_NOT_INTEGRATED))
+            assertTrue(result.blockers.contains(EngineBlocker.SDL_MAIN_ENTRY_MISSING))
 
             val integrated = EngineReadinessProbe.inspect(
                 nativeDir, gameJar, runtime, "arm64-v8a",
@@ -107,7 +109,8 @@ class EngineReadinessProbeTest {
                 sdlRuntimeAvailable = true,
                 sdlEventApiAvailable = true,
                 sdlAndroidGlueAvailable = true,
-                sdlHostIntegrated = true
+                sdlHostIntegrated = true,
+                sdlMainAvailable = true
             )
             assertTrue(integrated.canLaunch)
         } finally { root.deleteRecursively() }
