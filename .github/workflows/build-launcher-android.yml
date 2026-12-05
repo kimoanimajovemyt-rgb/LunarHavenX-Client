@@ -9,6 +9,10 @@ on:
       - "LunarHavenX-1.0.0/launcher-android/**"
       - "LunarHavenX-1.0.0/docs/PLANO-ANDROID-IOS.md"
       - ".github/workflows/build-launcher-android.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
