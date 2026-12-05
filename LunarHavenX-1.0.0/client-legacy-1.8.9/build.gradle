@@ -20,3 +20,7 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 8
 }
+
+ tasks.named('jar', Jar) {
+    archiveBaseName = 'LunarHavenX-Client-1.8.9'
+}
