@@ -11,6 +11,7 @@ import java.io.*;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.*;
 import java.security.spec.*;
 import java.sql.*;
@@ -58,6 +59,7 @@ public final class ServerAuthApplication {
             if ("POST".equals(method) && "/account/register".equals(path)) { register(x); return; }
             if ("POST".equals(method) && "/account/skin".equals(path)) { uploadSkin(x); return; }
             if ("POST".equals(method) && "/api/yggdrasil/authserver/authenticate".equals(path)) { authenticate(x); return; }
+            if ("POST".equals(method) && "/api/yggdrasil/authserver/refresh".equals(path)) { refresh(x); return; }
             if ("POST".equals(method) && "/api/yggdrasil/authserver/validate".equals(path)) { validate(x); return; }
             if ("POST".equals(method) && "/api/yggdrasil/authserver/invalidate".equals(path)) { invalidate(x); return; }
             if ("POST".equals(method) && "/api/yggdrasil/sessionserver/session/minecraft/join".equals(path)) { join(x); return; }
@@ -124,6 +126,36 @@ public final class ServerAuthApplication {
         }
         Map<String,Object> profile = profileMap((String)account.get("profile_uuid"), (String)account.get("username"), false);
         send(x, 200, Map.of("accessToken", token, "clientToken", clientToken, "availableProfiles", List.of(profile), "selectedProfile", profile));
+    }
+
+    private static void refresh(HttpExchange x) throws Exception {
+        Map<String,Object> b = body(x);
+        String oldToken = required(b, "accessToken");
+        String oldHash = sha256(oldToken);
+        String clientToken = Objects.toString(b.get("clientToken"), "");
+        Map<String,Object> row = null;
+        try (Connection c = connect(); PreparedStatement p = c.prepareStatement("SELECT t.account_id,t.client_token,a.profile_uuid,a.username FROM tokens t JOIN accounts a ON a.id=t.account_id WHERE t.token_hash=?")) {
+            p.setString(1, oldHash);
+            try (ResultSet rs = p.executeQuery()) {
+                if (rs.next()) row = Map.of("account_id",rs.getLong(1),"client_token",rs.getString(2),"profile_uuid",rs.getString(3),"username",rs.getString(4));
+            }
+        }
+        if (row == null || (!clientToken.isEmpty() && !clientToken.equals(row.get("client_token")))) {
+            send(x, 403, error("ForbiddenOperationException", "Invalid token.")); return;
+        }
+        String selected = b.containsKey("selectedProfile") ? Objects.toString(((Map<?,?>)b.get("selectedProfile")).get("id"), "") : (String)row.get("profile_uuid");
+        if (!selected.replace("-", "").equals(row.get("profile_uuid"))) {
+            send(x, 403, error("ForbiddenOperationException", "Profile does not belong to this account.")); return;
+        }
+        String fresh = randomToken();
+        try (Connection c = connect(); PreparedStatement del = c.prepareStatement("DELETE FROM tokens WHERE token_hash=?"); PreparedStatement ins = c.prepareStatement("INSERT INTO tokens(token_hash,account_id,client_token,expires_at) VALUES(?,?,?,?)")) {
+            c.setAutoCommit(false);
+            del.setString(1, oldHash); del.executeUpdate();
+            ins.setString(1, sha256(fresh)); ins.setLong(2, (Long)row.get("account_id")); ins.setString(3, (String)row.get("client_token")); ins.setLong(4, now()+TOKEN_TTL_SECONDS); ins.executeUpdate();
+            c.commit();
+        }
+        Map<String,Object> profile = profileMap((String)row.get("profile_uuid"), (String)row.get("username"), false);
+        send(x, 200, Map.of("accessToken",fresh,"clientToken",row.get("client_token"),"selectedProfile",profile));
     }
 
     private static void validate(HttpExchange x) throws Exception {
