@@ -163,7 +163,7 @@ bridge_target.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(bridge_source, bridge_target)
 
 screen = main_screen.read_text(encoding="utf-8")
-kotlin_import_anchor = "import androidx.activity.compose.LocalOnBackPressedDispatcherOwner\\n"
+kotlin_import_anchor = "import androidx.activity.compose.LocalOnBackPressedDispatcherOwner\n"
 kotlin_imports = """import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -181,7 +181,7 @@ if screen.count(kotlin_import_anchor) != 1:
     raise SystemExit("Imports de MainScreen mudaram; revisão manual necessária")
 screen = screen.replace(kotlin_import_anchor, kotlin_import_anchor + kotlin_imports, 1)
 
-callback_marker = "    //监控当前是否有任务正在进行\\n"
+callback_marker = "    //监控当前是否有任务正在进行\n"
 callback = """    val context = LocalContext.current
     val importScope = rememberCoroutineScope()
     val packagePicker = rememberLauncherForActivityResult(
