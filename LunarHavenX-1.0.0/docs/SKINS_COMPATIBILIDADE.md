@@ -13,7 +13,7 @@ Exibir as skins legítimas dos jogadores independentemente de o servidor estar n
 | Microsoft | Sim, pelo perfil Minecraft autenticado | Sim, quando os jogadores usam perfis reconhecidos pelo serviço oficial | Servidor Java em modo online com autenticação oficial |
 | Ely.by | Sim, quando a sessão e o perfil Ely.by são aceitos | Depende do provedor de autenticação/skins usado pelo servidor | O servidor precisa aceitar Ely.by, normalmente com authlib-injector ou configuração equivalente |
 | Offline | Não há skin autenticada garantida | Jogadores offline podem aparecer sem skin ou com skin padrão | O servidor precisa oferecer um sistema de skins próprio; o cliente não pode impor a skin aos demais |
-| Conta LunarHavenX | Ainda não disponível | Ainda não disponível | Exige backend hospedado, API de sessão e integração instalada/configurada no servidor |
+| Conta LunarHavenX | Sim, após login no serviço de contas e envio de skin | Sim, em servidores Paper com o plugin e em clients que aceitam o domínio de texturas LunarHavenX | Backend hospedado em HTTPS, plugin Paper e domínio de textura confiável pelo client |
 
 ## Regras de compatibilidade
 
@@ -31,11 +31,19 @@ Exibir as skins legítimas dos jogadores independentemente de o servidor estar n
 - **Integração de servidor:** plugin para Paper/Spigot ou mod equivalente para servidores que operem em modo offline, ou configuração do authlib-injector para servidores que escolham confiar no provedor LunarHavenX.
 - **Cliente:** carregar skin apenas de perfil verificado, respeitar cache/expiração e usar textura padrão quando o serviço estiver indisponível.
 
+## Integração inicial no repositório
+
+- O backend já possui upload autenticado de PNG 64x64 ou 64x32, armazenamento por UUID e propriedade de textura assinada no endpoint de perfil.
+- O plugin Paper consulta o perfil Yggdrasil assinado após a autenticação e aplica a propriedade de textura ao perfil do jogador. O Paper reenvia o perfil aos clientes conectados.
+- O plugin recebe MC|Brand, minecraft:brand e LHX|Identity, e apresenta a identificação no TAB. O comando /lhx identity off|on permite ocultar ou mostrar a própria etiqueta.
+- O mod Forge 1.8.9 envia o canal LHX|Identity com nome e versão do LunarHavenX.
+- A marca dos outros clients é autodeclarada e pode ser omitida ou falsificada; não é uma identificação criptográfica.
+
 ## O que falta antes de anunciar suporte universal
 
 - Hospedar e proteger o backend LunarHavenX em domínio HTTPS.
 - Completar e testar todos os endpoints Yggdrasil/authlib-injector e a rotação de tokens.
-- Implementar um plugin de servidor opcional para redes offline que queiram aceitar contas LunarHavenX.
+- Concluir e testar o plugin Paper opcional para redes que queiram aceitar contas LunarHavenX.
 - Testar com servidores reais em modo online, Ely.by e offline, em cada versão suportada.
 - Documentar para administradores que a integração é opcional e exige configuração do servidor.
 
@@ -44,7 +52,7 @@ Exibir as skins legítimas dos jogadores independentemente de o servidor estar n
 - Microsoft: o launcher já usa o fluxo de autenticação Microsoft existente; skins oficiais devem funcionar nos servidores que aceitam essa sessão.
 - Ely.by: o launcher desktop prepara o authlib-injector; isso não garante que servidores oficiais aceitem a identidade Ely.by.
 - Offline: identidade local, sem skin autenticada garantida.
-- LunarHavenX: cadastro/login e backend Yggdrasil de desenvolvimento foram adicionados, mas ainda precisam de hospedagem, hardening e testes de integração. Plugin para servidores offline ainda não implementado.
+- LunarHavenX: backend de desenvolvimento já aceita upload de skin e gera propriedade de textura assinada; plugin Paper e handshake de identidade inicial foram adicionados. Ainda faltam hospedagem segura, teste real com Paper e clients, interface de upload no launcher e suporte equivalente no módulo Fabric.
 - A instalação de cliente atualmente cobre o módulo Forge 1.8.9; o módulo Fabric 1.21.1 ainda é separado.
 
 Não compartilhe senhas, tokens de sessão ou arquivos de conta ao pedir suporte.
