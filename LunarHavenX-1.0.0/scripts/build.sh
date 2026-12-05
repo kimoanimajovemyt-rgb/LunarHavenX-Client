@@ -14,6 +14,7 @@ java -cp build/classes:build/legacy-classes:build/deps/launchwrapper-1.12.jar:bu
 cp -r launcher-desktop/src/main/resources/assets build/classes/
 printf 'Main-Class: com.lunarhavenx.launcher.desktop.Main\n' > build/manifest.txt
 jar --create --file dist/LunarHavenX-Launcher.jar --manifest build/manifest.txt -C build/classes .
+jar --create --file dist/client/LunarHavenX-Client-1.8.9.jar -C build/legacy-classes .
 if compgen -G 'client-mod/prebuilt/LunarHavenX-Client-*.jar' > /dev/null; then
   cp client-mod/prebuilt/LunarHavenX-Client-*.jar dist/client/
 fi
