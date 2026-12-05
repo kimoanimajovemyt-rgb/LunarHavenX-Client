@@ -39,23 +39,12 @@ if missing:
 props.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 text = gradle.read_text(encoding="utf-8")
-# Produce one APK per CPU architecture instead of a single APK bundling all
-# native Rust libraries. All four upstream-supported ABIs remain available.
-abi_splits = """    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-            isUniversalApk = false
-        }
-    }
-
-"""
-if text.count("    splits {") != 0:
-    raise SystemExit("Configuração de splits ABI já existe; revisão manual necessária")
+# The pinned upstream already implements ABI splits through -Darch=<abi>.
+# Validate that this mechanism remains present; do not inject a second splits block.
+if text.count("    splits {") != 1 or "System.getProperty(\"arch\", \"all\")" not in text:
+    raise SystemExit("Configuração de ABI do upstream mudou; revisão manual necessária")
 if text.count("android {") != 1:
     raise SystemExit("Bloco android upstream mudou; revisão manual necessária")
-text = text.replace("android {", "android {\n" + abi_splits, 1)
 compile_sdk_37 = """    compileSdk {
         version = release(37) {
             minorApiLevel = 2
