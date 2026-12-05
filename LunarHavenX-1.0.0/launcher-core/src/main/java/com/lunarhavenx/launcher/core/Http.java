@@ -29,23 +29,51 @@ public final class Http {
     }
 
     private static HttpURLConnection openFollowing(String url, Map<String, String> headers) throws IOException {
-        String cur = url;
+        URL current = new URL(url);
+        if (!"https".equalsIgnoreCase(current.getProtocol())) {
+            throw new IOException("Conexões HTTPS são obrigatórias: " + url);
+        }
+        Map<String, String> forwardedHeaders = headers == null
+                ? new LinkedHashMap<String, String>()
+                : new LinkedHashMap<>(headers);
         for (int hop = 0; hop < 8; hop++) {
-            HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
+            HttpURLConnection c = (HttpURLConnection) current.openConnection();
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(15000);
             c.setReadTimeout(30000);
             c.setRequestProperty("User-Agent", UA);
-            if (headers != null) for (Map.Entry<String, String> e : headers.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
+            for (Map.Entry<String, String> e : forwardedHeaders.entrySet()) {
+                c.setRequestProperty(e.getKey(), e.getValue());
+            }
             int code = c.getResponseCode();
-            if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
-                cur = new URL(new URL(cur), c.getHeaderField("Location")).toString();
+            String location = c.getHeaderField("Location");
+            if (code >= 300 && code < 400 && location != null) {
+                URL next = new URL(current, location);
+                if (!"https".equalsIgnoreCase(next.getProtocol())) {
+                    c.disconnect();
+                    throw new IOException("Redirecionamento inseguro bloqueado: HTTPS para protocolo não seguro.");
+                }
+                boolean sameOrigin = current.getProtocol().equalsIgnoreCase(next.getProtocol())
+                        && current.getHost().equalsIgnoreCase(next.getHost())
+                        && effectivePort(current) == effectivePort(next);
+                if (!sameOrigin) {
+                    // Tokens e cabeçalhos de autenticação nunca atravessam uma mudança de origem.
+                    forwardedHeaders.entrySet().removeIf(e ->
+                            "Authorization".equalsIgnoreCase(e.getKey())
+                                    || "Cookie".equalsIgnoreCase(e.getKey())
+                                    || "Proxy-Authorization".equalsIgnoreCase(e.getKey()));
+                }
                 c.disconnect();
+                current = next;
                 continue;
             }
             return c;
         }
         throw new IOException("Redirecionamentos demais: " + url);
+    }
+
+    private static int effectivePort(URL url) {
+        return url.getPort() >= 0 ? url.getPort() : 443;
     }
 
     private static String readAll(InputStream in) throws IOException {
