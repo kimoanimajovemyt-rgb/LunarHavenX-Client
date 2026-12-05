@@ -1,4 +1,6 @@
 {
   "key.lunarhavenx.toggle_hud": "Alternar HUD LunarHavenX",
-  "category.lunarhavenx": "LunarHavenX"
+  "key.lunarhavenx.open_hud_editor": "Abrir editor do HUD LunarHavenX",
+  "category.lunarhavenx": "LunarHavenX",
+  "screen.lunarhavenx.hud_editor": "Editor do HUD LunarHavenX"
 }
