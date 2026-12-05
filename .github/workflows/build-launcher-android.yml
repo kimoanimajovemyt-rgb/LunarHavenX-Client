@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :ZalithLauncher:assembleDebug
+          ./gradlew --no-daemon --stacktrace :ZalithLauncher:assembleDebug
       - name: Publicar APK debug para teste
         uses: actions/upload-artifact@v4
         with:
