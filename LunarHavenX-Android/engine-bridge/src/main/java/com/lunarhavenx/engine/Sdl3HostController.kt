@@ -5,72 +5,56 @@ import android.view.MotionEvent
 import android.view.Surface
 
 /**
- * Narrow adapter between MinecraftGameSurfaceView and a future SDL3 backend.
- *
- * This class deliberately does not load or initialize SDL. The injected target
- * must be the audited SDL/LWJGL implementation; until then no target is installed
- * and the game remains unavailable.
+ * Backend boundary. Implementations translate these packets to SDL events on
+ * SDL's required thread and must not retain a destroyed Android Surface.
  */
 interface Sdl3EventTarget {
     fun surfaceCreated(surface: Surface, width: Int, height: Int)
     fun surfaceChanged(width: Int, height: Int)
     fun surfaceDestroyed()
-    fun touch(event: MotionEvent): Boolean
-    fun genericMotion(event: MotionEvent): Boolean
-    fun key(event: KeyEvent): Boolean
+    fun touch(frame: Sdl3TouchFrame): Boolean
+    fun genericMotion(frame: Sdl3MotionFrame): Boolean
+    fun key(stroke: Sdl3KeyStroke): Boolean
 }
 
-/**
- * Tracks Surface ownership and prevents input from reaching a renderer after
- * Android has destroyed its Surface. Target implementations must marshal calls
- * to the thread required by SDL and must not retain a destroyed Surface.
- */
+/** Android lifecycle and input adapter; it does not initialize SDL itself. */
 class Sdl3HostController(
     private val target: Sdl3EventTarget
 ) : MinecraftEngineEventSink {
     private val lifecycle = SdlHostLifecycleState()
 
     override fun onSurfaceCreated(surface: Surface, width: Int, height: Int) {
-        if (lifecycle.beginSurface()) {
-            target.surfaceDestroyed()
-        }
+        if (lifecycle.beginSurface()) target.surfaceDestroyed()
         target.surfaceCreated(surface, width, height)
     }
 
     override fun onSurfaceChanged(width: Int, height: Int) {
-        if (lifecycle.updateSize(width, height)) {
-            target.surfaceChanged(width, height)
-        }
+        if (lifecycle.updateSize(width, height)) target.surfaceChanged(width, height)
     }
 
     override fun onSurfaceDestroyed() {
-        if (lifecycle.endSurface()) {
-            target.surfaceDestroyed()
-        }
+        if (lifecycle.endSurface()) target.surfaceDestroyed()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean =
-        lifecycle.hasSurface && target.touch(event)
+        lifecycle.hasSurface && target.touch(Sdl3InputTranslator.touch(event))
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean =
-        lifecycle.hasSurface && target.genericMotion(event)
+        lifecycle.hasSurface && target.genericMotion(Sdl3InputTranslator.motion(event))
 
     override fun onKeyEvent(event: KeyEvent): Boolean =
-        lifecycle.hasSurface && target.key(event)
+        lifecycle.hasSurface && target.key(Sdl3InputTranslator.key(event))
 }
 
 /** Pure state holder so lifecycle rules can be tested without an Android device. */
 internal class SdlHostLifecycleState {
     var hasSurface: Boolean = false
         private set
-
     var width: Int = 0
         private set
-
     var height: Int = 0
         private set
 
-    /** Returns true when a previous Surface was still attached. */
     fun beginSurface(): Boolean {
         val replaced = hasSurface
         hasSurface = true
@@ -79,7 +63,6 @@ internal class SdlHostLifecycleState {
         return replaced
     }
 
-    /** Returns true only for a valid size update while a Surface is attached. */
     fun updateSize(newWidth: Int, newHeight: Int): Boolean {
         if (!hasSurface || newWidth <= 0 || newHeight <= 0) return false
         if (width == newWidth && height == newHeight) return false
@@ -88,7 +71,6 @@ internal class SdlHostLifecycleState {
         return true
     }
 
-    /** Returns true when there was a Surface to release. */
     fun endSurface(): Boolean {
         val detached = hasSurface
         hasSurface = false
