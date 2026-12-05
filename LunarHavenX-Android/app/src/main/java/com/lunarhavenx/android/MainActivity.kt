@@ -376,6 +376,12 @@ private fun VersionsScreen(
 @Composable
 private fun AccountsScreen() {
     val context = LocalContext.current
+    var secureVaultReady by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(context) {
+        secureVaultReady = withContext(Dispatchers.IO) {
+            AndroidSecureSessionStore(context).isAvailable()
+        }
+    }
     val preferences = remember { context.getSharedPreferences("lhx_profile", Context.MODE_PRIVATE) }
     var username by remember { mutableStateOf(preferences.getString("offline_username", "") ?: "") }
     var savedUsername by remember { mutableStateOf(preferences.getString("offline_username", null)) }
@@ -404,6 +410,14 @@ private fun AccountsScreen() {
                 message?.let { Text(it, color = Cyan, fontSize = 11.sp) }
             }
         }
+        InfoPanel(
+            "COFRE SEGURO ANDROID",
+            when (secureVaultReady) {
+                true -> "Android Keystore disponível. O cofre AES-GCM está pronto para proteger sessões neste aparelho; nenhuma credencial é criada ou conectada até o login oficial ser integrado. A proteção por hardware depende do dispositivo."
+                false -> "O Android Keystore não pôde ser inicializado neste momento. O login remoto permanecerá desativado até o armazenamento seguro funcionar."
+                null -> "Verificando o armazenamento seguro do Android..."
+            }
+        )
         InfoPanel("MICROSOFT — JAVA EDITION", "Método principal para servidores Java autenticados. O login será feito pelo navegador oficial com OAuth e PKCE; o LunarHavenX nunca pedirá sua senha. A integração ainda não está ativa.")
         InfoPanel("XBOX GAME PASS PARA PC", "Não é um tipo separado de login: é uma forma de acesso vinculada à conta Microsoft. O LunarHavenX só mostrará acesso ativo depois de confirmar o entitlement oficial. Assinaturas de console ou celular não serão presumidas como licença Java.")
         InfoPanel("ELY.BY / YGGDRASIL COMPATÍVEL", "Provedor opcional de terceiros, separado da Microsoft. Só será integrado após revisão de segurança e confirmação de compatibilidade do servidor. Nunca use sua senha Microsoft aqui.")
