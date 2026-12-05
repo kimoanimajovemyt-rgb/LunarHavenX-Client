@@ -28,7 +28,7 @@ class JavaRuntimePackageInstallerTest {
     }
 
     @Test fun catalogContainsPinnedAndroidArm64Runtimes() {
-        assertEquals(setOf(17, 21, 25), AndroidRuntimeCatalog.arm64Packages.keys)
+        assertEquals(setOf(8, 17, 21, 25), AndroidRuntimeCatalog.arm64Packages.keys)
         for ((major, spec) in AndroidRuntimeCatalog.arm64Packages) {
             assertEquals(major, spec.javaMajor)
             assertEquals(JavaRuntimeManager.ABI_ARM64, spec.abi)
@@ -37,6 +37,11 @@ class JavaRuntimePackageInstallerTest {
             assertEquals(64, spec.sha256.length)
             assertNotNull(spec.downloadUrl)
         }
+    }
+
+    @Test fun legacyMinecraftUsesJavaEightRuntime() {
+        assertEquals(8, JavaRuntimeManager.requiredJavaMajor("1.8.9"))
+        assertNotNull(AndroidRuntimeCatalog.find(JavaRuntimeManager.ABI_ARM64, 8))
     }
 
     @Test fun catalogDoesNotOfferUnverifiedAbis() {
