@@ -22,6 +22,12 @@ O projeto Amethyst-Android (sucessor do PojavLauncher) demonstra a arquitetura n
 
 Referência upstream: https://github.com/AngelAuraMC/Amethyst-Android/tree/v3_openjdk
 
+## Ponte JNI/NDK inicial (implementada)
+
+O módulo `engine-bridge` agora compila uma biblioteca nativa própria `liblunarhavenx_engine.so` com CMake/NDK para `armeabi-v7a`, `arm64-v8a`, `x86` e `x86_64`. A interface Kotlin `NativeEngineBridge` consulta a versão da ponte e a ABI do processo. O CI instala NDK 27.2.12479018 e CMake 3.22.1.
+
+**Limite deliberado:** `nativeHasJvmBootstrap()` retorna `false`. A biblioteca atual é apenas uma ponte de diagnóstico JNI, não inicializa Java nem Minecraft. A prontidão exige também `libpojavexec.so` do motor Amethyst, a implementação de bootstrap JVM e os arquivos/runtime corretos. O botão JOGAR permanece bloqueado até esses componentes existirem.
+
 ## Trabalho necessário antes de habilitar JOGAR
 
 1. Fixar um commit/tag upstream específico e revisar todos os submódulos e dependências.
