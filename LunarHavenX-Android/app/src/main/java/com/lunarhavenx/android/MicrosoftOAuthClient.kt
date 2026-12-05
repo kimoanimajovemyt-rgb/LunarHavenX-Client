@@ -99,6 +99,7 @@ class MicrosoftOAuthClient(context: Context) {
             .put(
                 "audience",
                 JSONObject().put("type", "AzureADandPersonalMicrosoftAccount")
+                    .put("tenant_id", "consumers")
             )
             .put("default", true)
         val config = JSONObject()
@@ -144,6 +145,6 @@ class MicrosoftOAuthClient(context: Context) {
     companion object {
         private const val XBOX_SCOPE = "XboxLive.signin"
         val isConfigured: Boolean
-            get() = BuildConfig.MICROSOFT_CLIENT_ID.isNotBlank()
+            get() = BuildConfig.MICROSOFT_CLIENT_ID.matches(Regex("^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"))
     }
 }
