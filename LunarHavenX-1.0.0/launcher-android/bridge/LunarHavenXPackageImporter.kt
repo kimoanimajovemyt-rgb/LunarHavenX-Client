@@ -18,7 +18,7 @@ import java.util.UUID
 import java.util.zip.ZipInputStream
 
 object LunarHavenXPackageImporter {
-    data class Result(val name: String, val minecraftVersion: String, val loader: String, val files: Int, val bytes: Long)
+    data class Result(val name: String, val minecraftVersion: String, val loader: String, val files: Int, val skippedFiles: Int, val bytes: Long)
 
     private const val MAX_ENTRIES = 20_001
     private const val MAX_FILE_BYTES = 2L * 1024 * 1024 * 1024
@@ -40,13 +40,25 @@ object LunarHavenXPackageImporter {
             val stagedFiles = payloadRoot.walkTopDown().filter { it.isFile }.toList()
             require(stagedFiles.size == parsed.expectedCount) { "O pacote está incompleto." }
 
-            val destinations = stagedFiles.map { file ->
+            val destinations = mutableListOf<Pair<File, File>>()
+            var skippedFiles = 0
+            val canonicalRoot = gameHome.canonicalFile
+            stagedFiles.forEach { file ->
                 val relative = file.relativeTo(payloadRoot).invariantSeparatorsPath
                 val target = File(gameHome, relative).canonicalFile
-                val root = gameHome.canonicalFile
-                require(target.path.startsWith(root.path + File.separator)) { "Caminho de destino inválido." }
-                require(!target.exists()) { "Já existe um arquivo chamado '${relative}'. Nenhum arquivo foi sobrescrito." }
-                file to target
+                require(target.path.startsWith(canonicalRoot.path + File.separator)) { "Caminho de destino inválido." }
+                var parent = target.parentFile
+                var blockedByFile = false
+                while (parent != null && parent != canonicalRoot) {
+                    if (parent.exists() && !parent.isDirectory) blockedByFile = true
+                    parent = parent.parentFile
+                }
+                if (target.exists() || blockedByFile) {
+                    // Preserve the user's existing files and settings; never overwrite.
+                    skippedFiles++
+                } else {
+                    destinations += file to target
+                }
             }
 
             val moved = mutableListOf<File>()
@@ -74,7 +86,7 @@ object LunarHavenXPackageImporter {
                 throw failure
             }
             committed = true
-            return Result(parsed.name, parsed.minecraftVersion, parsed.loader, parsed.expectedCount, parsed.totalBytes)
+            return Result(parsed.name, parsed.minecraftVersion, parsed.loader, moved.size, skippedFiles, parsed.totalBytes)
         } finally {
             if (!committed) stage.deleteRecursively() else stage.deleteRecursively()
         }
