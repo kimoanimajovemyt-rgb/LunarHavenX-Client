@@ -16,11 +16,13 @@ import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.FileOutputStream;
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Janela principal do launcher LunarHavenX (tema lunar, baseado na arte do cliente). */
 public final class LauncherFrame extends JFrame {
@@ -36,6 +38,7 @@ public final class LauncherFrame extends JFrame {
 
     private final JLabel accountLabel = label("", 14, false);
     private final GlowButton loginButton = new GlowButton("ENTRAR COM MICROSOFT", false);
+    private final JMenuItem skinMenuItem = new JMenuItem("Enviar minha skin PNG…");
     private final JComboBox<String> versionBox = new JComboBox<>(new String[]{"1.8.9"});
     private final JComboBox<String> profileBox = new JComboBox<>(new String[]{"Padrão (equilibrado)", "Baixo consumo (até 2 GB)", "Compatibilidade (Winlator / GameHub)"});
     private final JSlider ramSlider = new JSlider(2, 16, Math.max(2, Math.min(16, config.ramMb / 512)));
@@ -71,6 +74,10 @@ public final class LauncherFrame extends JFrame {
         export.addActionListener(e -> exportDefaultInstance());
         file.add(export);
         bar.add(file);
+        JMenu accountMenu = new JMenu("Conta");
+        skinMenuItem.addActionListener(e -> uploadLunarHavenXSkin());
+        accountMenu.add(skinMenuItem);
+        bar.add(accountMenu);
         return bar;
     }
 
@@ -250,9 +257,11 @@ public final class LauncherFrame extends JFrame {
 
     private void refreshAccountLabel() {
         if (account == null) {
+            skinMenuItem.setEnabled(false);
             accountLabel.setText("Não conectado");
             loginButton.setText("ADICIONAR CONTA");
         } else {
+            skinMenuItem.setEnabled(account.isLunarHavenX());
             String provider = account.isOffline() ? "Offline" : (account.isElyBy() ? "Ely.by" : (account.isLunarHavenX() ? "LunarHavenX" : "Microsoft"));
             accountLabel.setText("Jogador: " + account.name + " (" + provider + ")");
             loginButton.setText("TROCAR / SAIR DA CONTA");
@@ -341,6 +350,71 @@ public final class LauncherFrame extends JFrame {
                 });
             }
         }, "lunarhavenx-login").start();
+    }
+
+
+    private void uploadLunarHavenXSkin() {
+        if (account == null || !account.isLunarHavenX()) {
+            JOptionPane.showMessageDialog(this, "Entre em uma conta LunarHavenX para enviar sua skin.", "LunarHavenX Skin Manager", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Escolher skin do Minecraft");
+        chooser.setFileFilter(new FileNameExtensionFilter("Skin Minecraft (PNG)", "png"));
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        java.io.File selected = chooser.getSelectedFile();
+        try {
+            long size = java.nio.file.Files.size(selected.toPath());
+            if (size <= 0 || size > 1_000_000L || !selected.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
+                throw new IOException("Escolha um arquivo PNG de até 1 MB.");
+            }
+            byte[] png = java.nio.file.Files.readAllBytes(selected.toPath());
+            if (png.length < 8 || (png[0] & 255) != 137 || png[1] != 80 || png[2] != 78 || png[3] != 71) {
+                throw new IOException("O arquivo selecionado não é um PNG válido.");
+            }
+            BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+            if (image == null || !((image.getWidth() == 64 && image.getHeight() == 64)
+                    || (image.getWidth() == 64 && image.getHeight() == 32))) {
+                throw new IOException("A skin deve ter 64x64 ou 64x32 pixels.");
+            }
+            Image scaled = image.getScaledInstance(128, 128, Image.SCALE_NEAREST);
+            JLabel preview = new JLabel(new ImageIcon(scaled));
+            preview.setText("Prévia da textura PNG");
+            preview.setHorizontalTextPosition(SwingConstants.CENTER);
+            preview.setVerticalTextPosition(SwingConstants.BOTTOM);
+            int confirm = JOptionPane.showConfirmDialog(this, preview,
+                    "Enviar skin para a conta " + account.name + "?", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (confirm != JOptionPane.OK_OPTION) return;
+
+            skinMenuItem.setEnabled(false);
+            loginButton.setEnabled(false);
+            new Thread(() -> {
+                try {
+                    LunarHavenXAuth service = new LunarHavenXAuth();
+                    if (!account.accessValid()) {
+                        account = service.refresh(account);
+                        store.save(account);
+                    }
+                    service.uploadSkin(account, png);
+                    log("Skin PNG enviada para a conta LunarHavenX " + account.name + ".");
+                    SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                            "Skin enviada e vinculada à sua conta. Ela poderá ser aplicada em servidores com o plugin LunarHavenX e clients compatíveis.",
+                            "LunarHavenX Skin Manager", JOptionPane.INFORMATION_MESSAGE));
+                } catch (Exception e) {
+                    log("Falha ao enviar skin LunarHavenX: " + e.getMessage());
+                    SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(),
+                            "LunarHavenX Skin Manager", JOptionPane.WARNING_MESSAGE));
+                } finally {
+                    SwingUtilities.invokeLater(() -> {
+                        loginButton.setEnabled(true);
+                        refreshAccountLabel();
+                    });
+                }
+            }, "lhx-skin-upload").start();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "LunarHavenX Skin Manager", JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     private void startMicrosoftLogin() {
