@@ -57,14 +57,21 @@ O cliente inicia Minecraft Java e conecta-se a servidores Java usando a rede e o
 Notas oficiais:
 https://feedback.minecraft.net/hc/en-us/articles/50854070328845-Minecraft-Beta-Preview-27-0-20
 
-A referência serve apenas para orientar qualidade de interação mobile:
+A publicação oficial foi publicada em **2 de dezembro de 2026** e identifica 27.0.20 como Beta & Preview (versão de testes, sujeita a instabilidade), não como lançamento estável definitivo de 2027.
 
-- A regra de liberar uma ação quando o toque é cancelado, perde foco ou sai da tela é obrigatória para evitar botões virtuais presos.
-- A latência entre ações de usar/interagir deve ser testada sem remover cooldowns ou acelerar ações além das regras normais.
-- Ajustes de alcance e hitbox específicos do Bedrock não serão reproduzidos no Java.
-- Indicadores de cooldown devem ser informativos e corresponder aos dados reais da versão Java, sem alterar combate.
+Mudanças verificadas nas notas oficiais que são relevantes para a experiência mobile:
 
-A nota 27.0.20 não é tratada como uma reformulação geral do PvP. O perfil é de controles e HUD mobile inspirados no Bedrock, não uma cópia do sistema de combate Bedrock.
+- **Entrada Use:** novas pressões de Use não devem ser bloqueadas por um atraso de entrada herdado da ação anterior. Isso não remove cooldowns de itens nem restrições para abrir inventário. No Java, o LunarHavenX deve evitar bloqueios artificiais na camada de interface, mas respeitar integralmente o cooldown e a resposta do jogo/servidor.
+- **Botões touch presos:** foi corrigido um caso em que botões de toque podiam continuar pressionados após o dedo ser levantado enquanto os controles estavam ocultos. Nosso requisito é liberar a ação em UP, CANCEL, perda de foco, pausa e ocultação/desanexação do HUD.
+- **Sliders:** arrastar a barra deve mover o indicador continuamente, em vez de atualizar apenas ao soltar. A tela Compose atualiza os valores durante onValueChange; os valores só são persistidos quando o usuário toca em Salvar.
+- **Notificação de besta:** a correção de notificação atrasada de conclusão de recarga não deve fazer a próxima entrada Use ser descartada. A integração Java deverá testar sequências rápidas sem contornar regras do item.
+- **Cooldown na hotbar:** a nota esclarece que os overlays da hotbar/off-hand indicam cooldown de uso de item, não cooldown de ataque. Se o motor Java fornecer dados confiáveis, a HUD deve manter esses conceitos separados; não inferir cooldown de ataque a partir do overlay de uso.
+- **Alcance de ataque/interação:** a 27.0.20 altera o cálculo para o ponto mais próximo da hitbox de mobs, em mundos com versão-base 1.27.0 ou superior. É uma regra de gameplay Bedrock e fica explicitamente fora do escopo do cliente Java.
+
+Fonte oficial:
+https://feedback.minecraft.net/hc/en-us/articles/50854070328845-Minecraft-Beta-Preview-27-0-20
+
+A nota 27.0.20 não é tratada como uma reformulação geral do PvP nem como uma nova configuração completa de controles. O LunarHavenX adota os princípios de resposta de entrada, cancelamento seguro e clareza de interface; não copia regras de combate ou protocolo Bedrock.
 
 ## Integridade do PvP e compatibilidade com servidores
 
@@ -74,7 +81,7 @@ As entradas são equivalentes às ações normais do jogador e passam pelas regr
 
 ## Critérios de aceitação
 
-1. Um toque pressionado e depois cancelado nunca deixa um botão virtual preso.
+1. Um toque pressionado e depois cancelado nunca deixa um botão virtual preso; ocultar o HUD, pausar ou perder foco libera todas as ações ativas.
 2. Multitoque permite movimentar e controlar a câmera simultaneamente.
 3. Sensibilidade, FOV e tamanho/posição/opacidade dos botões são salvos e restaurados corretamente.
 4. Mudanças de perfil não alteram atributos ou pacotes de combate enviados ao servidor.
@@ -85,5 +92,7 @@ As entradas são equivalentes às ações normais do jogador e passam pelas regr
 ## Estado atual
 
 **Implementado na camada do aplicativo:** tela de configuração de controles Java Mobile, seleção de layout (clássico/dividido/compacto), ajuste de tamanho do analógico e botões, opacidade, sensibilidade horizontal/vertical, FOV, inversão do eixo vertical e visibilidade dos botões de ação. As preferências podem ser salvas localmente e carregadas novamente; a tela inclui uma prévia visual do HUD.
+
+**Implementado como fundação de entrada:** MobileTouchInputState rastreia múltiplos ponteiros, permite liberar cada dedo separadamente e limpa todas as ações quando o HUD é ocultado. Ainda não está conectado a botões jogáveis nem ao motor Java.
 
 **Ainda pendente:** arrastar livremente os elementos do HUD, transformar os controles virtuais em entradas reais de toque, encaminhar sensibilidade/FOV ao jogo em execução e integrar gamepad/toque ao motor Minecraft Java. A tela de gamepad existente ainda valida eventos Android, mas não controla o personagem. O motor Minecraft Java também não está integrado. Não anunciar os controles como jogáveis até passar por testes reais no aparelho e em uma versão Java.
