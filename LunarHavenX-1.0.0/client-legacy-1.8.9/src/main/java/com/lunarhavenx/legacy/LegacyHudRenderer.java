@@ -7,6 +7,7 @@ import java.nio.file.Paths;
 /** Renderização e edição do HUD para o runtime vanilla 1.8.9. */
 public final class LegacyHudRenderer {
     private static final long WINDOW_MS = 1000L;
+    private static final FrameStability FRAME_STABILITY = new FrameStability();
     private static final java.util.Deque<Long> LEFT = new java.util.ArrayDeque<Long>();
     private static final java.util.Deque<Long> RIGHT = new java.util.ArrayDeque<Long>();
     private static final LegacyHudLayout LAYOUT = new LegacyHudLayout();
@@ -80,11 +81,13 @@ public final class LegacyHudRenderer {
             if (!enabled && !editorOpen) return;
 
             String title = "LunarHavenX | 1.8.9";
-            String fpsText = "FPS " + fps;
+            String fpsText = "FPS " + fps + " | P95 " + FRAME_STABILITY.getP95MillisText() + "ms";
+            String stabilityText = FRAME_STABILITY.getStatus() + " | QUEDAS " + FRAME_STABILITY.getSlowFramePercent() + "%";
             String cpsText = "CPS " + left + " | " + right;
             drawWidget(font, "brand", title, 0xFFFF5555, 8, 8);
             drawWidget(font, "fps", fpsText, 0xFFFFFFFF, 8, 20);
             drawWidget(font, "cps", cpsText, 0xFFFFFFFF, 8, 32);
+            drawWidget(font, "stability", stabilityText, 0xFFFFFFFF, 8, 44);
             if (editorOpen) {
                 drawText(font, "EDITOR HUD  |  Arraste os widgets  |  CTRL direito fecha",
                         8, Math.max(4, height - 14), 0xFFFFFF55);
@@ -139,7 +142,7 @@ public final class LegacyHudRenderer {
         int my = height - 1 - ((Integer)mouse.getMethod("getY").invoke(null)).intValue() * height / displayHeight;
         boolean down = ((Boolean)mouse.getMethod("isButtonDown", Integer.TYPE).invoke(null, 0)).booleanValue();
         if (down && !mouseWasDown) {
-            String[] ids = new String[] {"cps", "fps", "brand"};
+            String[] ids = new String[] {"cps", "stability", "fps", "brand"};
             for (String id : ids) {
                 LegacyHudLayout.Position p = LAYOUT.getPosition(id, 8, 8);
                 String sample = sampleFor(id);
@@ -166,6 +169,7 @@ public final class LegacyHudRenderer {
     private static String sampleFor(String id) {
         if ("fps".equals(id)) return "FPS 9999";
         if ("cps".equals(id)) return "CPS 99 | 99";
+        if ("stability".equals(id)) return "ESTÁVEL | QUEDAS 99%";
         return "LunarHavenX | 1.8.9";
     }
 
@@ -269,6 +273,69 @@ public final class LegacyHudRenderer {
             fps = (int)Math.round(frames * 1000.0D / Math.max(1L, elapsed));
             frames = 0;
             fpsStart = now;
+        }
+    }
+
+
+    /**
+     * Mede o intervalo entre chamadas consecutivas do HUD (uma amostra por quadro).
+     * O percentil 95 e a percentagem de quadros acima de 25 ms são atualizados
+     * uma vez por segundo para evitar ordenações e alocações em todos os quadros.
+     */
+    private static final class FrameStability {
+        private static final int SAMPLE_COUNT = 120;
+        private static final long SLOW_FRAME_NS = 25000000L;
+        private final long[] samples = new long[SAMPLE_COUNT];
+        private int next;
+        private int count;
+        private long previousFrameNs;
+        private long lastCalculationNs;
+        private long p95TenthsMs;
+        private int slowFramePercent;
+
+        void record(long nowNs) {
+            if (previousFrameNs != 0L) {
+                long delta = nowNs - previousFrameNs;
+                if (delta > 0L && delta < 1000000000L) {
+                    samples[next] = delta;
+                    next = (next + 1) % SAMPLE_COUNT;
+                    if (count < SAMPLE_COUNT) count++;
+                }
+            }
+            previousFrameNs = nowNs;
+            if (lastCalculationNs == 0L || nowNs - lastCalculationNs >= 1000000000L) {
+                calculate(nowNs);
+            }
+        }
+
+        private void calculate(long nowNs) {
+            lastCalculationNs = nowNs;
+            if (count == 0) return;
+            long[] sorted = new long[count];
+            int slow = 0;
+            for (int i = 0; i < count; i++) {
+                sorted[i] = samples[i];
+                if (samples[i] > SLOW_FRAME_NS) slow++;
+            }
+            java.util.Arrays.sort(sorted);
+            int percentileIndex = Math.max(0, (int)Math.ceil(count * 0.95D) - 1);
+            p95TenthsMs = Math.round(sorted[percentileIndex] / 100000.0D);
+            slowFramePercent = (int)Math.round(slow * 100.0D / count);
+        }
+
+        String getP95MillisText() {
+            return count == 0 ? "--" : (p95TenthsMs / 10L) + "." + (p95TenthsMs % 10L);
+        }
+
+        int getSlowFramePercent() {
+            return slowFramePercent;
+        }
+
+        String getStatus() {
+            if (count < 30) return "MEDINDO";
+            if (p95TenthsMs <= 200L && slowFramePercent <= 10) return "ESTÁVEL";
+            if (p95TenthsMs <= 333L) return "OSCILANDO";
+            return "LENTO";
         }
     }
 
