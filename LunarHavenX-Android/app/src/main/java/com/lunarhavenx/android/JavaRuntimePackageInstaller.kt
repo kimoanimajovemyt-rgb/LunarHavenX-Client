@@ -113,7 +113,7 @@ class JavaRuntimePackageInstaller(context: Context) {
         if (!spec.sha256.matches(Regex("(?i)^[a-f0-9]{64}$"))) {
             return "É obrigatório informar um SHA-256 válido de 64 caracteres."
         }
-        if (normalizeArchivePath(spec.archiveRoot) == null) return "Raiz do pacote inválida."
+        if (normalizeArchiveRoot(spec.archiveRoot) == null) return "Raiz do pacote inválida."
         val url = runCatching { URL(spec.downloadUrl.trim()) }.getOrNull()
             ?: return "URL de download inválida."
         if (url.protocol != "https" || !isAllowedRuntimeHost(url.host)) {
@@ -173,7 +173,7 @@ class JavaRuntimePackageInstaller(context: Context) {
     }
 
     private fun extractZipSafely(archive: File, staging: File, archiveRoot: String) {
-        val root = normalizeArchivePath(archiveRoot) ?: throw IllegalStateException("Raiz ZIP inválida.")
+        val root = normalizeArchiveRoot(archiveRoot) ?: throw IllegalStateException("Raiz ZIP inválida.")
         val canonicalRoot = staging.canonicalFile
         var extractedBytes = 0L
         var entryCount = 0
@@ -221,7 +221,7 @@ class JavaRuntimePackageInstaller(context: Context) {
     }
 
     private fun extractTarXzSafely(archive: File, staging: File, archiveRoot: String) {
-        val root = normalizeArchivePath(archiveRoot) ?: throw IllegalStateException("Raiz TAR.XZ inválida.")
+        val root = normalizeArchiveRoot(archiveRoot) ?: throw IllegalStateException("Raiz TAR.XZ inválida.")
         val canonicalRoot = staging.canonicalFile
         var extractedBytes = 0L
         var entryCount = 0
@@ -319,6 +319,9 @@ class JavaRuntimePackageInstaller(context: Context) {
 
         internal fun isSafeArchivePath(path: String): Boolean =
             path.isNotBlank() && normalizeArchivePath(path) != null
+
+        private fun normalizeArchiveRoot(path: String): String? =
+            if (path.isBlank()) "" else normalizeArchivePath(path)
 
         private fun normalizeArchivePath(path: String): String? {
             val normalized = path.replace('\\', '/')
