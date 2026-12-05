@@ -108,7 +108,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LunarHavenX-Android-Unit-Test-Reports
-          path: LunarHavenX-Android/app/build/test-results/testDebugUnitTest/*.xml
+          path: |
+            LunarHavenX-Android/app/build/test-results/testDebugUnitTest/*.xml
             LunarHavenX-Android/engine-bridge/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
           retention-days: 14
