@@ -21,5 +21,6 @@ java -cp build\classes;build\legacy-classes;build\deps\launchwrapper-1.12.jar;bu
 xcopy /e /i /q launcher-desktop\src\main\resources\assets build\classes\assets >nul
 echo Main-Class: com.lunarhavenx.launcher.desktop.Main> build\manifest.txt
 jar --create --file dist\LunarHavenX-Launcher.jar --manifest build\manifest.txt -C build\classes . || exit /b 1
+jar --create --file dist\client\LunarHavenX-Client-1.8.9.jar -C build\legacy-classes . || exit /b 1
 if exist client-mod\prebuilt\LunarHavenX-Client-*.jar copy client-mod\prebuilt\LunarHavenX-Client-*.jar dist\client\ >nul
 echo OK: dist\LunarHavenX-Launcher.jar
