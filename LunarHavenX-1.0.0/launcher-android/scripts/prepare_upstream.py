@@ -175,8 +175,15 @@ brand_banner = """            Surface(
             }
 
 """
-if "LUNARHAVENX" not in screen or "brand_banner" in screen:
-    raise SystemExit("Tela principal já foi personalizada ou estrutura inesperada")
+# Detect only our own injected markers. The upstream screen does not contain
+# the LunarHavenX brand before this script runs, so checking for the brand
+# name itself here would reject every clean upstream checkout.
+if (
+    "LunarHavenX — Unofficial Modified Versions" in screen
+    or "CLIENT  •  MINECRAFT VERSION HUB" in screen
+    or "R.drawable.lhx_banner" in screen
+):
+    raise SystemExit("Personalização LunarHavenX já aplicada; evitando duplicação")
 topbar_anchor = """            TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
