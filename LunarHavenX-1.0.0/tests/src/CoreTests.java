@@ -1,5 +1,5 @@
 import com.lunarhavenx.launcher.core.*;
-import com.lunarhavenx.launcher.core.auth.Account;
+import com.lunarhavenx.launcher.core.auth.Account;\nimport com.lunarhavenx.launcher.core.auth.OfflineAuth;\nimport com.lunarhavenx.launcher.core.auth.AccountStore;
 import java.nio.file.*;
 import java.util.*;
 
@@ -95,6 +95,21 @@ public class CoreTests {
         check(cmd.contains("--tweakClass") && cmd.contains("net.minecraftforge.fml.common.launcher.FMLTweaker"), "tweakClass do Forge");
         eq(cmd.get(cmd.indexOf("--username") + 1), "Teste", "placeholder auth_player_name");
         check(!LaunchEngine.redact(cmd, acc).contains("SEGREDO123"), "token removido do log");
+
+        System.out.println("Contas");
+        Account offline = OfflineAuth.login("LunarTeste");
+        eq(offline.type, Account.OFFLINE, "tipo de conta offline");
+        eq(offline.name, "LunarTeste", "nome offline");
+        eq(offline.uuid, OfflineAuth.login("LunarTeste").uuid, "UUID offline determinístico");
+        check(offline.accessValid(), "sessão offline não expira");
+        boolean invalidName = false;
+        try { OfflineAuth.login("nome com espaço"); } catch (IllegalArgumentException e) { invalidName = true; }
+        check(invalidName, "nome offline inválido rejeitado");
+        AccountStore accountStore = new AccountStore(tmp.resolve("account-store"));
+        accountStore.save(offline);
+        Account loadedOffline = accountStore.load();
+        check(loadedOffline != null && loadedOffline.isOffline(), "persistência da conta offline");
+        eq(loadedOffline.name, "LunarTeste", "nome offline persistido");
 
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
