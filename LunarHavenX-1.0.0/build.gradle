@@ -35,13 +35,18 @@ project(':launcher-desktop') {
         implementation project(':launcher-core')
     }
 
+    def legacyClientJar = project(':client-legacy-1.8.9').tasks.named('jar')
     tasks.named('jar', Jar) {
+        dependsOn legacyClientJar
         manifest {
             attributes 'Main-Class': 'com.lunarhavenx.launcher.desktop.Main'
         }
-        // O launcher-core é código próprio; incluir sua saída mantém o JAR executável
-        // sem introduzir bibliotecas externas.
+        // O launcher-core e o adaptador Java 8 são incorporados como componentes próprios.
         from project(':launcher-core').sourceSets.main.output
+        from(legacyClientJar.flatMap { it.archiveFile }) {
+            into 'clients'
+            rename { 'LunarHavenX-Client-1.8.9.jar' }
+        }
     }
 
     tasks.register('run', JavaExec) {
