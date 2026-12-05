@@ -26,6 +26,8 @@ Referência upstream: https://github.com/AngelAuraMC/Amethyst-Android/tree/v3_op
 
 O módulo `engine-bridge` agora compila uma biblioteca nativa própria `liblunarhavenx_engine.so` com CMake/NDK para `armeabi-v7a`, `arm64-v8a`, `x86` e `x86_64`. A interface Kotlin `NativeEngineBridge` consulta a versão da ponte e a ABI do processo. O CI instala NDK 27.2.12479018 e CMake 3.22.1.
 
+A ponte também possui gerenciamento real de ciclo de vida de `ANativeWindow`: recebe uma `android.view.Surface`, adquire a referência nativa com `ANativeWindow_fromSurface`, disponibiliza largura/altura e libera a referência ao destruir a superfície. `MinecraftGameSurfaceView` é a vista Android reutilizável que observa `surfaceCreated/Changed/Destroyed` e expõe callbacks para eventos touch, teclado, mouse e gamepad. Isso prepara a integração com o renderer; ainda não desenha frames nem injeta eventos na implementação LWJGL do Amethyst.
+
 **Limite deliberado:** `nativeHasJvmBootstrap()` retorna `false`. A biblioteca atual é apenas uma ponte de diagnóstico JNI, não inicializa Java nem Minecraft. A prontidão exige também `libpojavexec.so` do motor Amethyst, a implementação de bootstrap JVM e os arquivos/runtime corretos. O botão JOGAR permanece bloqueado até esses componentes existirem.
 
 ## Fonte upstream fixada e contrato JNI
@@ -43,12 +45,13 @@ O módulo `engine-bridge` contém agora a declaração Java compatível com a en
 1. Fixar um commit/tag upstream específico e revisar todos os submódulos e dependências.
 2. Fazer auditoria de licenças de cada módulo, biblioteca e binário nativo. Amethyst é LGPL-3.0; a distribuição deve preservar avisos, fontes e obrigações aplicáveis. Não copiar artefatos de build ou chaves de assinatura do upstream.
 3. Integrar o motor como módulo Android reutilizável, não como um segundo APK separado.
-4. Portar/ligar o JNI e os binários NDK para ARM64, incluindo SDL/superfície gráfica, OpenGL translation layer, OpenAL e bibliotecas de compatibilidade LWJGL 2 necessárias ao Minecraft 1.8.9.
-5. Adaptar o bootstrap para consumir os arquivos instalados em `filesDir/minecraft`, runtime selecionado e token Minecraft obtido em memória pelo repositório de sessão. Nunca gravar token em argumentos de log, preferências ou arquivos de configuração.
-6. Montar classpath, main class e argumentos do Minecraft a partir do JSON oficial da versão, aplicando regras de bibliotecas e natives Android compatíveis. Não usar natives Linux desktop.
-7. Conectar a superfície do jogo e encaminhar eventos touch/gamepad/teclado sem macros ou automações de combate.
-8. Testar em aparelho ARM64 físico: inicialização, menu principal, mundo single-player, encerramento, reconexão e servidor multiplayer autorizado.
-9. Só habilitar JOGAR depois de todos os testes acima passarem.
+4. Portar/ligar o SDL3/SDL2 e o renderer LWJGL do upstream, respeitando os submódulos SDL, MobileGlues e as dependências transitivas; selecionar uma versão LWJGL compatível com Minecraft 1.8.9.
+5. Portar/ligar os binários NDK para ARM64, incluindo a camada de tradução OpenGL, OpenAL e bibliotecas de compatibilidade LWJGL 2 necessárias ao Minecraft 1.8.9.
+6. Adaptar o bootstrap para consumir os arquivos instalados em `filesDir/minecraft`, runtime selecionado e token Minecraft obtido em memória pelo repositório de sessão. Nunca gravar token em argumentos de log, preferências ou arquivos de configuração.
+7. Montar classpath, main class e argumentos do Minecraft a partir do JSON oficial da versão, aplicando regras de bibliotecas e natives Android compatíveis. Não usar natives Linux desktop.
+8. Ligar a superfície já gerenciada por `MinecraftGameSurfaceView` ao callback de janela do LWJGL/SDL e encaminhar eventos touch/gamepad/teclado sem macros ou automações de combate.
+9. Testar em aparelho ARM64 físico: inicialização, menu principal, mundo single-player, encerramento, reconexão e servidor multiplayer autorizado.
+10. Só habilitar JOGAR depois de todos os testes acima passarem.
 
 ## Critérios de aceite
 
