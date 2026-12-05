@@ -1,14 +1,26 @@
 package com.lunarhavenx.launcher.core.auth;
 
-/** Conta Microsoft/Minecraft autenticada. */
+/** Sessão de jogo; tokens nunca devem ser exibidos em logs. */
 public final class Account {
+    public static final String MICROSOFT = "microsoft";
+    public static final String OFFLINE = "offline";
+    public static final String ELY_BY = "elyby";
+    public static final String LUNARHAVENX = "lunarhavenx";
+
+    public String type = MICROSOFT;
     public String name;
     public String uuid;
-    public String accessToken;      // token do Minecraft (curta duração)
-    public long accessExpiresAt;    // epoch em segundos
-    public String msRefreshToken;   // renova o login sem pedir o código de novo
+    public String accessToken;
+    public long accessExpiresAt;
+    public String msRefreshToken;
+    public String clientToken;
+    public String authServer;
+
+    public boolean isOffline() { return OFFLINE.equals(type); }
+    public boolean isElyBy() { return ELY_BY.equals(type); }
+    public boolean isMicrosoft() { return type == null || MICROSOFT.equals(type); }
 
     public boolean accessValid() {
-        return accessToken != null && System.currentTimeMillis() / 1000 < accessExpiresAt - 60;
+        return isOffline() || (accessToken != null && System.currentTimeMillis() / 1000 < accessExpiresAt - 60);
     }
 }
