@@ -28,7 +28,7 @@ O módulo `engine-bridge` agora compila uma biblioteca nativa própria `liblunar
 
 A ponte também possui gerenciamento real de ciclo de vida de `ANativeWindow`: recebe uma `android.view.Surface`, adquire a referência nativa com `ANativeWindow_fromSurface`, disponibiliza largura/altura e libera a referência ao destruir a superfície. `MinecraftGameSurfaceView` é a vista Android reutilizável que observa `surfaceCreated/Changed/Destroyed` e expõe callbacks para eventos touch, teclado, mouse e gamepad. Isso prepara a integração com o renderer; ainda não desenha frames nem injeta eventos na implementação LWJGL do Amethyst.
 
-**Limite deliberado:** `nativeHasJvmBootstrap()` retorna `false`. A biblioteca atual é apenas uma ponte de diagnóstico JNI, não inicializa Java nem Minecraft. A prontidão exige também `libpojavexec.so` do motor Amethyst, a implementação de bootstrap JVM e os arquivos/runtime corretos. O botão JOGAR permanece bloqueado até esses componentes existirem.
+**Limite deliberado:** `nativeHasJvmBootstrap()` procura `libpojavexec.so` e a exportação JNI esperada; como essa biblioteca ainda não foi integrada ao APK, a verificação deve permanecer falsa. A ponte atual gerencia a `ANativeWindow`, mas não inicializa Java, não cria contexto EGL/OpenGL e não renderiza Minecraft. A prontidão exige o motor Amethyst, o bootstrap JVM e os arquivos/runtime corretos. O botão JOGAR permanece bloqueado até esses componentes existirem.
 
 ## Fonte upstream fixada e contrato JNI
 
