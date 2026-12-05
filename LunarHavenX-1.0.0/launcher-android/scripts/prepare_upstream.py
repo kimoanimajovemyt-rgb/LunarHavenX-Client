@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import sys
 import shutil
+import json
 
 if len(sys.argv) != 2:
     raise SystemExit("Uso: prepare_upstream.py <caminho-do-submodulo>")
@@ -116,6 +117,43 @@ for name in ("zalith_launcher.jks", "zalith_launcher_debug.jks"):
     if key_file.exists():
         key_file.unlink()
 
+# Bedrock-inspired touch preset for fresh Android installs. It uses the
+# upstream control engine and key events; no Minecraft Bedrock assets are copied.
+layout_file = root / "ZalithLauncher" / "src/main/assets/default_layout.json"
+if not layout_file.is_file():
+    raise SystemExit(f"Layout padrão upstream ausente: {layout_file}")
+layout = json.loads(layout_file.read_text(encoding="utf-8"))
+layout["info"]["name"]["default"] = "LunarHavenX Bedrock Touch"
+layout["info"]["description"]["default"] = (
+    "Preset touch inspirado no esquema mobile: joystick esquerdo, atacar, usar, "
+    "pular, agachar e correr. Modificado pelo LunarHavenX; baseado no layout upstream."
+)
+button_labels = {
+    "90dd63546ff14a92be": "Atacar",
+    "96e156843d754adda4": "Usar",
+    "53bea7b9f6974f6b9a": "Agachar",
+    "ece30bbe48204713ae": "Pular",
+    "7cbfd1caa467471fb4": "Correr",
+}
+found = set()
+for layer in layout.get("layers", []):
+    for button in layer.get("normalButtons", []):
+        button_id = button.get("uuid")
+        if button_id in button_labels:
+            button.setdefault("text", {})["default"] = button_labels[button_id]
+            if button_id == "7cbfd1caa467471fb4":
+                button["isToggleable"] = True
+            found.add(button_id)
+if found != set(button_labels):
+    raise SystemExit(
+        "Layout touch upstream mudou; botões ausentes: "
+        + ", ".join(sorted(set(button_labels) - found))
+    )
+layout_file.write_text(
+    json.dumps(layout, ensure_ascii=False, indent=4) + "\n",
+    encoding="utf-8",
+)
+
 screen = main_screen.read_text(encoding="utf-8")
 marker = '''            Box(
                 modifier = Modifier
@@ -179,11 +217,10 @@ brand_banner = """            Surface(
 # the LunarHavenX brand before this script runs, so checking for the brand
 # name itself here would reject every clean upstream checkout.
 if (
-    "LunarHavenX — Unofficial Modified Versions" in screen
-    or "CLIENT  •  MINECRAFT VERSION HUB" in screen
+    "CLIENT  •  MINECRAFT VERSION HUB" in screen
     or "R.drawable.lhx_banner" in screen
 ):
-    raise SystemExit("Personalização LunarHavenX já aplicada; evitando duplicação")
+    raise SystemExit("Banner LunarHavenX já aplicado; evitando duplicação")
 topbar_anchor = """            TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
