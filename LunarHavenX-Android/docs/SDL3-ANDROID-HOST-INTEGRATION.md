@@ -31,3 +31,6 @@ Portanto, chamar SDL_Init isoladamente a partir da JNI atual não seria uma inte
 ## Limite desta entrega
 
 O incremento 0.2.0 é uma melhoria verificável na ponte JNI e na detecção de capacidades. **Não** é ainda um host SDL funcional: não chama SDL_Init, não cria EGL/OpenGL, não envia eventos e não inicializa Minecraft/JVM. O botão JOGAR deve continuar desativado até a primeira tela gráfica ser validada.
+
+
+A compilação deste incremento deve validar a correspondência dos novos métodos JNI nas quatro ABIs; a aprovação do CI ainda não foi presumida.
