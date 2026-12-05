@@ -6,6 +6,20 @@ O LunarHavenX é um cliente próprio do Minecraft Java Edition, não um mod. O u
 
 Forge e Fabric são opcionais: podem ser instalados para executar modpacks ou mods compatíveis, mas o perfil básico LunarHavenX deve funcionar sem qualquer loader e sem exigir um JAR LunarHavenX dentro da pasta mods.
 
+## Primeira implementação do LHX Client Core
+
+Foi criado o módulo Gradle `client-core`, em Java 17 puro, sem dependência de Minecraft, Forge ou Fabric. Ele é a base compartilhada que os adaptadores de cada versão vão alimentar.
+
+Implementado nesta primeira etapa:
+- `PvpMetrics`: coleta local de CPS esquerdo/direito, teclas pressionadas, FPS e ping recebido do adaptador;
+- `HudModule` e `HudModuleRegistry`: contrato e registro dos módulos nativos do HUD;
+- `BuiltinHudModules`: catálogo inicial FPS, Ping, CPS, Teclas, Coordenadas, Armadura, Efeitos e Sessão;
+- `ClientSettings`: preferências de HUD e estado dos módulos com validação;
+- `ClientSettingsStore`: persistência atômica em `config/lunarhavenx/client.properties`;
+- testes offline adicionados ao projeto de testes e workflow dedicado de CI.
+
+**Limite desta etapa:** este núcleo ainda não desenha o HUD dentro do Minecraft e ainda não recebe eventos do jogo automaticamente. É necessário criar o adaptador nativo de runtime para cada versão e conectar renderização, input e dados reais. O código não exige que o jogador instale um mod separado; o objetivo é empacotá-lo como parte da distribuição do próprio cliente.
+
 ## Camadas da arquitetura
 
 1. **LunarHavenX Launcher**
