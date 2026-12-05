@@ -13,6 +13,9 @@ repositories {
     mavenCentral()
 }
 
+// Compila o núcleo compartilhado junto ao adaptador interno, sem exigir um JAR separado do jogador.
+sourceSets.main.java.srcDir("../client-core/src/main/java")
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
