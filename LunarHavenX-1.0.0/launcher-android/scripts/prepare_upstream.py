@@ -48,9 +48,9 @@ if text.count(compile_sdk_37) != 1:
     raise SystemExit("Configuração compileSdk 37 mudou; revisão manual necessária")
 # Use API 37.0 (the published SDK platform package) to satisfy AndroidX AAR metadata.
 # targetSdk and minSdk remain unchanged; this only raises compileSdk.
-compile_sdk_36 = """    compileSdk = 36
+compile_sdk_37_target = """    compileSdk = 37
 """
-text = text.replace(compile_sdk_37, compile_sdk_36, 1)
+text = text.replace(compile_sdk_37, compile_sdk_37_target, 1)
 for key in ("defaultStorePassword", "defaultKeyPassword"):
     pattern = rf"(?m)^val {key} = .*\n"
     text, count = re.subn(pattern, "", text)
