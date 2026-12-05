@@ -36,6 +36,7 @@ class MinecraftGameSurfaceView @JvmOverloads constructor(
         holder.addCallback(this)
         isFocusable = true
         isFocusableInTouchMode = true
+        isClickable = true
         keepScreenOn = true
     }
 
