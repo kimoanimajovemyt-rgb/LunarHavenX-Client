@@ -2,6 +2,14 @@
 
 Este diretório contém o aplicativo Android nativo do LunarHavenX. Ele é um projeto separado, escrito em Kotlin e Jetpack Compose, e **não usa o Zalith Launcher como dependência nem como código-base de compilação**.
 
+## Política PvP e referências
+
+O LunarHavenX segue a política normativa [docs/PVP-FAIR-PLAY.md](../docs/PVP-FAIR-PLAY.md). O jogador deve vencer pela própria habilidade: não haverá autoclicker, macros de combate, aim assist, reach, hitboxes alteradas, alteração de knockback/dano/cooldowns, X-ray, radar oculto ou bypass de anticheat.
+
+As referências de produto escolhidas são Lunar Client, Badlion Client e CMPACK Client. Elas inspiram apenas categorias de funcionalidades e experiência PvP; o LunarHavenX mantém implementação, código, identidade visual e recursos originais, sem copiar componentes proprietários.
+
+HUD, FPS, personalização, cosméticos locais, desempenho e controles são permitidos quando não revelam informação oculta nem modificam mecânicas do servidor. As mesmas regras valem para Windows, Android e o perfil Java 1.8.9.
+
 ## Identidade e compatibilidade
 
 O LunarHavenX Android é planejado como um cliente/launcher independente de **Minecraft Java Edition**. Ele não incorpora Geyser, Floodgate, ponte Bedrock ↔ Java, emulação de protocolo Bedrock ou proxy de conexão. O jogo conecta diretamente a servidores Java pelo protocolo da versão Java selecionada.
