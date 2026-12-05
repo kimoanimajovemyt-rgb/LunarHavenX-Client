@@ -84,4 +84,6 @@ As entradas são equivalentes às ações normais do jogador e passam pelas regr
 
 ## Estado atual
 
-Esta é uma especificação de produto, não uma implementação concluída. O aplicativo Android já possui uma tela inicial de leitura de eventos de gamepad/joystick, mas essa entrada ainda não controla o personagem. O motor Minecraft Java, os controles touch jogáveis, o editor de HUD e a aplicação de sensibilidade/FOV ainda precisam ser integrados e testados. Não anunciar esses recursos como prontos até passar por testes reais.
+**Implementado na camada do aplicativo:** tela de configuração de controles Java Mobile, seleção de layout (clássico/dividido/compacto), ajuste de tamanho do analógico e botões, opacidade, sensibilidade horizontal/vertical, FOV, inversão do eixo vertical e visibilidade dos botões de ação. As preferências podem ser salvas localmente e carregadas novamente; a tela inclui uma prévia visual do HUD.
+
+**Ainda pendente:** arrastar livremente os elementos do HUD, transformar os controles virtuais em entradas reais de toque, encaminhar sensibilidade/FOV ao jogo em execução e integrar gamepad/toque ao motor Minecraft Java. A tela de gamepad existente ainda valida eventos Android, mas não controla o personagem. O motor Minecraft Java também não está integrado. Não anunciar os controles como jogáveis até passar por testes reais no aparelho e em uma versão Java.
