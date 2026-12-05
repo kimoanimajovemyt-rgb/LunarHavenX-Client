@@ -40,6 +40,17 @@ jobs:
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
+      - name: Gerar Signature Hash MSAL do APK debug
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$HOME/.android/debug.keystore"
+          test -f "$KEYSTORE" || { echo "::error::O keystore debug não foi criado pela compilação."; exit 1; }
+          HASH="$(keytool -exportcert -alias androiddebugkey -keystore "$KEYSTORE" -storepass android | openssl sha1 -binary | openssl base64 -A)"
+          test -n "$HASH"
+          echo "Pacote Android debug: com.lunarhavenx.android.dev"
+          echo "MSAL Signature Hash: $HASH"
+          echo "::notice title=MSAL Android Signature Hash::$HASH"
       - name: Publicar relatórios dos testes Kotlin
         if: always()
         uses: actions/upload-artifact@v4
