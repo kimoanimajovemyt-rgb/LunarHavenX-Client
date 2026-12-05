@@ -58,6 +58,21 @@ Se o botão ainda indicar que falta configuração, confira se o GUID foi digita
 - O client ID pode aparecer na configuração do aplicativo, mas é melhor mantê-lo fora dos commits para separar cada ambiente.
 - Debug e Release usam assinaturas diferentes; cada hash precisa estar cadastrado no portal.
 
-## Estado
+## 4. Etapas executadas depois do consentimento
 
-O código MSAL e a leitura da propriedade Gradle estão preparados. O registro do aplicativo no Entra e o client ID real dependem do proprietário do aplicativo. O CI sem esse valor compila com o login desabilitado, por segurança.
+Após o MSAL receber o token Microsoft com o escopo Xbox Live, o cliente executa a cadeia oficial de autenticação em HTTPS:
+
+1. Xbox User Authentication: troca o token Microsoft por um Xbox User Token.
+2. XSTS: solicita o token XSTS para o relying party do Minecraft Services, usando o sandbox RETAIL.
+3. Minecraft Services: troca o XSTS por um token de sessão Minecraft.
+4. Entitlements: consulta `/entitlements/mcstore` e só aceita identificadores conhecidos de produto Java (`game_minecraft` ou `product_minecraft`).
+5. Perfil: consulta `/minecraft/profile` e exige UUID e nome antes de concluir o login.
+6. Cofre: salva somente o token Minecraft final e os metadados mínimos no Android Keystore AES-GCM. Tokens Xbox/XSTS ficam apenas em memória durante a troca.
+
+As requisições têm timeout, limite de resposta, HTTPS obrigatório e redirecionamentos desativados. Respostas de erro não são registradas nem exibidas integralmente, para evitar exposição de dados de autenticação. O cliente não envia tokens para o servidor do LunarHavenX.
+
+## Estado e limites de validação
+
+O código MSAL, a troca Xbox/XSTS, a verificação de entitlement Java, a consulta do perfil e o armazenamento da sessão Minecraft estão implementados. Há testes unitários para reconhecer identificadores de entitlement Java e rejeitar respostas vazias ou de outros produtos.
+
+Ainda são necessários o registro do aplicativo no Entra, o ID público real, os hashes de assinatura Debug/Release corretos e o teste real em aparelho. O CI sem o ID continua compilando com o botão de login desativado. O build de CI não substitui a validação de login real nem comprova que uma conta específica possui a licença.
