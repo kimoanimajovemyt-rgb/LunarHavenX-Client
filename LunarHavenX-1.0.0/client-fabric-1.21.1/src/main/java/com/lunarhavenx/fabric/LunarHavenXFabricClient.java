@@ -99,38 +99,26 @@ public final class LunarHavenXFabricClient implements ClientModInitializer {
 
         PvpMetrics.Snapshot snapshot = METRICS.snapshot(System.nanoTime() / 1_000_000L);
         int scale = settings.getHudScale();
-        int line = Math.max(10, 12 * scale / 100);
-        int width = Math.max(150, 166 * scale / 100);
-        int x = Math.max(0, Math.min(settings.getHudX(), client.getWindow().getScaledWidth() - width));
-        int y = Math.max(0, Math.min(settings.getHudY(), client.getWindow().getScaledHeight() - 80));
-        int rows = 1;
-        if (enabled("fps") || enabled("ping")) rows++;
-        if (enabled("cps")) rows++;
-        if (enabled("keystrokes")) rows++;
-        if (enabled("coordinates")) rows++;
-        if (enabled("armor") || enabled("effects") || enabled("session")) rows++;
-        int height = 8 + rows * line + 5;
         int alpha = settings.getHudOpacity() * 255 / 100;
-        int panel = (alpha << 24) | 0x07101C;
+        int background = (alpha << 24) | 0x07101C;
         int accent = parseAccent(settings.getAccentColor());
+        int screenWidth = client.getWindow().getScaledWidth();
+        int screenHeight = client.getWindow().getScaledHeight();
 
-        draw.fill(x - 4, y - 4, x + width, y + height, panel);
-        draw.fill(x - 4, y - 4, x + width, y - 2, accent);
-        draw.drawTextWithShadow(client.textRenderer, Text.literal("LUNARHAVENX  •  PvP"), x, y, accent);
-        y += line;
-
-        if (enabled("fps") || enabled("ping")) {
-            String value = (enabled("fps") ? "FPS " + snapshot.fps() : "")
-                    + (enabled("fps") && enabled("ping") ? "   " : "")
-                    + (enabled("ping") ? "PING " + (snapshot.pingMs() < 0 ? "--" : snapshot.pingMs() + " ms") : "");
-            draw.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFFFFFFF);
-            y += line;
+        if (enabled("fps")) {
+            drawWidget(client, draw, "fps", "FPS",
+                    Integer.toString(snapshot.fps()), 8, 8, screenWidth, screenHeight,
+                    scale, background, accent, 0xFFFFFFFF);
+        }
+        if (enabled("ping")) {
+            drawWidget(client, draw, "ping", "PING",
+                    snapshot.pingMs() < 0 ? "--" : snapshot.pingMs() + " ms",
+                    8, 32, screenWidth, screenHeight, scale, background, accent, 0xFFFFFFFF);
         }
         if (enabled("cps")) {
-            draw.drawTextWithShadow(client.textRenderer,
-                    Text.literal("CPS  L " + snapshot.leftCps() + "  R " + snapshot.rightCps()),
-                    x, y, 0xFFFFD1A1);
-            y += line;
+            drawWidget(client, draw, "cps", "CPS",
+                    "L " + snapshot.leftCps() + "  R " + snapshot.rightCps(),
+                    8, 56, screenWidth, screenHeight, scale, background, accent, 0xFFFFD1A1);
         }
         if (enabled("keystrokes")) {
             String keys = key(snapshot, PvpMetrics.Key.FORWARD, "W") + " "
@@ -138,21 +126,53 @@ public final class LunarHavenXFabricClient implements ClientModInitializer {
                     + key(snapshot, PvpMetrics.Key.BACK, "S") + " "
                     + key(snapshot, PvpMetrics.Key.RIGHT, "D")
                     + "   J " + key(snapshot, PvpMetrics.Key.JUMP, "•");
-            draw.drawTextWithShadow(client.textRenderer, Text.literal("KEYS  " + keys), x, y, 0xFFBBD6FF);
-            y += line;
+            drawWidget(client, draw, "keystrokes", "TECLAS", keys,
+                    8, 80, screenWidth, screenHeight, scale, background, accent, 0xFFBBD6FF);
         }
         if (enabled("coordinates")) {
-            String coords = String.format(java.util.Locale.ROOT, "XYZ  %.0f  %.0f  %.0f",
+            String coords = String.format(java.util.Locale.ROOT, "%.0f, %.0f, %.0f",
                     client.player.getX(), client.player.getY(), client.player.getZ());
-            draw.drawTextWithShadow(client.textRenderer, Text.literal(coords), x, y, 0xFFBBD6FF);
-            y += line;
+            drawWidget(client, draw, "coordinates", "XYZ", coords,
+                    8, 104, screenWidth, screenHeight, scale, background, accent, 0xFFBBD6FF);
         }
-        if (enabled("armor") || enabled("session")) {
-            String status = (enabled("session") ? "HP " + Math.round(client.player.getHealth()) : "")
-                    + (enabled("session") && enabled("armor") ? "   " : "")
-                    + (enabled("armor") ? "ARM " + client.player.getArmor() : "");
-            draw.drawTextWithShadow(client.textRenderer, Text.literal(status), x, y, 0xFFFFFFFF);
+        if (enabled("armor")) {
+            drawWidget(client, draw, "armor", "ARMADURA",
+                    client.player.getArmor() + " pontos", 8, 128,
+                    screenWidth, screenHeight, scale, background, accent, 0xFFFFFFFF);
         }
+        if (enabled("effects")) {
+            drawWidget(client, draw, "effects", "EFEITOS",
+                    Integer.toString(client.player.getStatusEffects().size()) + " ativos",
+                    8, 152, screenWidth, screenHeight, scale, background, accent, 0xFFBBD6FF);
+        }
+        if (enabled("session")) {
+            drawWidget(client, draw, "session", "SESSÃO",
+                    "HP " + Math.round(client.player.getHealth()) + " / "
+                            + Math.round(client.player.getMaxHealth()),
+                    8, 176, screenWidth, screenHeight, scale, background, accent, 0xFFFFFFFF);
+        }
+    }
+
+    private static void drawWidget(MinecraftClient client, net.minecraft.client.gui.DrawContext draw,
+                                   String id, String title, String value, int defaultX, int defaultY,
+                                   int screenWidth, int screenHeight, int scale, int background,
+                                   int accent, int valueColor) {
+        var position = settings.getWidgetPosition(id, defaultX, defaultY);
+        int padding = Math.max(4, 6 * scale / 100);
+        int height = Math.max(19, 22 * scale / 100);
+        int width = Math.max(54, (client.textRenderer.getWidth(title + "  " + value)
+                + padding * 2) * scale / 100);
+        int x = Math.max(0, Math.min(position.x(), Math.max(0, screenWidth - width)));
+        int y = Math.max(0, Math.min(position.y(), Math.max(0, screenHeight - height)));
+
+        draw.fill(x, y, x + width, y + height, background);
+        draw.fill(x, y, x + 2, y + height, accent);
+        int textY = y + Math.max(2, (height - 9) / 2);
+        draw.drawTextWithShadow(client.textRenderer, Text.literal(title),
+                x + padding, textY, accent);
+        int titleWidth = client.textRenderer.getWidth(title);
+        draw.drawTextWithShadow(client.textRenderer, Text.literal(value),
+                x + padding + titleWidth + padding, textY, valueColor);
     }
 
     private static boolean enabled(String id) {
