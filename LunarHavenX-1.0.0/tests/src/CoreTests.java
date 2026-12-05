@@ -51,6 +51,12 @@ public class CoreTests {
         eq(JavaRuntime.parseMajor("openjdk version \"17.0.10\" 2024-01-16"), 17, "Java 17");
         eq(JavaRuntime.parseMajor("java version \"21\""), 21, "Java 21");
         eq(JavaRuntime.parseMajor("lixo"), -1, "saída desconhecida");
+        eq(LaunchService.requiredJavaMajor("1.8.9"), 8, "Minecraft 1.8.9 usa Java 8");
+        eq(LaunchService.requiredJavaMajor("1.17.1"), 16, "Minecraft 1.17 usa Java 16");
+        eq(LaunchService.requiredJavaMajor("1.18.2"), 17, "Minecraft 1.18 usa Java 17");
+        eq(LaunchService.requiredJavaMajor("1.20.4"), 17, "Minecraft 1.20.4 usa Java 17");
+        eq(LaunchService.requiredJavaMajor("1.20.6"), 21, "Minecraft 1.20.6 usa Java 21");
+        eq(LaunchService.requiredJavaMajor("1.21.1"), 21, "Minecraft 1.21 usa Java 21");
 
         System.out.println("Merge Forge + vanilla, resolve e comando de lançamento (1.8.9, formato antigo)");
         Path tmp = Files.createTempDirectory("lhx-test");
