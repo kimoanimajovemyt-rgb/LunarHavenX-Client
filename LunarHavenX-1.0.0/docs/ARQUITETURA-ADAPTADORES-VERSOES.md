@@ -18,9 +18,10 @@ O módulo `client-legacy-1.8.9` foi criado isolado do núcleo moderno e compila 
 
 - `LegacyPvpSnapshot`: modelo imutável das métricas PvP essenciais, sem records, APIs modernas ou dependências externas.
 - `LegacyBridgeCodec`: protocolo binário local com assinatura `LHX1`, versão explícita, validação de intervalos e rejeição de pacotes truncados, incompatíveis ou com dados extras.
+- `LegacyBridgeChannel`: enquadramento de mensagens por streams stdin/stdout do processo filho, com limite de tamanho e rejeição de cabeçalhos incompletos; não abre portas de rede.
 - Testes de ida/volta, assinatura inválida, truncamento e valores fora dos limites.
 
-O codec define o formato de comunicação, mas ainda não abre transporte nem coleta dados do Minecraft. A próxima fase é implementar o adaptador de jogo 1.8.9 e conectar o processo bridge ao runtime. O protocolo deve permanecer em transporte local controlado pelo launcher, sem abrir portas de rede.
+O codec e o framing por streams definem o formato e o transporte por pipes locais, mas ainda não existe processo bridge integrado ao runtime nem coleta de dados do Minecraft. A próxima fase é implementar o ponto de entrada legado, conectar os streams ao processo do jogo e integrar hooks reais de 1.8.9. Nenhuma porta de rede é aberta.
 
 ## Contratos adicionados ao Client Core
 
