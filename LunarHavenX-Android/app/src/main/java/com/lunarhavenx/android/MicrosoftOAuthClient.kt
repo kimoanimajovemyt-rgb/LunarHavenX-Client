@@ -3,6 +3,7 @@ package com.lunarhavenx.android
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.util.Base64
 import com.microsoft.identity.client.AcquireTokenParameters
@@ -100,13 +101,15 @@ class MicrosoftOAuthClient(context: Context) {
     }
 
     private fun createMsalConfigFile(): File {
-        val redirectUri = "msauth://${appContext.packageName}/${getSigningCertificateHash()}"
+        // MSAL configuration requires the Base64 signature portion to be URL-encoded.
+        // AndroidManifest uses a matching msauth scheme/host intent filter.
+        val redirectUri = "msauth://${appContext.packageName}/${Uri.encode(getSigningCertificateHash())}"
         val authority = JSONObject()
             .put("type", "AAD")
             .put(
                 "audience",
                 JSONObject().put("type", "AzureADandPersonalMicrosoftAccount")
-                    .put("tenant_id", "consumers")
+                    .put("tenant_id", "common")
             )
             .put("default", true)
         val config = JSONObject()
