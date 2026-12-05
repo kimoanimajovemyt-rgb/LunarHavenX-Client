@@ -51,6 +51,18 @@ class MinecraftSessionRepositoryTest {
     }
 
     @Test
+    fun rejectsTamperedEncryptedSessionAndClearsIt() {
+        store.save(validPayload().toByteArray(Charsets.UTF_8))
+        val encryptedFile = java.io.File(context.noBackupFilesDir, "lhx-auth/session-v1.bin")
+        val corrupted = encryptedFile.readBytes()
+        corrupted[corrupted.lastIndex] = (corrupted.last().toInt() xor 0x01).toByte()
+        encryptedFile.writeBytes(corrupted)
+
+        assertNull(repository.readSummary(nowEpochMs = NOW))
+        assertNull(store.read())
+    }
+
+    @Test
     fun rejectsSessionWithoutJavaEntitlement() {
         val invalid = JSONObject(validPayload())
             .put("java_entitlement_verified", false)
