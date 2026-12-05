@@ -33,6 +33,18 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeProcessAbi(JNIEnv *env, jcl
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdl3Runtime(JNIEnv *, jclass) {
+    // Capability probe only: do not initialize SDL until its Android Java host,
+    // Activity lifecycle, and surface ownership are integrated.
+    void *handle = dlopen("libSDL3.so", RTLD_NOW | RTLD_LOCAL);
+    if (handle == nullptr) return JNI_FALSE;
+    const bool hasInit = dlsym(handle, "SDL_Init") != nullptr;
+    const bool hasQuit = dlsym(handle, "SDL_Quit") != nullptr;
+    dlclose(handle);
+    return hasInit && hasQuit ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasJvmBootstrap(JNIEnv *, jclass) {
     // Verify that the pinned Amethyst native library and its dependencies
     // load and export the expected JNI entry point. This does not launch Minecraft.
