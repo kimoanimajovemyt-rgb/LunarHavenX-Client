@@ -66,3 +66,14 @@ Não marcar o motor como pronto por uma compilação Gradle isolada. A versão s
 ## Estado atual
 
 O módulo Android existente é uma interface Kotlin/Compose com consulta de versões. Ainda não contém runtime Java, integração gráfica Android/LWJGL, instalador completo, autenticação Microsoft funcional ou processo de execução do jogo. Portanto, o botão de iniciar deve continuar desativado até os marcos correspondentes serem concluídos.
+
+## Implementação parcial — LHX Runtime Manager
+
+A branch `dev/launcher` agora contém `JavaRuntimeManager.kt` e testes unitários para:
+
+- Priorizar `arm64-v8a` quando o aparelho também anunciar ARMv7.
+- Determinar a versão mínima de Java por família de versão, usando preferencialmente `javaVersion.majorVersion` do manifesto oficial.
+- Reservar diretórios privados por ABI e versão principal do Java.
+- Validar a presença do executável e os campos `JAVA_VERSION` e `OS_ARCH` do arquivo `release`.
+
+**Limite desta entrega:** isto é detecção e validação local, não um runtime instalado. Ainda não há download, extração segura, verificação SHA-256 do pacote, teste de execução da JVM no Android nem teste físico ARM64. O marco A continua pendente até um runtime ARM64 real passar por um teste Java mínimo no aparelho.
