@@ -404,9 +404,14 @@ private fun AccountsScreen() {
                 message?.let { Text(it, color = Cyan, fontSize = 11.sp) }
             }
         }
-        InfoPanel("CONTA MICROSOFT", "O login oficial requer OAuth com aplicativo registrado, validação Xbox Live e entitlement do Minecraft. A integração ainda não está ativa; não insira sua senha Microsoft nesta tela.")
-        InfoPanel("CONTA ELY.BY", "A integração Yggdrasil precisa do endpoint oficial e de validação de sessão. Ainda não está ativa; nunca compartilhe senha ou token aqui.")
-        InfoPanel("CONTA LUNARHAVENX", "O login próprio exige um backend seguro, cadastro, recuperação de conta e emissão de sessões. O serviço ainda precisa ser criado.")
+        InfoPanel("MICROSOFT — JAVA EDITION", "Método principal para servidores Java autenticados. O login será feito pelo navegador oficial com OAuth e PKCE; o LunarHavenX nunca pedirá sua senha. A integração ainda não está ativa.")
+        InfoPanel("XBOX GAME PASS PARA PC", "Não é um tipo separado de login: é uma forma de acesso vinculada à conta Microsoft. O LunarHavenX só mostrará acesso ativo depois de confirmar o entitlement oficial. Assinaturas de console ou celular não serão presumidas como licença Java.")
+        InfoPanel("ELY.BY / YGGDRASIL COMPATÍVEL", "Provedor opcional de terceiros, separado da Microsoft. Só será integrado após revisão de segurança e confirmação de compatibilidade do servidor. Nunca use sua senha Microsoft aqui.")
+        InfoPanel("PERFIL OFFLINE / LOCAL", "O perfil offline salvo acima serve apenas para testes locais ou servidores configurados para autenticação offline. Não é uma conta autenticada, não comprova propriedade e não entra em servidores que exigem conta oficial.")
+        InfoPanel("MOJANG / LEGACY", "Login antigo Mojang não será oferecido como método funcional: a migração para Microsoft terminou em 18 de dezembro de 2023. Contas não migradas não podem concluir a migração oficial.")
+        InfoPanel("BEDROCK E CONTAS DE CONSOLE", "Contas Google, Apple, PlayStation e Nintendo podem estar relacionadas à plataforma Bedrock, mas não substituem a autenticação do Minecraft Java. Este cliente Android permanece Java-only, sem ponte Bedrock.")
+        InfoPanel("CONTA CENTRAL LUNARHAVENX", "A conta própria será compartilhada entre Android e Windows para sincronizar perfil e preferências. Ela não substitui a conta Microsoft, não concede licença Minecraft e não armazenará senhas ou tokens de jogo.")
+        InfoPanel("ESTADO DA AUTENTICAÇÃO", "Nenhum login remoto está ativo nesta versão. Ainda faltam configuração OAuth, validação de propriedade, armazenamento seguro, backend LunarHavenX e testes reais. Não insira senhas ou tokens nesta tela.")
     }
 }
 
