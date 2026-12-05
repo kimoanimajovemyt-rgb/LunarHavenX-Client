@@ -160,7 +160,9 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
     val engineBlockerMessage = engineReadiness.blockers.joinToString(" • ") { blocker ->
         when (blocker) {
             EngineBlocker.UNSUPPORTED_ABI -> "Arquitetura Android não suportada"
-            EngineBlocker.NATIVE_BRIDGE_MISSING -> "Ponte JNI/LWJGL ainda não empacotada"
+            EngineBlocker.LUNARHAVENX_JNI_MISSING -> "Ponte JNI do LunarHavenX não carregada"
+            EngineBlocker.AMETHYST_ENGINE_MISSING -> "Bibliotecas nativas Amethyst/LWJGL ainda ausentes"
+            EngineBlocker.ENGINE_BOOTSTRAP_MISSING -> "Inicializador JVM do motor ainda não integrado"
             EngineBlocker.CLIENT_JAR_MISSING -> "Client JAR da versão ausente"
             EngineBlocker.JAVA_RUNTIME_MISSING -> "Runtime Java ainda não validado"
         }
