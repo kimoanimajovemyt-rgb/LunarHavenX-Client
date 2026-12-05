@@ -201,7 +201,7 @@ callback = """    val context = LocalContext.current
                     VersionsManager.refresh("LunarHavenX.importPackage")
                     Toast.makeText(
                         context,
-                        "Instalação importada: " + result.name + " (" + result.minecraftVersion + "). Atualizando versões…",
+                        "Importação de " + result.name + " (" + result.minecraftVersion + "): " + result.files + " arquivos adicionados; " + result.skippedFiles + " ignorados para preservar arquivos existentes.",
                         Toast.LENGTH_LONG
                     ).show()
                 }.onFailure { error ->
