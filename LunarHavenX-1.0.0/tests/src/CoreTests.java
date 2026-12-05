@@ -370,7 +370,7 @@ public class CoreTests {
         }
         eq(clickHooks, 2, "transformer captura cliques esquerdo e direito sem automatizá-los");
         eq(editorGuards, 2, "transformer consulta editor antes dos cliques vanilla");
-        eq(earlyReturns, 2, "transformer inclui saída antecipada para bloquear interação no mundo");
+        eq(earlyReturns, 4, "cada método mantém retorno original e saída antecipada do editor");
         eq(guardFrames, 2, "transformer preserva stack map frames nas saídas antecipadas");
 
 
