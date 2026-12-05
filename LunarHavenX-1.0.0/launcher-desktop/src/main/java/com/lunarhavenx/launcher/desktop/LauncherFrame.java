@@ -107,7 +107,7 @@ public final class LauncherFrame extends JFrame {
                     public java.nio.file.FileVisitResult visitFile(
                             Path file, java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
                         if (attrs.isRegularFile() && !attrs.isSymbolicLink()) {
-                            Path destination = snapshot.resolve(instance.relativize(file));
+                            Path destination = exportSnapshot.resolve(instance.relativize(file));
                             java.nio.file.Files.createDirectories(destination.getParent());
                             java.nio.file.Files.copy(file, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                         }
