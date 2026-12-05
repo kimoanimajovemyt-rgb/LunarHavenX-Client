@@ -7,45 +7,40 @@ import org.junit.Test
 
 class EngineReadinessProbeTest {
     @Test
-    fun missingNativeBridgeAlwaysBlocksLaunch() {
+    fun missingNativeEngineLibrariesAlwaysBlockLaunch() {
         val root = createTempDir(prefix = "lhx-engine-test")
         try {
             val nativeDir = File(root, "lib").apply { mkdirs() }
             val gameJar = File(root, "1.8.9.jar").apply { writeText("client") }
             val runtime = File(root, "runtime").apply {
                 mkdirs()
-                File(this, "release").writeText("JAVA_VERSION=\"1.8.0\"")
+                File(this, "release").writeText("JAVA_VERSION=\\\"1.8.0\\\"")
             }
-
-            val result = EngineReadinessProbe.inspect(nativeDir, gameJar, runtime, "arm64-v8a")
-
+            val result = EngineReadinessProbe.inspect(nativeDir, gameJar, runtime, "arm64-v8a", false, false)
             assertFalse(result.canLaunch)
-            assertTrue(result.blockers.contains(EngineBlocker.NATIVE_BRIDGE_MISSING))
-        } finally {
-            root.deleteRecursively()
-        }
+            assertTrue(result.blockers.contains(EngineBlocker.LUNARHAVENX_JNI_MISSING))
+            assertTrue(result.blockers.contains(EngineBlocker.AMETHYST_ENGINE_MISSING))
+            assertTrue(result.blockers.contains(EngineBlocker.ENGINE_BOOTSTRAP_MISSING))
+        } finally { root.deleteRecursively() }
     }
 
     @Test
-    fun allRequiredComponentsAreNeededBeforeLaunchIsAllowed() {
+    fun absentJvmBootstrapBlocksEvenWhenOtherFilesExist() {
         val root = createTempDir(prefix = "lhx-engine-test")
         try {
             val nativeDir = File(root, "lib").apply {
                 mkdirs()
+                File(this, "liblunarhavenx_engine.so").writeBytes(byteArrayOf(1))
                 File(this, "libpojavexec.so").writeBytes(byteArrayOf(1))
             }
             val gameJar = File(root, "1.8.9.jar").apply { writeText("client") }
             val runtime = File(root, "runtime").apply {
                 mkdirs()
-                File(this, "release").writeText("JAVA_VERSION=\"1.8.0\"")
+                File(this, "release").writeText("JAVA_VERSION=\\\"1.8.0\\\"")
             }
-
-            val result = EngineReadinessProbe.inspect(nativeDir, gameJar, runtime, "arm64-v8a")
-
-            assertTrue(result.canLaunch)
-            assertTrue(result.blockers.isEmpty())
-        } finally {
-            root.deleteRecursively()
-        }
+            val result = EngineReadinessProbe.inspect(nativeDir, gameJar, runtime, "arm64-v8a", true, false)
+            assertFalse(result.canLaunch)
+            assertTrue(result.blockers.contains(EngineBlocker.ENGINE_BOOTSTRAP_MISSING))
+        } finally { root.deleteRecursively() }
     }
 }
