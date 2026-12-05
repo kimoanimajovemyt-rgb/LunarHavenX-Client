@@ -39,7 +39,7 @@ jobs:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
       - name: Verificar APKs por arquitetura
         run: |
           find LunarHavenX-Android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f -print
