@@ -27,6 +27,13 @@ class NativeEngineBridgeInstrumentedTest {
     }
 
     @Test
+    fun sdl3RuntimeProbeDoesNotPretendTheLibraryIsIntegrated() {
+        assertTrue(NativeEngineBridge.isLoaded)
+        // The app does not package SDL3 yet; a missing runtime must fail closed.
+        assertFalse(NativeEngineBridge.hasSdl3Runtime)
+    }
+
+    @Test
     fun jvmBootstrapRemainsDisabledUntilUpstreamEngineIsIntegrated() {
         assertTrue(NativeEngineBridge.isLoaded)
         assertFalse(NativeEngineBridge.hasJvmBootstrap)
