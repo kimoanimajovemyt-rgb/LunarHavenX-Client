@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <dlfcn.h>
 #include <string>
 
 #if defined(__aarch64__)
@@ -25,6 +26,13 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeProcessAbi(JNIEnv *env, jcl
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasJvmBootstrap(JNIEnv *, jclass) {
-    // Fail closed until the audited Amethyst/Pojav JNI runtime is ported.
-    return JNI_FALSE;
+    // Verify that the pinned Amethyst native library and its dependencies
+    // load and export the expected JNI entry point. This does not launch Minecraft.
+    void *handle = dlopen("libpojavexec.so", RTLD_NOW | RTLD_LOCAL);
+    if (handle == nullptr) {
+        return JNI_FALSE;
+    }
+    void *entry = dlsym(handle, "Java_com_oracle_dalvik_VMLauncher_launchJVM");
+    dlclose(handle);
+    return entry != nullptr ? JNI_TRUE : JNI_FALSE;
 }
