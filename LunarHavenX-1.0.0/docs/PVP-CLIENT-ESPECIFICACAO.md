@@ -10,12 +10,16 @@ Isto não significa que o jogo inteiro será reescrito. Os arquivos oficiais do 
 
 ## Módulos PvP planejados
 
+A matriz de widgets, versões-alvo e critérios de suporte está detalhada em [MATRIZ-HUD-VERSOES.md](MATRIZ-HUD-VERSOES.md). O mesmo núcleo de configurações deve servir às versões modernas e antigas; cada geração terá seu adaptador independente.
+
 ### Prioridade P0 — HUD essencial
 
 - FPS atual e limite configurado.
 - Ping da conexão, quando fornecido pelo servidor.
 - CPS esquerdo/direito medidos localmente.
-- Keystrokes para teclado e mouse.
+- Keystrokes para teclado e mouse, com estado visual de WASD, espaço, shift, sprint e botões do mouse.
+- Widgets independentes para FPS, Ping, CPS, teclas, coordenadas, vida, armadura, durabilidade, efeitos e sessão.
+- Posição individual de cada widget, layouts nomeados, importação/exportação e restauração do padrão.
 - Coordenadas e direção, com opção de ocultar por servidor.
 - Editor de HUD: mover, escala, alinhamento, transparência, cores e visibilidade.
 - Perfis de HUD salvos localmente e associados à versão/servidor.
@@ -59,6 +63,8 @@ Ordem sugerida para validação:
 2. Minecraft 1.20.4 — versão moderna de referência.
 3. Minecraft 1.21.x — linha atual, com adaptador e testes próprios.
 4. Minecraft 1.16.5 e 1.12.2 — ampliar compatibilidade após estabilizar a arquitetura.
+
+Cada geração terá seu próprio módulo de integração/build; o núcleo e os perfis permanecem compartilhados. Consulte a matriz para o estado real de cada versão.
 
 Snapshots podem aparecer no catálogo, mas não devem ser marcados como suportados até receberem validação específica. Betas e alphas antigas exigem fluxo legado separado.
 
@@ -108,3 +114,8 @@ Para cada versão Minecraft e plataforma:
 - documentação clara de versão, sistema e módulos realmente testados.
 
 **Estado atual:** esta especificação define o produto desejado. Não significa que os módulos listados já estejam implementados. A base atual contém launcher, catálogo e protótipos/adaptadores parciais; o LHX Client Core PvP e a integração final ao runtime ainda precisam ser construídos e testados.
+
+
+## Referência de compatibilidade
+
+A implementação deve usar as categorias de recursos dos clientes de referência como inspiração, mas manter identidade visual, nomes, código e assets próprios. A matriz [MATRIZ-HUD-VERSOES.md](MATRIZ-HUD-VERSOES.md) registra funcionalidades planejadas e o estado real de cada adaptador.
