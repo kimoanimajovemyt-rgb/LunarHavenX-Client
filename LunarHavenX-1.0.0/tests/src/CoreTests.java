@@ -197,6 +197,7 @@ public class CoreTests {
             check(!Files.exists(protectedAccount), "sem cofre nativo, tokens online não são persistidos");
             check(accountStore.load() == null, "conta online exige novo login sem cofre nativo");
         }
+        accountStore.delete();
         Map<String, Object> legacyOnline = new LinkedHashMap<>();
         legacyOnline.put("type", Account.MICROSOFT);
         legacyOnline.put("name", "ContaLegada");
