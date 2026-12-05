@@ -154,7 +154,71 @@ layout_file.write_text(
     encoding="utf-8",
 )
 
+# Install the Android Storage Access Framework bridge for secure .lhxpack imports.
+bridge_source = root.parent / "bridge" / "LunarHavenXPackageImporter.kt"
+if not bridge_source.is_file():
+    raise SystemExit(f"Importador Android ausente: {bridge_source}")
+bridge_target = root / "ZalithLauncher" / "src/main/java/com/lunarhavenx/android/LunarHavenXPackageImporter.kt"
+bridge_target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(bridge_source, bridge_target)
+
 screen = main_screen.read_text(encoding="utf-8")
+kotlin_import_anchor = "import androidx.activity.compose.LocalOnBackPressedDispatcherOwner\\n"
+kotlin_imports = """import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.lunarhavenx.android.LunarHavenXPackageImporter
+import com.movtery.zalithlauncher.game.path.getGameHome
+import com.movtery.zalithlauncher.game.version.installed.VersionsManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+"""
+if screen.count(kotlin_import_anchor) != 1:
+    raise SystemExit("Imports de MainScreen mudaram; revisão manual necessária")
+screen = screen.replace(kotlin_import_anchor, kotlin_import_anchor + kotlin_imports, 1)
+
+callback_marker = "    //监控当前是否有任务正在进行\\n"
+callback = """    val context = LocalContext.current
+    val importScope = rememberCoroutineScope()
+    val packagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            importScope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        LunarHavenXPackageImporter.importFromSaf(
+                            resolver = context.contentResolver,
+                            uri = uri,
+                            gameHome = File(getGameHome())
+                        )
+                    }
+                }.onSuccess { result ->
+                    VersionsManager.refresh("LunarHavenX.importPackage")
+                    Toast.makeText(
+                        context,
+                        "Instalação importada: " + result.name + " (" + result.minecraftVersion + "). Atualizando versões…",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }.onFailure { error ->
+                    Toast.makeText(
+                        context,
+                        "Não foi possível importar: " + (error.message ?: "arquivo inválido"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+"""
+if screen.count(callback_marker) != 1:
+    raise SystemExit("Ponto de inserção do importador mudou; revisão manual necessária")
+screen = screen.replace(callback_marker, callback + callback_marker, 1)
 marker = '''            Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -221,13 +285,30 @@ if (
     or "R.drawable.lhx_banner" in screen
 ):
     raise SystemExit("Banner LunarHavenX já aplicado; evitando duplicação")
+import_button = """            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable { packagePicker.launch(arrayOf("*/*")) },
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Text(
+                    text = "Importar instalação do PC (.lhxpack)",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+
+"""
 topbar_anchor = """            TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp),"""
 if screen.count(topbar_anchor) != 1:
     raise SystemExit("Ponto do cabeçalho principal mudou; revisão manual necessária")
-screen = screen.replace(topbar_anchor, brand_banner + topbar_anchor, 1)
+screen = screen.replace(topbar_anchor, brand_banner + import_button + topbar_anchor, 1)
 # Reuse the exact original LunarHavenX PC icon and banner assets on Android.
 # The source artwork is generated for this project (not copied from the upstream launcher).
 desktop_assets = root.parent.parent / "launcher-desktop" / "src/main/resources/assets"
