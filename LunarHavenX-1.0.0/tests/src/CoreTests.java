@@ -243,6 +243,10 @@ public class CoreTests {
                     new java.io.ByteArrayOutputStream()).receive();
         } catch (java.io.IOException expected) { invalidFrameRejected = true; }
         check(invalidFrameRejected, "pipe rejeita frame acima do limite");
+        boolean partialHeaderRejected = false;
+        try { new LegacyBridgeChannel(new java.io.ByteArrayInputStream(new byte[] {0, 0}), new java.io.ByteArrayOutputStream()).receive(); }
+        catch (java.io.IOException expected) { partialHeaderRejected = true; }
+        check(partialHeaderRejected, "pipe rejeita cabeçalho parcialmente recebido");
 
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
