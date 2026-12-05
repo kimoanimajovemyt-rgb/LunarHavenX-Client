@@ -49,6 +49,6 @@ Consulte [SKINS_COMPATIBILIDADE.md](SKINS_COMPATIBILIDADE.md) para a matriz de c
 
 ## Armazenamento local
 
-`%APPDATA%\\.lunarhavenx\\account.json` guarda nome, UUID, tipo de conta e tokens necessários; nunca grava senhas. Em sistemas POSIX o arquivo recebe permissão 600. No Windows ainda falta integração com DPAPI/Windows Credential Manager. Até essa melhoria, proteja a conta do usuário do sistema operacional e não compartilhe esse arquivo.
+Por segurança, o arquivo `account.json` persiste somente perfis offline (nome e UUID). Contas Microsoft, Ely.by e LunarHavenX permanecem apenas em memória durante a execução; ao fechar o launcher, será necessário autenticar novamente. Ao carregar um arquivo antigo que contenha tokens online em texto simples, o launcher o descarta.
 
-O armazenamento atual mantém uma conta ativa por vez; um gerenciador com múltiplas contas salvas é uma melhoria separada.
+O armazenamento protegido de sessões online ainda precisa ser implementado por plataforma (Windows DPAPI/Windows Credential Manager; Android Keystore). Não grave tokens em logs, issues, arquivos de configuração ou backups comuns. O armazenamento atual mantém uma conta ativa por vez; um gerenciador com múltiplas contas salvas é uma melhoria separada.
