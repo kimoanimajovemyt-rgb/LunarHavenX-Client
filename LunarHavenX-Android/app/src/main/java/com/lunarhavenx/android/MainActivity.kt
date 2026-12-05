@@ -7,7 +7,6 @@ import android.content.Context
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -51,8 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import net.openid.appauth.AuthorizationException
-import net.openid.appauth.AuthorizationResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -71,26 +68,6 @@ private val Line = Color(0xFF164A91)
 class MainActivity : ComponentActivity() {
     private val gamepadInput = GamepadInputState()
     private lateinit var microsoftOAuth: MicrosoftOAuthClient
-    private val microsoftLoginLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val response = result.data?.let { AuthorizationResponse.fromIntent(it) }
-        val authError = result.data?.let { AuthorizationException.fromIntent(it) }
-        when {
-            response != null -> microsoftOAuth.exchange(response) { success, message ->
-                runOnUiThread {
-                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-                }
-            }
-            authError != null -> Toast.makeText(
-                this,
-                "Login Microsoft não concluído: ${authError.errorDescription ?: authError.error ?: "erro de autenticação"}",
-                Toast.LENGTH_LONG
-            ).show()
-            else -> Toast.makeText(this, "Login Microsoft cancelado.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private fun beginMicrosoftLogin() {
         if (!MicrosoftOAuthClient.isConfigured) {
             Toast.makeText(
@@ -100,16 +77,9 @@ class MainActivity : ComponentActivity() {
             ).show()
             return
         }
-        runCatching { microsoftOAuth.createAuthorizationIntent() }
-            .onSuccess { microsoftLoginLauncher.launch(it) }
-            .onFailure {
-                Toast.makeText(this, "Não foi possível iniciar o login Microsoft.", Toast.LENGTH_LONG).show()
-            }
-    }
-
-    override fun onDestroy() {
-        if (::microsoftOAuth.isInitialized) microsoftOAuth.dispose()
-        super.onDestroy()
+        microsoftOAuth.signIn(this) { _, message ->
+            runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
