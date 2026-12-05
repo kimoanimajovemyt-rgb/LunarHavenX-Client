@@ -1,6 +1,6 @@
 # LunarHavenX Android — plano do motor Java
 
-Status: **planejamento técnico; ainda não integrado**.
+Status: **implementação parcial; o motor ainda não inicia o Minecraft**.
 
 Este documento define a integração do motor de Minecraft Java no aplicativo Android independente LunarHavenX. A interface atual não deve anunciar que consegue iniciar o jogo até que as etapas abaixo estejam implementadas e testadas.
 
@@ -78,15 +78,29 @@ A branch `dev/launcher` agora contém `JavaRuntimeManager.kt` e testes unitário
 
 **Limite desta entrega:** isto é detecção e validação local, não um runtime instalado. Ainda não há download, extração segura, verificação SHA-256 do pacote, teste de execução da JVM no Android nem teste físico ARM64. O marco A continua pendente até um runtime ARM64 real passar por um teste Java mínimo no aparelho.
 
-## Implementação parcial — instalador de runtime Android
+## Implementação parcial — instalador e catálogo de runtimes Android
 
-A branch `dev/launcher` agora contém `JavaRuntimePackageInstaller.kt` e testes unitários de segurança do pacote. A implementação:
+A branch `dev/launcher` agora contém `JavaRuntimePackageInstaller.kt`, `AndroidRuntimeCatalog.kt` e testes unitários. O instalador:
 
-- Aceita somente pacotes ZIP com SHA-256 obrigatório.
+- Aceita pacotes ZIP e TAR.XZ com SHA-256 obrigatório.
 - Restringe downloads a HTTPS e hosts aprovados para assets do GitHub, incluindo validação manual de redirecionamentos.
-- Limita o tamanho do download e o total extraído.
-- Bloqueia caminhos absolutos e tentativas de ZIP Slip.
+- Limita tamanho de download, tamanho extraído, quantidade de entradas e tamanho de arquivo individual.
+- Bloqueia caminhos absolutos, traversal/ZIP Slip e links/tipos especiais em TAR.
 - Extrai em diretório temporário privado e valida `release`, `bin/java`, versão Java e arquitetura antes de substituir uma instalação anterior.
 - Mantém os runtimes dentro do armazenamento privado do aplicativo.
 
-**O que ainda não está habilitado:** não existe ainda um catálogo oficial/curado de pacotes ARM64 com URLs, versões e hashes SHA-256 verificados. Por isso, nenhum runtime é baixado automaticamente e nenhum endereço/hash foi inventado. Também falta testar a execução real da JVM no Android. O marco A continua pendente até esse teste passar em aparelho ARM64.
+### Catálogo ARM64 inicial
+
+Foram cadastrados pacotes Android ARM64 do projeto de builds OpenJDK usado pelo Amethyst, com os hashes SHA-256 publicados na página de releases:
+
+| Java | Arquivo | SHA-256 |
+|---|---|---|
+| 17 | `jre17-android-arm64.tar.xz` | `e162c860fe05ee4a4e4af7606437419879f6c748386a7b09fa77d10db6a64091` |
+| 21 | `jre21-android-arm64.tar.xz` | `8d41ec401ee59f7722df60ed991f81ad146e130452804bfdd8a05d3436f7bbfe` |
+| 25 | `jre25-android-arm64.tar.xz` | `d3eb7afe2240c26728a1bb440502c5f18ac3883e932d202dd7f0c9bcbbce4c37` |
+
+Fonte upstream: https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/tag/release
+
+Os pacotes são baixados diretamente da fonte upstream no momento da instalação; não são incorporados ao APK. Os hashes estão fixados no código para impedir que um arquivo diferente seja instalado silenciosamente. A licença e os avisos de OpenJDK/terceiros ainda precisam ser revisados e incluídos na documentação de distribuição antes de qualquer lançamento público.
+
+**O que ainda falta:** testes de compilação/CI, download real, extração real, validação do executável e execução de uma JVM mínima em dispositivo Android ARM64. A validação do arquivo `release` não prova, sozinha, que o binário consegue iniciar no aparelho. O marco A continua pendente até o teste físico passar.
