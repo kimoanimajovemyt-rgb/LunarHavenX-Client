@@ -40,6 +40,20 @@ public final class VersionManager {
     public Path librariesDir() { return root.resolve("libraries"); }
     public Path assetsDir() { return root.resolve("assets"); }
 
+    /** Lista somente releases estáveis publicados no manifesto oficial da Mojang. */
+    public static List<String> releaseVersions() throws IOException {
+        Object manifest = Json.parse(Http.get(MANIFEST_URL, null));
+        List<String> result = new ArrayList<>();
+        List<Object> versions = Json.list(Json.path(manifest, "versions"));
+        if (versions != null) for (Object item : versions) {
+            if ("release".equals(Json.str(item, "type"))) {
+                String id = Json.str(item, "id");
+                if (id != null) result.add(id);
+            }
+        }
+        return result;
+    }
+
     // ---------------------------------------------------------------- modelos
     public static final class Download {
         public final String url; public final Path dest; public final String sha1; public final long size; public final String label;
