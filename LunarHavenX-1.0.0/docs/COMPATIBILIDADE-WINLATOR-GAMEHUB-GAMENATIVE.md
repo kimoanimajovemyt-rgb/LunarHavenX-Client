@@ -32,6 +32,24 @@ GameHub é um ambiente Android para jogos/aplicações Windows com sua própria 
 
 GameNative é orientado principalmente a bibliotecas de jogos (Steam, Epic, GOG e Amazon) e aplica configurações por jogo. Não presumir que ele aceite qualquer launcher Windows arbitrário como um jogo importado. A integração deve ser considerada experimental até existir um caminho oficialmente suportado e testes reproduzíveis.
 
+## Perfis de desempenho implementados no launcher desktop
+
+O launcher desktop agora oferece três perfis selecionáveis na interface:
+
+- **Padrão (equilibrado):** mantém o G1GC e respeita a memória configurada pelo usuário.
+- **Baixo consumo:** limita a memória do Minecraft a 2 GB e usa SerialGC para reduzir a quantidade de threads de coleta.
+- **Compatibilidade (Winlator / GameHub):** limita a memória do Minecraft a 3 GB e usa SerialGC como configuração conservadora para testes em camadas de tradução.
+
+O perfil é salvo em `launcher.json`. Os limites são tetos, não alocação automática. O usuário ainda deve escolher uma quantidade compatível com a RAM disponível. Esses ajustes reduzem a pressão de memória e threads, mas não garantem maior FPS e não corrigem incompatibilidades de Wine/Box64, drivers ou runtimes.
+
+O seletor está no launcher Windows. Ele não altera o APK Android nativo e não deve ser interpretado como configuração interna do GameNative.
+
+## Recomendações iniciais para o Samsung Galaxy A30s
+
+O aparelho será usado como primeiro alvo de teste, mas há variantes de memória diferentes. Começar pelo APK Android nativo, fechar aplicativos pesados em segundo plano e testar uma versão vanilla antes de adicionar Forge/mods. Registrar a variante de RAM, versão do Android e temperatura percebida durante o teste. Não usar um valor fixo de RAM como universal para todas as variantes.
+
+Para Winlator/GameHub, começar com resolução 960×540 e perfil Compatibilidade. Só aumentar resolução ou memória após confirmar estabilidade. Não manter o launcher e o Minecraft simultaneamente abertos em múltiplos containers.
+
 ## Otimizações no LunarHavenX
 
 1. Preferir o APK nativo no Android sempre que disponível.
