@@ -266,12 +266,12 @@ public final class VersionManager {
     }
 
     // ---------------------------------------------------------------- downloads
-    private static boolean upToDate(Download d) {
+    static boolean upToDate(Download d) {
         try {
-            if (!Files.exists(d.dest)) return false;
-            if (d.size > 0) return Files.size(d.dest) == d.size;
-            if (d.sha1 != null) return d.sha1.equalsIgnoreCase(Platform.sha1(d.dest));
-            return true;
+            if (!Files.isRegularFile(d.dest)) return false;
+            if (d.size > 0 && Files.size(d.dest) != d.size) return false;
+            if (d.sha1 != null && !d.sha1.equalsIgnoreCase(Platform.sha1(d.dest))) return false;
+            return d.size > 0 || d.sha1 != null;
         } catch (IOException e) {
             return false;
         }
