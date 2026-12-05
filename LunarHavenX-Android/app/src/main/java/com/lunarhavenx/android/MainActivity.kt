@@ -3,6 +3,8 @@ package com.lunarhavenx.android
 import android.os.Bundle
 import android.app.ActivityManager
 import android.content.Context
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -63,6 +65,18 @@ private val Muted = Color(0xFFB2C5E8)
 private val Line = Color(0xFF164A91)
 
 class MainActivity : ComponentActivity() {
+    private val gamepadInput = GamepadInputState()
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (gamepadInput.handleKeyEvent(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (gamepadInput.handleMotionEvent(event)) return true
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -73,13 +87,13 @@ class MainActivity : ComponentActivity() {
                 onPrimary = Space,
                 onBackground = Color.White,
                 onSurface = Color.White
-            )) { LunarHavenXApp() }
+            )) { LunarHavenXApp(gamepadInput) }
         }
     }
 }
 
 @Composable
-private fun LunarHavenXApp() {
+private fun LunarHavenXApp(gamepadInput: GamepadInputState) {
     val context = LocalContext.current
     val versionPreferences = remember { context.getSharedPreferences("lhx_versions", Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf("Início") }
@@ -89,6 +103,7 @@ private fun LunarHavenXApp() {
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        gamepadInput.refreshConnectedDevices()
         runCatching { withContext(Dispatchers.IO) { fetchMinecraftVersions() } }
             .onSuccess { list ->
                 versions = list
@@ -131,7 +146,7 @@ private fun LunarHavenXApp() {
                         }
                     )
                     "Contas" -> AccountsScreen()
-                    "Configurações" -> MemorySettingsScreen()
+                    "Configurações" -> MemorySettingsScreen()\n                    "Controles" -> ControllerScreen(gamepadInput)
                     else -> InfoPanel(
                         "✦  SOBRE O LUNARHAVENX",
                         "LunarHavenX Client para Android. Um launcher independente, com identidade visual própria e desenvolvimento separado do cliente para Windows."
@@ -456,7 +471,7 @@ private fun BottomNavigation(selected: String, onSelect: (String) -> Unit) {
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround
     ) {
-        listOf("Início" to "⌂", "Versões" to "▤", "Configurações" to "⚙", "Sobre" to "ⓘ").forEach { (label, symbol) ->
+        listOf("Início" to "⌂", "Versões" to "▤", "Controles" to "🎮", "Configurações" to "⚙", "Sobre" to "ⓘ").forEach { (label, symbol) ->
             val active = selected == label
             Column(
                 Modifier.weight(1f).clickable { onSelect(label) }
