@@ -8,6 +8,10 @@ on:
       - "LunarHavenX-1.0.0/**"
       - ".github/workflows/build-launcher-windows.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
