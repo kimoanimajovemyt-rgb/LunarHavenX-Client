@@ -3,9 +3,11 @@ package com.lunarhavenx.android
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,10 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -30,25 +33,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private val Night = Color(0xFF080D28)
-private val Panel = Color(0xFF111B3B)
-private val Cyan = Color(0xFF55D8FF)
-private val Muted = Color(0xFF9BAACB)
+private val Space = Color(0xFF03091F)
+private val Panel = Color(0xFF081632)
+private val PanelLight = Color(0xFF10254B)
+private val Blue = Color(0xFF087BFF)
+private val Cyan = Color(0xFF39D9FF)
+private val Purple = Color(0xFF8C42FF)
+private val Muted = Color(0xFFB2C5E8)
+private val Line = Color(0xFF164A91)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,14 +63,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Cyan,
-                background = Night,
+                background = Space,
                 surface = Panel,
-                onPrimary = Night,
+                onPrimary = Space,
                 onBackground = Color.White,
                 onSurface = Color.White
-            )) {
-                LunarHavenXApp()
-            }
+            )) { LunarHavenXApp() }
         }
     }
 }
@@ -72,10 +77,9 @@ class MainActivity : ComponentActivity() {
 private fun LunarHavenXApp() {
     var selectedTab by remember { mutableStateOf("Início") }
     var versions by remember { mutableStateOf<List<String>>(emptyList()) }
-    var selectedVersion by remember { mutableStateOf("Carregando versões…") }
+    var selectedVersion by remember { mutableStateOf("Carregando…") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         runCatching { withContext(Dispatchers.IO) { fetchMinecraftVersions() } }
@@ -85,112 +89,278 @@ private fun LunarHavenXApp() {
                 loading = false
             }
             .onFailure {
-                error = "Não foi possível consultar as versões. Verifique sua conexão."
-                selectedVersion = "Versões indisponíveis"
+                error = "Não foi possível consultar as versões. Confira sua conexão."
+                selectedVersion = "Indisponível"
                 loading = false
             }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Night) {
+    Surface(Modifier.fillMaxSize(), color = Space) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color(0xFF071944), Space, Color(0xFF09051F)))
+            )
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("∞", color = Cyan, fontSize = 42.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("LUNARHAVENX", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                    Text("ANDROID CLIENT", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Início", "Versões", "Contas", "Ajustes").forEach { tab ->
-                    val active = selectedTab == tab
-                    Text(
-                        tab,
-                        color = if (active) Night else Muted,
-                        modifier = Modifier
-                            .background(if (active) Cyan else Panel, RoundedCornerShape(20.dp))
-                            .clickable { selectedTab = tab }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Header()
+                when (selectedTab) {
+                    "Início" -> HomeScreen(
+                        selectedVersion = selectedVersion,
+                        onVersions = { selectedTab = "Versões" },
+                        onAccounts = { selectedTab = "Contas" }
+                    )
+                    "Versões" -> VersionsScreen(
+                        versions, selectedVersion, loading, error,
+                        onSelect = { selectedVersion = it; selectedTab = "Início" }
+                    )
+                    "Configurações" -> InfoPanel(
+                        "⚙  CONFIGURAÇÕES",
+                        "Personalize memória, resolução, renderização, Java, controles de toque e diretório das instâncias. Estas opções serão ativadas conforme os módulos forem implementados."
+                    )
+                    else -> InfoPanel(
+                        "✦  SOBRE O LUNARHAVENX",
+                        "LunarHavenX Client para Android. Um launcher independente, com identidade visual própria e desenvolvimento separado do cliente para Windows."
                     )
                 }
+                Text(
+                    "LUNARHAVENX CLIENT  •  ANDROID  •  0.1.0-DEV",
+                    color = Muted.copy(alpha = 0.72f),
+                    fontSize = 9.sp,
+                    letterSpacing = 1.1.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
             }
+            BottomNavigation(selectedTab) { selectedTab = it }
+        }
+    }
+}
 
-            when (selectedTab) {
-                "Início" -> {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = Panel),
-                        shape = RoundedCornerShape(22.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("SEU MINECRAFT. SEU CLIENT.", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("Pronto para sua próxima aventura?", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                            Text("Launcher Android independente em desenvolvimento.", color = Muted, fontSize = 13.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text("Versão selecionada", color = Muted, fontSize = 12.sp)
-                            Text(selectedVersion, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Button(
-                                onClick = { selectedTab = "Versões" },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Cyan)
-                            ) { Text("GERENCIAR VERSÕES", fontWeight = FontWeight.Bold) }
-                            Text(
-                                "O botão Jogar será habilitado quando o instalador e o motor Java para Android estiverem integrados e testados.",
-                                color = Muted,
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("PROJETO INDEPENDENTE", color = Cyan, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(6.dp))
-                            Text("Esta aplicação não carrega telas, bibliotecas ou código-fonte do Zalith Launcher.", color = Muted, fontSize = 13.sp)
-                        }
+@Composable
+private fun Header() {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(48.dp).background(
+                    Brush.linearGradient(listOf(Blue, Purple)),
+                    RoundedCornerShape(15.dp)
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("☾", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("LUNARHAVENX", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
+                Text("C L I E N T", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+            }
+        }
+        Column(
+            Modifier.background(PanelLight, RoundedCornerShape(14.dp))
+                .clickable { }.padding(horizontal = 12.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text("CONTA", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text("Usuario  ⌄", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    selectedVersion: String,
+    onVersions: () -> Unit,
+    onAccounts: () -> Unit
+) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, Line),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(
+                Brush.linearGradient(listOf(Color(0xFF092D78), Color(0xFF17104D), Color(0xFF350D67)))
+            ).padding(18.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("✦  SUA AVENTURA COMEÇA AQUI", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("LUNARHAVENX", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                Text("Sua melhor experiência em Minecraft, agora no Android.", color = Color(0xFFE0EAFF), fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("∞", color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Light)
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text("UM UNIVERSO", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("SEM LIMITES", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
-                "Versões" -> {
-                    Text("VERSÕES DO MINECRAFT JAVA", color = Cyan, fontWeight = FontWeight.Bold)
-                    if (loading) CircularProgressIndicator(color = Cyan)
-                    error?.let { Text(it, color = Color(0xFFFFB4AB)) }
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(versions) { version ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .background(Panel, RoundedCornerShape(12.dp))
-                                    .clickable { selectedVersion = version; selectedTab = "Início" }
-                                    .padding(15.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(version, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text(if (version == selectedVersion) "SELECIONADA" else "SELECIONAR", color = Cyan, fontSize = 10.sp)
-                            }
-                        }
-                    }
-                }
-                "Contas" -> InfoPanel("CONTAS", "A tela própria de contas está preparada para receber Microsoft, Ely.by e conta LunarHavenX. A autenticação segura ainda precisa ser implementada.")
-                else -> InfoPanel("CONFIGURAÇÕES", "Preferências de memória, resolução, Java, controles de toque e diretório do jogo serão adicionadas por etapas.")
             }
+        }
+    }
 
-            Spacer(Modifier.weight(1f))
-            Text("LUNARHAVENX • BUILD 0.1.0-DEV", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("❯", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text("Versões disponíveis", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Escolha a versão que deseja jogar", color = Muted, fontSize = 11.sp)
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        VersionCard("☾", "Lunar Client", "Versões otimizadas", "1.8.9", Modifier.weight(1f), onVersions)
+        VersionCard("♛", "Badlion Client", "Versões aprimoradas", "1.8.9", Modifier.weight(1f), onVersions)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        VersionCard("CM", "CMPACK Client", "Versões melhoradas", "1.8.9", Modifier.weight(1f), onVersions)
+        VersionCard("∞", "LunarHavenX", "Versão recomendada", selectedVersion, Modifier.weight(1f), onVersions)
+    }
+
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(17.dp),
+        border = BorderStroke(1.dp, Line),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("◷  HISTÓRICO DE VERSÕES", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf("1.21.1", "1.20.4", "1.19.4", "1.8.9").forEach {
+                    Text(it, color = Color.White, fontSize = 10.sp,
+                        modifier = Modifier.background(PanelLight, RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 8.dp))
+                }
+            }
+        }
+    }
+
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(17.dp),
+        border = BorderStroke(1.dp, Line),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("📢  NOVIDADES", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("LunarHavenX Client está chegando ao Android!", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Uma experiência independente, com interface própria e recursos desenvolvidos para jogar no celular.", color = Muted, fontSize = 12.sp)
+            Text("O motor de jogo ainda está em desenvolvimento.", color = Color(0xFFFFD18B), fontSize = 10.sp)
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(
+            onClick = onAccounts,
+            modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.buttonColors(containerColor = Blue),
+            shape = RoundedCornerShape(12.dp)
+        ) { Text("Entrar com conta", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+        Button(
+            onClick = onVersions,
+            modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.buttonColors(containerColor = PanelLight),
+            shape = RoundedCornerShape(12.dp)
+        ) { Text("Ver versões", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun VersionCard(
+    symbol: String,
+    title: String,
+    subtitle: String,
+    version: String,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, Line),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 13.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(symbol, color = Cyan, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(subtitle, color = Muted, fontSize = 9.sp, textAlign = TextAlign.Center)
+            Text(version, color = Color.White, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(PanelLight, RoundedCornerShape(8.dp)).padding(7.dp),
+                textAlign = TextAlign.Center)
+            Text("SELECIONAR  ›", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun VersionsScreen(
+    versions: List<String>,
+    selectedVersion: String,
+    loading: Boolean,
+    error: String?,
+    onSelect: (String) -> Unit
+) {
+    Text("VERSÕES DO MINECRAFT JAVA", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    Text("Selecione uma versão para definir como preferida.", color = Muted, fontSize = 12.sp)
+    if (loading) CircularProgressIndicator(color = Cyan)
+    error?.let { Text(it, color = Color(0xFFFFB4AB)) }
+    versions.take(30).forEach { version ->
+        Row(
+            Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(11.dp))
+                .clickable { onSelect(version) }.padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(version, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(if (version == selectedVersion) "SELECIONADA" else "ESCOLHER", color = Cyan, fontSize = 10.sp)
         }
     }
 }
 
 @Composable
 private fun InfoPanel(title: String, body: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, color = Cyan, fontWeight = FontWeight.Bold)
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Line),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(body, color = Muted, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun BottomNavigation(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Color(0xFF050D24))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceAround
+    ) {
+        listOf("Início" to "⌂", "Versões" to "▤", "Configurações" to "⚙", "Sobre" to "ⓘ").forEach { (label, symbol) ->
+            val active = selected == label
+            Column(
+                Modifier.weight(1f).clickable { onSelect(label) }
+                    .background(if (active) Color(0xFF0757C8) else Color.Transparent, RoundedCornerShape(12.dp))
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(symbol, color = if (active) Color.White else Muted, fontSize = 19.sp)
+                Text(label, color = if (active) Color.White else Muted, fontSize = 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+            }
         }
     }
 }
@@ -203,8 +373,7 @@ private fun fetchMinecraftVersions(): List<String> {
     connection.requestMethod = "GET"
     return try {
         val body = connection.inputStream.bufferedReader().use { it.readText() }
-        val root = JSONObject(body)
-        val versions = root.getJSONArray("versions")
+        val versions = JSONObject(body).getJSONArray("versions")
         buildList {
             for (index in 0 until versions.length()) {
                 val item = versions.getJSONObject(index)
