@@ -181,9 +181,22 @@ public class CoreTests {
         online.accessToken = "TOKEN_DE_TESTE_NAO_REAL";
         online.msRefreshToken = "REFRESH_DE_TESTE_NAO_REAL";
         accountStore.save(online);
-        check(!Files.exists(tmp.resolve("account-store").resolve("account.json")),
-                "tokens de conta online nunca são gravados em JSON");
-        check(accountStore.load() == null, "conta online exige novo login após reiniciar");
+        Path accountJson = tmp.resolve("account-store").resolve("account.json");
+        Path protectedAccount = tmp.resolve("account-store").resolve("account.dpapi");
+        check(!Files.exists(accountJson), "tokens de conta online nunca são gravados em JSON");
+        if ("windows".equals(Platform.osName())) {
+            check(Files.isRegularFile(protectedAccount), "sessão online protegida pelo DPAPI no Windows");
+            String encryptedText = new String(Files.readAllBytes(protectedAccount), "ISO-8859-1");
+            check(!encryptedText.contains(online.accessToken) && !encryptedText.contains(online.msRefreshToken),
+                    "arquivo DPAPI não contém tokens em texto legível");
+            Account restoredOnline = accountStore.load();
+            check(restoredOnline != null && online.accessToken.equals(restoredOnline.accessToken)
+                    && online.msRefreshToken.equals(restoredOnline.msRefreshToken),
+                    "sessão online é recuperada pelo mesmo usuário Windows");
+        } else {
+            check(!Files.exists(protectedAccount), "sem cofre nativo, tokens online não são persistidos");
+            check(accountStore.load() == null, "conta online exige novo login sem cofre nativo");
+        }
         Map<String, Object> legacyOnline = new LinkedHashMap<>();
         legacyOnline.put("type", Account.MICROSOFT);
         legacyOnline.put("name", "ContaLegada");
