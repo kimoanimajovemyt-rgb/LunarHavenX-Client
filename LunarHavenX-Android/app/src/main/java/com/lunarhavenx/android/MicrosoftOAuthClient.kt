@@ -100,6 +100,19 @@ class MicrosoftOAuthClient(context: Context) {
         )
     }
 
+    /** Non-secret profile metadata for the account screen. */
+    internal fun getSavedMinecraftSession(): MinecraftSessionRepository.SessionSummary? =
+        MinecraftSessionRepository(appContext).readSummary()
+
+    /** Token access is restricted to the in-process game bootstrap. Never log this value. */
+    internal fun getMinecraftAccessTokenForLaunch(): String? =
+        MinecraftSessionRepository(appContext).getValidMinecraftAccessToken()
+
+    /** Clears the encrypted Minecraft session from app-private storage. */
+    internal fun clearMinecraftSession() {
+        MinecraftSessionRepository(appContext).clearMinecraftSession()
+    }
+
     private fun createMsalConfigFile(): File {
         // MSAL configuration requires the Base64 signature portion to be URL-encoded.
         // AndroidManifest uses a matching msauth scheme/host intent filter.
