@@ -12,6 +12,16 @@ Permitir que uma única base do LunarHavenX ofereça recursos PvP consistentes e
 4. **LHX Runtime** — resolve a versão oficial instalada, seleciona o adaptador compatível e gerencia inicialização e encerramento.
 5. **Launcher** — exibe somente versões e recursos que tenham estado técnico conhecido.
 
+## Bridge Java 8 para 1.8.9
+
+O módulo `client-legacy-1.8.9` foi criado isolado do núcleo moderno e compila com bytecode Java 8. Ele contém:
+
+- `LegacyPvpSnapshot`: modelo imutável das métricas PvP essenciais, sem records, APIs modernas ou dependências externas.
+- `LegacyBridgeCodec`: protocolo binário local com assinatura `LHX1`, versão explícita, validação de intervalos e rejeição de pacotes truncados, incompatíveis ou com dados extras.
+- Testes de ida/volta, assinatura inválida, truncamento e valores fora dos limites.
+
+O codec define o formato de comunicação, mas ainda não abre transporte nem coleta dados do Minecraft. A próxima fase é implementar o adaptador de jogo 1.8.9 e conectar o processo bridge ao runtime. O protocolo deve permanecer em transporte local controlado pelo launcher, sem abrir portas de rede.
+
 ## Contratos adicionados ao Client Core
 
 - `VersionCapability`: enumera capacidades que um adaptador pode declarar.
@@ -30,7 +40,7 @@ O núcleo não importa classes Minecraft, Fabric, Forge, LWJGL ou APIs de render
 | 1.20.4 | a criar | Planejado |
 | 1.16.5 | a criar | Planejado |
 | 1.12.2 | a criar | Planejado |
-| 1.8.9 | a criar | Prioridade alta; planejado |
+| 1.8.9 | `client-legacy-1.8.9` | Bridge Java 8 e protocolo binário local criados; integração no jogo pendente |
 
 A aprovação de compilação do adaptador 1.21.1 não significa que o cliente standalone completo esteja pronto. O módulo atual usa Fabric como ambiente de desenvolvimento e validação; não é a distribuição final sem mod separado.
 
@@ -48,7 +58,7 @@ A aprovação de compilação do adaptador 1.21.1 não significa que o cliente s
 ## Ordem de trabalho
 
 1. Manter 1.21.1 como referência e validar widgets/entrada.
-2. Construir 1.8.9 como primeira geração legada para PvP clássico.
+2. Concluir a integração de jogo 1.8.9, conectando coleta real e renderização ao bridge Java 8.
 3. Adicionar 1.20.4.
 4. Adicionar 1.16.5 e 1.12.2.
 5. Integrar adaptadores ao runtime próprio e remover a dependência de mod externo na distribuição final.
