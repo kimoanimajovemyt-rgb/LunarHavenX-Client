@@ -2,8 +2,8 @@
 #include <dlfcn.h>
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
+#include <cstdint>
 #include <mutex>
-#include <string>
 
 #if defined(__aarch64__)
 #define LHX_ABI "arm64-v8a"
@@ -20,11 +20,16 @@
 namespace {
 std::mutex g_surface_mutex;
 ANativeWindow *g_surface = nullptr;
+uint64_t g_surface_generation = 0;
+
+bool has_symbol(void *handle, const char *name) {
+    return handle != nullptr && dlsym(handle, name) != nullptr;
+}
 }
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeBridgeVersion(JNIEnv *env, jclass) {
-    return env->NewStringUTF("LunarHavenX-JNI-bridge-0.1.0");
+    return env->NewStringUTF("LunarHavenX-JNI-bridge-0.2.0");
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -38,10 +43,23 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdl3Runtime(JNIEnv *, jc
     // Activity lifecycle, and surface ownership are integrated.
     void *handle = dlopen("libSDL3.so", RTLD_NOW | RTLD_LOCAL);
     if (handle == nullptr) return JNI_FALSE;
-    const bool hasInit = dlsym(handle, "SDL_Init") != nullptr;
-    const bool hasQuit = dlsym(handle, "SDL_Quit") != nullptr;
+    const bool available = has_symbol(handle, "SDL_Init") &&
+                           has_symbol(handle, "SDL_Quit");
     dlclose(handle);
-    return hasInit && hasQuit ? JNI_TRUE : JNI_FALSE;
+    return available ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdl3EventApi(JNIEnv *, jclass) {
+    // These functions are required by the planned event adapter. Checking their
+    // presence is safe before SDL_Init; it does not access the SDL event queue.
+    void *handle = dlopen("libSDL3.so", RTLD_NOW | RTLD_LOCAL);
+    if (handle == nullptr) return JNI_FALSE;
+    const bool available = has_symbol(handle, "SDL_PushEvent") &&
+                           has_symbol(handle, "SDL_PollEvent") &&
+                           has_symbol(handle, "SDL_PumpEvents");
+    dlclose(handle);
+    return available ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -49,14 +67,11 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasJvmBootstrap(JNIEnv *, j
     // Verify that the pinned Amethyst native library and its dependencies
     // load and export the expected JNI entry point. This does not launch Minecraft.
     void *handle = dlopen("libpojavexec.so", RTLD_NOW | RTLD_LOCAL);
-    if (handle == nullptr) {
-        return JNI_FALSE;
-    }
+    if (handle == nullptr) return JNI_FALSE;
     void *entry = dlsym(handle, "Java_com_oracle_dalvik_VMLauncher_launchJVM");
     dlclose(handle);
     return entry != nullptr ? JNI_TRUE : JNI_FALSE;
 }
-
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeAttachSurface(
@@ -70,6 +85,7 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeAttachSurface(
         std::lock_guard<std::mutex> lock(g_surface_mutex);
         previous = g_surface;
         g_surface = next;
+        ++g_surface_generation;
     }
     if (previous != nullptr) ANativeWindow_release(previous);
     return JNI_TRUE;
@@ -82,8 +98,21 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeDetachSurface(JNIEnv *, jcl
         std::lock_guard<std::mutex> lock(g_surface_mutex);
         previous = g_surface;
         g_surface = nullptr;
+        if (previous != nullptr) ++g_surface_generation;
     }
     if (previous != nullptr) ANativeWindow_release(previous);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSurface(JNIEnv *, jclass) {
+    std::lock_guard<std::mutex> lock(g_surface_mutex);
+    return g_surface != nullptr ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeSurfaceGeneration(JNIEnv *, jclass) {
+    std::lock_guard<std::mutex> lock(g_surface_mutex);
+    return static_cast<jlong>(g_surface_generation);
 }
 
 extern "C" JNIEXPORT jint JNICALL

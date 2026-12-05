@@ -29,6 +29,13 @@ object NativeEngineBridge {
     val hasSdl3Runtime: Boolean
         get() = isLoaded && nativeHasSdl3Runtime()
 
+    /**
+     * Checks the SDL3 event-queue entry points needed by the future adapter.
+     * This is a symbol preflight only; it does not initialize SDL or push events.
+     */
+    val hasSdl3EventApi: Boolean
+        get() = isLoaded && nativeHasSdl3EventApi()
+
     val hasJvmBootstrap: Boolean
         get() = isLoaded && nativeHasJvmBootstrap()
 
@@ -41,6 +48,13 @@ object NativeEngineBridge {
         if (isLoaded) nativeDetachSurface()
     }
 
+    val hasSurface: Boolean
+        get() = isLoaded && nativeHasSurface()
+
+    /** Increases whenever a surface is attached or an existing one is detached. */
+    val surfaceGeneration: Long
+        get() = if (isLoaded) nativeSurfaceGeneration() else 0L
+
     val surfaceWidth: Int
         get() = if (isLoaded) nativeSurfaceWidth() else 0
 
@@ -50,9 +64,12 @@ object NativeEngineBridge {
     @JvmStatic private external fun nativeBridgeVersion(): String
     @JvmStatic private external fun nativeProcessAbi(): String
     @JvmStatic private external fun nativeHasSdl3Runtime(): Boolean
+    @JvmStatic private external fun nativeHasSdl3EventApi(): Boolean
     @JvmStatic private external fun nativeHasJvmBootstrap(): Boolean
     @JvmStatic private external fun nativeAttachSurface(surface: Surface): Boolean
     @JvmStatic private external fun nativeDetachSurface()
+    @JvmStatic private external fun nativeHasSurface(): Boolean
+    @JvmStatic private external fun nativeSurfaceGeneration(): Long
     @JvmStatic private external fun nativeSurfaceWidth(): Int
     @JvmStatic private external fun nativeSurfaceHeight(): Int
 }
