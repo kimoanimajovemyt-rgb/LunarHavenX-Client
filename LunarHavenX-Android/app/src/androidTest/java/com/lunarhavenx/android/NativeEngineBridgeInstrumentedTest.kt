@@ -19,6 +19,14 @@ class NativeEngineBridgeInstrumentedTest {
     }
 
     @Test
+    fun nativeSurfaceBridgeReportsNoWindowBeforeAttachment() {
+        assertTrue(NativeEngineBridge.isLoaded)
+        NativeEngineBridge.detachSurface()
+        assertEquals(0, NativeEngineBridge.surfaceWidth)
+        assertEquals(0, NativeEngineBridge.surfaceHeight)
+    }
+
+    @Test
     fun jvmBootstrapRemainsDisabledUntilUpstreamEngineIsIntegrated() {
         assertTrue(NativeEngineBridge.isLoaded)
         assertFalse(NativeEngineBridge.hasJvmBootstrap)
