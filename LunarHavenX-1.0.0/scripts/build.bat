@@ -20,7 +20,9 @@ javac --release 17 -encoding UTF-8 -cp build\classes;build\legacy-classes;build\
 java -cp build\classes;build\legacy-classes;build\deps\launchwrapper-1.12.jar;build\deps\asm-debug-all-5.0.3.jar;build\tests CoreTests || exit /b 1
 xcopy /e /i /q launcher-desktop\src\main\resources\assets build\classes\assets >nul
 echo Main-Class: com.lunarhavenx.launcher.desktop.Main> build\manifest.txt
-jar --create --file dist\LunarHavenX-Launcher.jar --manifest build\manifest.txt -C build\classes . || exit /b 1
 jar --create --file dist\client\LunarHavenX-Client-1.8.9.jar -C build\legacy-classes . || exit /b 1
+mkdir build\classes\clients
+copy /y dist\client\LunarHavenX-Client-1.8.9.jar build\classes\clients\LunarHavenX-Client-1.8.9.jar >nul
+jar --create --file dist\LunarHavenX-Launcher.jar --manifest build\manifest.txt -C build\classes . || exit /b 1
 if exist client-mod\prebuilt\LunarHavenX-Client-*.jar copy client-mod\prebuilt\LunarHavenX-Client-*.jar dist\client\ >nul
 echo OK: dist\LunarHavenX-Launcher.jar
