@@ -25,3 +25,5 @@ verified on an Android device/emulator.
 
 Upstream Android documentation:
 https://github.com/libsdl-org/SDL/blob/release-3.4.12/docs/README-android.md
+
+The `Sdl3AndroidGlueInstrumentedTest` verifies only that SDLActivity can be loaded by the packaged app class loader. It does not start SDL, create an EGL context, or validate rendering/input delivery.
