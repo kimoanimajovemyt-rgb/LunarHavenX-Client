@@ -1,7 +1,6 @@
 package com.lunarhavenx.android
 
 import android.os.Bundle
-import android.content.Intent
 import android.widget.Toast
 import android.app.ActivityManager
 import android.content.Context
@@ -106,6 +105,11 @@ class MainActivity : ComponentActivity() {
             .onFailure {
                 Toast.makeText(this, "Não foi possível iniciar o login Microsoft.", Toast.LENGTH_LONG).show()
             }
+    }
+
+    override fun onDestroy() {
+        if (::microsoftOAuth.isInitialized) microsoftOAuth.dispose()
+        super.onDestroy()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -455,7 +459,7 @@ private fun AccountsScreen(onMicrosoftLogin: () -> Unit) {
         InfoPanel(
             "COFRE SEGURO ANDROID",
             when (secureVaultReady) {
-                true -> "Android Keystore disponível. O cofre AES-GCM está pronto para proteger sessões neste aparelho; nenhuma credencial é criada ou conectada até o login oficial ser integrado. A proteção por hardware depende do dispositivo."
+                true -> "Android Keystore disponível. O cofre AES-GCM está pronto para proteger o token Microsoft após a troca OAuth. A proteção por hardware depende do dispositivo."
                 false -> "O Android Keystore não pôde ser inicializado neste momento. O login remoto permanecerá desativado até o armazenamento seguro funcionar."
                 null -> "Verificando o armazenamento seguro do Android..."
             }
@@ -484,7 +488,7 @@ private fun AccountsScreen(onMicrosoftLogin: () -> Unit) {
         InfoPanel("MOJANG / LEGACY", "Login antigo Mojang não será oferecido como método funcional: a migração para Microsoft terminou em 18 de dezembro de 2023. Contas não migradas não podem concluir a migração oficial.")
         InfoPanel("BEDROCK E CONTAS DE CONSOLE", "Contas Google, Apple, PlayStation e Nintendo podem estar relacionadas à plataforma Bedrock, mas não substituem a autenticação do Minecraft Java. Este cliente Android permanece Java-only, sem ponte Bedrock.")
         InfoPanel("CONTA CENTRAL LUNARHAVENX", "A conta própria será compartilhada entre Android e Windows para sincronizar perfil e preferências. Ela não substitui a conta Microsoft, não concede licença Minecraft e não armazenará senhas ou tokens de jogo.")
-        InfoPanel("ESTADO DA AUTENTICAÇÃO", "Nenhum login remoto está ativo nesta versão. O cofre Android Keystore já está implementado, mas ainda faltam OAuth, validação do perfil e entitlement Java, integração dos provedores e testes reais. Não insira senhas ou tokens nesta tela.")
+        InfoPanel("ESTADO DA AUTENTICAÇÃO", "O fluxo OAuth 2.0 + PKCE já está preparado, mas aguarda o ID público do aplicativo Microsoft e testes reais. A etapa Xbox/XSTS, validação do perfil Minecraft e entitlement Java ainda não foi implementada. Não insira senhas ou tokens nesta tela.")
     }
 }
 
