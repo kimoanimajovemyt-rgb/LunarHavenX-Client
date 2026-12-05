@@ -64,6 +64,8 @@ project(':tests') {
         implementation project(':launcher-core')
         implementation project(':client-core')
         implementation project(':client-legacy-1.8.9')
+        implementation('net.minecraft:launchwrapper:1.12') { transitive = false }
+        implementation 'org.ow2.asm:asm-debug-all:5.0.3'
     }
 
     tasks.register('coreTest', JavaExec) {
