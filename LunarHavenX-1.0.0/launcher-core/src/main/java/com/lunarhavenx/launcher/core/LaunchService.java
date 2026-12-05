@@ -47,7 +47,7 @@ public final class LaunchService {
         Path game = instanceDir();
         Files.createDirectories(game);
         LaunchEngine.Options o = new LaunchEngine.Options();
-        o.java = java; o.gameDir = game; o.nativesDir = natives; o.account = account;
+        o.java = java; o.gameDir = game; o.nativesDir = natives; o.librariesDir = vm.librariesDir(); o.account = account;
         o.ramMb = config.ramMb;
         o.performanceProfile = config.performanceProfile;
         if ("LOW_MEMORY".equals(config.performanceProfile)) o.ramMb = Math.min(o.ramMb, 2048);
