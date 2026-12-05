@@ -18,7 +18,7 @@ android {
         // Client IDs are public identifiers, not secrets. Keep a local Gradle
         // property override for alternate Entra registrations/build environments.
         val microsoftClientId = providers.gradleProperty("MICROSOFT_CLIENT_ID")
-            .orElse("f8cdef31-a31e-4b4a-93e4-5f571e91255a")
+            .orElse("41b6b11d-2779-448d-b220-cf790a8c7f53")
         buildConfigField("String", "MICROSOFT_CLIENT_ID", "\"${microsoftClientId.get()}\"")
     }
 
