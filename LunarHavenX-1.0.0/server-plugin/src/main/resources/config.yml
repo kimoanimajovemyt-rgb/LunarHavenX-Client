@@ -4,6 +4,12 @@ api-root: "https://accounts.example.com/api/yggdrasil/"
 # Tempo máximo para digitar a senha no chat privado interceptado (segundos).
 login-timeout-seconds: 60
 
+# Mostra no TAB a identificação anunciada pelo client (pode ser ocultada por /lhx identity off).
+show-client-identity-in-tab: true
+
+# Aplica o perfil de skin da conta LunarHavenX após a autenticação, para clientes que aceitam o domínio de texturas configurado.
+skin-sync-enabled: true
+
 # Mensagens em português brasileiro.
 messages:
   login-required: "&ePara jogar, autentique sua conta LunarHavenX: &f/lhx login <usuario>"
