@@ -1,4 +1,5 @@
 import com.lunarhavenx.launcher.core.*;
+import com.lunarhavenx.client.core.*;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.OfflineAuth;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
@@ -160,6 +161,48 @@ public class CoreTests {
         LauncherConfig c2 = LauncherConfig.load(tmp);
         eq(c2.ramMb, 4096, "config persiste RAM");
         eq(c2.minecraftVersion, "1.21.1", "config persiste versão do Minecraft");
+
+        System.out.println("LHX Client Core PvP");
+        PvpMetrics metrics = new PvpMetrics();
+        metrics.recordClick(PvpMetrics.MouseButton.LEFT, 100L);
+        metrics.recordClick(PvpMetrics.MouseButton.LEFT, 450L);
+        metrics.recordClick(PvpMetrics.MouseButton.RIGHT, 500L);
+        metrics.setFps(144);
+        metrics.setPingMs(38);
+        metrics.setKeyPressed(PvpMetrics.Key.FORWARD, true);
+        PvpMetrics.Snapshot snapshot = metrics.snapshot(999L);
+        eq(snapshot.leftCps(), 2, "CPS esquerdo janela de 1 segundo");
+        eq(snapshot.rightCps(), 1, "CPS direito");
+        eq(snapshot.fps(), 144, "FPS recebido do adaptador");
+        eq(snapshot.pingMs(), 38, "ping recebido do adaptador");
+        check(snapshot.pressedKeys().contains(PvpMetrics.Key.FORWARD), "tecla pressionada registrada");
+        eq(metrics.snapshot(1450L).leftCps(), 0, "CPS expira após 1 segundo");
+        metrics.setPingMs(-20);
+        eq(metrics.snapshot(1450L).pingMs(), -1, "ping desconhecido normalizado");
+
+        HudModuleRegistry hudRegistry = BuiltinHudModules.createRegistry();
+        eq(hudRegistry.size(), 8, "oito módulos PvP nativos registrados");
+        check(hudRegistry.get("cps") != null, "módulo CPS disponível");
+        boolean duplicateModuleRejected = false;
+        try { hudRegistry.register(hudRegistry.get("cps")); }
+        catch (IllegalArgumentException e) { duplicateModuleRejected = true; }
+        check(duplicateModuleRejected, "IDs duplicados de HUD rejeitados");
+
+        ClientSettings clientSettings = new ClientSettings();
+        clientSettings.setHudScale(180);
+        clientSettings.setHudOpacity(5);
+        clientSettings.setAccentColor("#12abef");
+        clientSettings.setModuleEnabled("cps", false);
+        eq(clientSettings.getHudScale(), 150, "escala limitada");
+        eq(clientSettings.getHudOpacity(), 10, "opacidade limitada");
+        eq(clientSettings.getAccentColor(), "#12ABEF", "cor normalizada");
+        check(!clientSettings.isModuleEnabled(hudRegistry.get("cps")), "módulo pode ser desativado");
+        ClientSettingsStore settingsStore = new ClientSettingsStore(tmp.resolve("lhx-client"));
+        settingsStore.save(clientSettings);
+        ClientSettings loadedClientSettings = settingsStore.load();
+        eq(loadedClientSettings.getHudScale(), 150, "escala persistida");
+        eq(loadedClientSettings.getAccentColor(), "#12ABEF", "cor persistida");
+        check(!loadedClientSettings.isModuleEnabled(hudRegistry.get("cps")), "estado do módulo persistido");
 
         System.out.println("\n" + passed + " ok, " + failures + " falhas");
         System.exit(failures == 0 ? 0 : 1);
