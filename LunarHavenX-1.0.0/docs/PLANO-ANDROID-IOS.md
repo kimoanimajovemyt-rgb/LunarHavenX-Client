@@ -1,12 +1,40 @@
-# Próximas etapas
+# Plano Android e iOS — LunarHavenX independente
 
-## Android (etapa 4 — base aprovada; APK ainda não validado)
-O launcher Android será um app separado, derivado do Zalith Launcher 2 e fixado como submódulo em launcher-android/upstream. A licença oficial é GPL-3.0 com termos adicionais: nome distinto (sem “ZalithLauncher”/“ZL”), indicação visível de versão modificada não oficial, preservação dos avisos de copyright e sem copiar os documentos proprietários de Termos/Privacidade. O Android não reutiliza a interface Swing do PC nem o processo de runtime de desktop do launcher-core; o reuso de lógica pura fica para uma etapa posterior.
+## Android
 
-O workflow Android compila somente um APK debug, removendo do checkout temporário os keystores/propriedades de assinatura do upstream e usando a assinatura debug padrão. Não há chave de release, OAuth Microsoft do LunarHavenX configurado nem teste em aparelho real. Um Actions verde comprova compilação, não login nem jogo funcional. O plano de teste real continua incluindo ARM64, GPU/renderizador, controles de toque/gamepad e Forge 1.8.9.
+O aplicativo Android em \`LunarHavenX-Android/\` é nativo, escrito em Kotlin/Jetpack Compose e independente do Zalith Launcher. Não deve usar o Zalith como código-base, dependência obrigatória ou identidade visual.
 
-## Migração do cliente (etapa 5)
-Aplicar a arte de menu/loading nova nas classes GuiLunarMainMenu/GuiLunarLoading; corrigir a limitação do "72%" fixo (barra real); gamepad e módulos novos. Cada item testado dentro do jogo antes de ser listado como pronto.
+### Estado atual
+- App nativo com navegação Início, Versões, Contas e Ajustes.
+- Consulta do manifesto oficial do Minecraft para listar versões release.
+- Workflow de APK debug.
+- MinSdk 26 e toolchain Java 17.
+- O perfil offline salvo localmente é apenas metadado; ainda não autentica uma sessão do jogo.
+- A tela de memória é diagnóstico Android, não reserva memória para o Minecraft.
 
-## iOS (etapa 8)
-Limitações: a Apple proíbe JIT em apps comuns (distribuição pela App Store), não há JVM oficial para iOS e o Minecraft Java depende de OpenGL (descontinuado no iOS; teria que ser traduzido para Metal). Viável só como experimento via sideload/TestFlight com JVM interpretada + camada GL→Metal, com desempenho baixo. **Não há compatibilidade iOS.**
+### Trabalho necessário
+1. Download/instalação de manifests, bibliotecas, assets e natives.
+2. Runtime Java compatível com Android.
+3. Renderização/LWJGL e tradução gráfica adequadas ao dispositivo.
+4. Inicialização vanilla independente de Forge/Fabric.
+5. OAuth Microsoft e provedores adicionais com armazenamento seguro de sessão.
+6. Skin Manager, controles touch/gamepad e perfis reais de desempenho.
+7. Testes separados por ABI; declarar uma ABI no Gradle não fornece automaticamente bibliotecas nativas para ela.
+
+O botão de iniciar jogo deve permanecer indisponível até que o runtime, autenticação, downloads e renderização estejam integrados e testados.
+
+## iOS/iPadOS
+
+### Primeira entrega viável
+Criar um app complementar Swift/SwiftUI para:
+- entrar na conta LunarHavenX;
+- gerenciar perfil, preferências e skins;
+- consultar dispositivos/instâncias e estado da conta;
+- preparar configurações que serão sincronizadas com os outros clientes.
+
+### Cliente Java
+Um cliente Java Edition completo no iOS é uma pesquisa de viabilidade separada. Exige avaliar runtime Java, restrições de execução/JIT, renderização Metal, APIs gráficas e regras de distribuição da Apple. Não existe implementação jogável no repositório neste momento. Não prometer APK equivalente no iOS, nem afirmar que um app complementar executa Minecraft Java.
+
+## Regra de publicação
+
+Um app complementar iOS não deve ser anunciado como cliente de jogo. A versão Java iOS só será considerada suportada após protótipo funcional, revisão de políticas, testes em hardware real e validação de desempenho.
