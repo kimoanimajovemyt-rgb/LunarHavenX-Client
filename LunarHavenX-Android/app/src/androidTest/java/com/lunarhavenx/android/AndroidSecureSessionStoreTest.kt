@@ -33,7 +33,7 @@ class AndroidSecureSessionStoreTest {
 
         assertArrayEquals(payload, run {
             store.save(payload)
-            store.read()
+            store.read()!!
         })
         val encryptedFile = java.io.File(context.noBackupFilesDir, "lhx-auth/session-v1.bin")
         assertTrueFileExists(encryptedFile)
