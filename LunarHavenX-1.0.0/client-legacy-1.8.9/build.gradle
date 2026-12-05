@@ -1,0 +1,11 @@
+plugins {
+    id 'java-library'
+}
+
+description = 'Java 8 compatibility bridge for the LunarHavenX Minecraft 1.8.9 adapter.'
+
+// Este módulo é isolado do Client Core moderno e gera bytecode compatível com Java 8.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 8
+}
