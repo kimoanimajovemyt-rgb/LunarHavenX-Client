@@ -261,27 +261,27 @@ shutil.copy2(banner_source, drawable / "lhx_banner.jpg")
 adaptive = res / "mipmap-anydpi-v26"
 adaptive.mkdir(parents=True, exist_ok=True)
 (adaptive / "ic_launcher.xml").write_text(
-    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
-    '    <background><color android:color="#080D28"/></background>\\n'
-    '    <foreground><inset android:drawable="@drawable/lhx_icon" android:inset="12%"/></foreground>\\n'
-    '</adaptive-icon>\\n',
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <background><color android:color="#080D28"/></background>\n'
+    '    <foreground><inset android:drawable="@drawable/lhx_icon" android:inset="12%"/></foreground>\n'
+    '</adaptive-icon>\n',
     encoding="utf-8",
 )
 (adaptive / "ic_launcher_round.xml").write_text(
-    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
-    '    <background><color android:color="#080D28"/></background>\\n'
-    '    <foreground><inset android:drawable="@drawable/lhx_icon" android:inset="12%"/></foreground>\\n'
-    '</adaptive-icon>\\n',
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <background><color android:color="#080D28"/></background>\n'
+    '    <foreground><inset android:drawable="@drawable/lhx_icon" android:inset="12%"/></foreground>\n'
+    '</adaptive-icon>\n',
     encoding="utf-8",
 )
 # The banner is part of the same Compose header used on Android.
 screen = main_screen.read_text(encoding="utf-8")
 screen = screen.replace(
     'import androidx.compose.ui.graphics.Color',
-    'import androidx.compose.ui.graphics.Color\\nimport androidx.compose.ui.res.painterResource\\nimport androidx.compose.ui.layout.ContentScale',
+    'import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.res.painterResource\nimport androidx.compose.ui.layout.ContentScale',
     1,
 )
-banner_anchor = '            Surface(\\n                modifier = Modifier\\n                    .fillMaxWidth()\\n                    .padding(horizontal = 12.dp, vertical = 6.dp),'
+banner_anchor = '            Surface(\n                modifier = Modifier\n                    .fillMaxWidth()\n                    .padding(horizontal = 12.dp, vertical = 6.dp),'
 if screen.count(banner_anchor) != 1:
     raise SystemExit("Cabeçalho LunarHavenX não encontrado para inserir banner oficial")
 banner_widget = '''            Image(
