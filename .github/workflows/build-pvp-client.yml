@@ -5,6 +5,10 @@ on:
     branches: [dev/launcher]
     paths:
       - "LunarHavenX-1.0.0/client-fabric-1.21.1/**"
+      - "LunarHavenX-1.0.0/client-core/**"
+      - "LunarHavenX-1.0.0/tests/**"
+      - "LunarHavenX-1.0.0/settings.gradle"
+      - "LunarHavenX-1.0.0/build.gradle"
       - ".github/workflows/build-pvp-client.yml"
 permissions:
   contents: read
@@ -33,3 +37,21 @@ jobs:
           path: LunarHavenX-1.0.0/client-fabric-1.21.1/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
+
+  build-native-client-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Build LHX native client core and run offline tests
+        run: gradle -p LunarHavenX-1.0.0 --no-daemon :client-core:build :tests:coreTest
