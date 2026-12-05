@@ -19,7 +19,7 @@ import java.util.zip.ZipInputStream;
 /** Gerencia runtimes Temurin compatíveis com cada geração do Minecraft. */
 public final class JavaRuntime {
     private JavaRuntime() { }
-    private static final Pattern VERSION = Pattern.compile("version \\"([^\\"]+)\\"");
+    private static final Pattern VERSION = Pattern.compile("version \"([^\"]+)\"");
 
     public static int parseMajor(String output) {
         Matcher m = VERSION.matcher(output == null ? "" : output);
