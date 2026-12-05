@@ -103,13 +103,13 @@ class MainActivity : ComponentActivity() {
                 onPrimary = Space,
                 onBackground = Color.White,
                 onSurface = Color.White
-            )) { LunarHavenXApp(gamepadInput) { beginMicrosoftLogin() } }
+            )) { LunarHavenXApp(gamepadInput, microsoftOAuth) { beginMicrosoftLogin() } }
         }
     }
 }
 
 @Composable
-private fun LunarHavenXApp(gamepadInput: GamepadInputState, onMicrosoftLogin: () -> Unit) {
+private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: MicrosoftOAuthClient, onMicrosoftLogin: () -> Unit) {
     val context = LocalContext.current
     val versionPreferences = remember { context.getSharedPreferences("lhx_versions", Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf("Início") }
@@ -161,7 +161,7 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, onMicrosoftLogin: ()
                             selectedTab = "Início"
                         }
                     )
-                    "Contas" -> AccountsScreen(onMicrosoftLogin)
+                    "Contas" -> AccountsScreen(microsoftOAuth, onMicrosoftLogin)
                     "Configurações" -> MemorySettingsScreen()
                     "Controles" -> ControllerScreen(gamepadInput) { selectedTab = "Controles touch" }
                     "Controles touch" -> MobileControlsScreen { selectedTab = "Controles" }
@@ -390,12 +390,14 @@ private fun VersionsScreen(
 }
 
 @Composable
-private fun AccountsScreen(onMicrosoftLogin: () -> Unit) {
+private fun AccountsScreen(microsoftOAuth: MicrosoftOAuthClient, onMicrosoftLogin: () -> Unit) {
     val context = LocalContext.current
     var secureVaultReady by remember { mutableStateOf<Boolean?>(null) }
+    var savedSession by remember { mutableStateOf<MinecraftSessionRepository.SessionSummary?>(null) }
     LaunchedEffect(context) {
-        secureVaultReady = withContext(Dispatchers.IO) {
-            AndroidSecureSessionStore(context).isAvailable()
+        withContext(Dispatchers.IO) {
+            secureVaultReady = AndroidSecureSessionStore(context).isAvailable()
+            savedSession = microsoftOAuth.getSavedMinecraftSession()
         }
     }
     val preferences = remember { context.getSharedPreferences("lhx_profile", Context.MODE_PRIVATE) }
@@ -424,6 +426,26 @@ private fun AccountsScreen(onMicrosoftLogin: () -> Unit) {
                     Button(onClick = { preferences.edit().remove("offline_username").apply(); savedUsername = null; username = ""; message = "Perfil offline removido." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelLight)) { Text("Remover perfil") }
                 }
                 message?.let { Text(it, color = Cyan, fontSize = 11.sp) }
+            }
+        }
+        savedSession?.let { session ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, Line),
+                colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("SESSÃO MINECRAFT PROTEGIDA", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Perfil: ${session.profileName}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Licença Minecraft Java confirmada • Token guardado no Android Keystore.",
+                        color = Muted, fontSize = 11.sp)
+                    Button(onClick = {
+                        microsoftOAuth.clearMinecraftSession()
+                        savedSession = null
+                        message = "Sessão Minecraft removida deste aparelho."
+                    }, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = PanelLight)) {
+                        Text("Sair da sessão Minecraft")
+                    }
+                }
             }
         }
         InfoPanel(
