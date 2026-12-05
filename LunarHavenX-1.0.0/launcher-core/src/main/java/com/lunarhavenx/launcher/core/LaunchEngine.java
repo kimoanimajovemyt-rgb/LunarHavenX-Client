@@ -24,6 +24,7 @@ public final class LaunchEngine {
         public Path java;
         public Path gameDir;
         public Path nativesDir;
+        public Path librariesDir;
         public Path authlibInjector;
         public String authlibInjectorServer;
         public Account account;
@@ -57,7 +58,7 @@ public final class LaunchEngine {
         v.put("natives_directory", o.nativesDir.toString());
         v.put("launcher_name", BRAND);
         v.put("launcher_version", LAUNCHER_VERSION);
-        v.put("library_directory", r.classpath.isEmpty() ? "" : o.gameDir.toString());
+        v.put("library_directory", o.librariesDir == null ? o.gameDir.resolve("libraries").toString() : o.librariesDir.toString());
         v.put("classpath_separator", java.io.File.pathSeparator);
         StringBuilder cp = new StringBuilder();
         for (String s : VersionManager.classpathStrings(r)) {
