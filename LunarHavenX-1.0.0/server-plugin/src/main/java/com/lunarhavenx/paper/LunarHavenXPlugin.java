@@ -153,9 +153,7 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
                 String profileName = profile.get("name").getAsString();
                 if (profileName.equalsIgnoreCase(username)) {
                     // O nome do perfil precisa coincidir com o nick que entrou no servidor.
-                    Player player = getServer().getPlayer(playerId);
-                    if (player != null && player.getName().equalsIgnoreCase(profileName)) success = true;
-                    else reason = "Minecraft name and account profile do not match";
+                    success = true;
                 } else reason = "Account profile name does not match";
             } else {
                 reason = "Account API returned HTTP " + response.statusCode();
@@ -174,7 +172,7 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
             authenticating.remove(playerId);
             Player player = getServer().getPlayer(playerId);
             if (player == null) return;
-            if (authenticatedResult) {
+            if (authenticatedResult && player.getName().equalsIgnoreCase(username)) {
                 authenticated.add(playerId);
                 player.sendMessage(color("&aConta LunarHavenX autenticada. Bom jogo!"));
             } else {
