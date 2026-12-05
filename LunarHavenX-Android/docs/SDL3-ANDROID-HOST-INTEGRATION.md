@@ -2,29 +2,35 @@
 
 ## Incremento 0.3.0 — vínculo nativo verificável
 
-O AAR fixado do Amethyst não contém Prefab nem headers SDL3, então não é possível usar find_package(SDL3 REQUIRED CONFIG) com esse artefato. O projeto agora usa um alvo CMake importado apontando para a biblioteca SDL3 extraída do AAR para a ABI em compilação.
+O AAR fixado do Amethyst não contém Prefab nem headers SDL3, então não é possível usar find_package(SDL3 REQUIRED CONFIG) com esse artefato. O projeto usa um alvo CMake importado apontando para a biblioteca SDL3 extraída do AAR para a ABI em compilação.
 
-O script scripts/download-pinned-sdl-aar.sh agora:
+O script scripts/download-pinned-sdl-aar.sh:
 
-- baixa o AAR do commit upstream imutável e verifica tamanho, Git blob SHA e integridade ZIP;
-- extrai as bibliotecas nativas de cada ABI para engine-bridge/build/sdl-aar/jniLibs/<ABI>/;
+- baixa o AAR de um commit upstream imutável e verifica tamanho, Git blob SHA e integridade ZIP;
+- extrai as bibliotecas nativas para engine-bridge/build/sdl-aar/jniLibs/<ABI>/;
 - falha se libSDL3.so estiver ausente em qualquer uma das quatro ABIs.
 
-O CMake importa a biblioteca SDL3 correspondente a ANDROID_ABI e vincula lunarhavenx_engine diretamente a ela. A ponte JNI consulta SDL_GetVersion() pelo vínculo nativo e o teste instrumentado exige SDL 3.4.12 (3004012). O AAR original continua como dependência do aplicativo, preservando o empacotamento nativo e os arquivos de licença sem duplicar bibliotecas em dois módulos.
+O CMake importa a biblioteca SDL3 correspondente a ANDROID_ABI e vincula lunarhavenx_engine diretamente a ela. A ponte JNI consulta SDL_GetVersion() pelo vínculo nativo e o teste instrumentado exige SDL 3.4.12 (3004012).
+
+## Incremento 0.4.0 — estado do ciclo de vida Android
+
+Sdl3HostController agora possui transições explícitas para retomada, pausa, parada e destruição do host. O encaminhamento de toque, teclado e movimento fica bloqueado a menos que o host esteja retomado e exista uma superfície válida. A destruição é terminal para aquela instância: não permite reativação nem anexação de uma nova superfície.
+
+O alvo recebe notificações de lifecycle e deve encaminhá-las à thread proprietária do SDL. As transições são idempotentes e cobertas por testes unitários sem depender de um dispositivo.
 
 ## O que esta etapa comprova
 
-- O código nativo do LunarHavenX tem dependência de link explícita com SDL3, não apenas uma busca por símbolos via dlopen.
-- A versão realmente carregada pode ser consultada antes de SDL_Init.
-- A compilação falha cedo se o script não tiver preparado a biblioteca SDL3 da ABI solicitada.
+- O vínculo nativo com SDL3 e a versão carregada são verificáveis.
+- As regras de lifecycle e a barreira de entrada estão modeladas e testadas.
+- A perda da superfície, pausa, parada e destruição do host bloqueiam entrada até uma retomada válida.
 
 ## Limites que permanecem
 
-Este incremento não chama SDL_Init ou SDL_Quit, não cria uma janela SDL, não inicia EGL/OpenGL, não encaminha eventos e não inicia JVM/LWJGL/Minecraft. A ponte Android ainda não está ligada ao ciclo de vida da SDLActivity e da superfície do jogo. O botão JOGAR deve permanecer bloqueado.
+Este incremento ainda não conecta Sdl3HostController à SDLActivity ou à Activity principal. Não chama SDL_Init/SDL_Quit, não cria janela SDL, não inicia EGL/OpenGL, não converte pacotes de entrada em eventos SDL reais e não inicia JVM/LWJGL/Minecraft. A classe SDLActivity não deve ser lançada ainda, pois o ponto de entrada nativo SDL_main do jogo ainda não existe. O botão JOGAR deve permanecer bloqueado.
 
 ## Próxima implementação
 
-1. Portar o host Java SDL 3.4.12 seletivamente, preservando o ciclo de vida Android sem copiar dependências específicas do Pojav.
-2. Conectar a superfície Android existente ao backend SDL sem criar uma segunda superfície concorrente.
-3. Implementar o alvo SDL que inicializa e encerra corretamente, tratando pause/resume e perda de foco.
-4. Depois disso, encaminhar eventos reais e validar o contexto gráfico antes de integrar LWJGL/JVM.
+1. Criar um host Activity específico que utilize o ciclo de vida SDL 3.4.12 e a superfície gerenciada pelo SDL.
+2. Exportar e testar um ponto de entrada nativo SDL_main real, sem inicialização fictícia.
+3. Conectar pausa/retomada e criação/destruição da janela no mesmo thread proprietário do SDL.
+4. Validar EGL/OpenGL e o encerramento limpo antes de encaminhar eventos e integrar LWJGL/JVM.

@@ -7,13 +7,19 @@ import org.junit.Test
 
 class SdlHostLifecycleStateTest {
     @Test
-    fun inputIsBlockedUntilSurfaceIsCreated() {
+    fun inputIsBlockedUntilSurfaceIsCreatedAndHostResumed() {
         val state = SdlHostLifecycleState()
 
         assertFalse(state.hasSurface)
+        assertFalse(state.canForwardInput)
         assertFalse(state.updateSize(1280, 720))
         assertEquals(0, state.width)
         assertEquals(0, state.height)
+
+        state.beginSurface()
+        assertFalse(state.canForwardInput)
+        state.resumeHost()
+        assertTrue(state.canForwardInput)
     }
 
     @Test
@@ -52,5 +58,39 @@ class SdlHostLifecycleStateTest {
         assertFalse(state.hasSurface)
         assertEquals(0, state.width)
         assertEquals(0, state.height)
+    }
+
+    @Test
+    fun pauseAndStopBlockInputUntilTheHostResumes() {
+        val state = SdlHostLifecycleState()
+        state.beginSurface()
+        state.resumeHost()
+        assertTrue(state.canForwardInput)
+
+        assertTrue(state.pauseHost())
+        assertFalse(state.canForwardInput)
+        assertFalse(state.pauseHost())
+
+        assertTrue(state.resumeHost())
+        assertTrue(state.canForwardInput)
+        assertTrue(state.stopHost())
+        assertFalse(state.canForwardInput)
+        assertFalse(state.stopHost())
+        assertTrue(state.resumeHost())
+        assertTrue(state.canForwardInput)
+    }
+
+    @Test
+    fun destroyedHostCannotResumeOrAcceptNewSurface() {
+        val state = SdlHostLifecycleState()
+        state.beginSurface()
+        state.resumeHost()
+
+        assertTrue(state.destroyHost())
+        assertFalse(state.destroyHost())
+        assertFalse(state.canForwardInput)
+        assertFalse(state.resumeHost())
+        assertFalse(state.beginSurface())
+        assertFalse(state.updateSize(800, 600))
     }
 }
