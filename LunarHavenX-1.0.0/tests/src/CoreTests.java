@@ -2,6 +2,7 @@ import com.lunarhavenx.launcher.core.*;
 import com.lunarhavenx.client.core.*;
 import com.lunarhavenx.legacy.LegacyPvpSnapshot;
 import com.lunarhavenx.legacy.LegacyBridgeCodec;
+import com.lunarhavenx.legacy.LegacyBridgeChannel;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.OfflineAuth;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
@@ -220,6 +221,28 @@ public class CoreTests {
             new LegacyPvpSnapshot(99999, 10, 1, 1, 0, 0, 64, 0, 20, 0, 0, 1);
         } catch (IllegalArgumentException expected) { invalidSnapshotRejected = true; }
         check(invalidSnapshotRejected, "bridge rejeita métricas fora do intervalo");
+
+        try {
+            java.io.ByteArrayOutputStream framedBytes = new java.io.ByteArrayOutputStream();
+            LegacyBridgeChannel sender = new LegacyBridgeChannel(
+                    new java.io.ByteArrayInputStream(new byte[0]), framedBytes);
+            sender.send(legacySnapshot);
+            LegacyBridgeChannel receiver = new LegacyBridgeChannel(
+                    new java.io.ByteArrayInputStream(framedBytes.toByteArray()),
+                    new java.io.ByteArrayOutputStream());
+            LegacyPvpSnapshot framed = receiver.receive();
+            eq(framed.getFps(), 144, "pipe preserva snapshot");
+            eq(receiver.receive(), null, "pipe identifica encerramento limpo");
+        } catch (java.io.IOException error) {
+            check(false, "framing do pipe: " + error.getMessage());
+        }
+        boolean invalidFrameRejected = false;
+        try {
+            byte[] badFrame = new byte[] {0, 0, 1, 0};
+            new LegacyBridgeChannel(new java.io.ByteArrayInputStream(badFrame),
+                    new java.io.ByteArrayOutputStream()).receive();
+        } catch (java.io.IOException expected) { invalidFrameRejected = true; }
+        check(invalidFrameRejected, "pipe rejeita frame acima do limite");
 
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
