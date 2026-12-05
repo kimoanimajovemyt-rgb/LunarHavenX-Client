@@ -1,94 +1,149 @@
 package com.lunarhavenx.android
 
+import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import net.openid.appauth.AuthorizationRequest
-import net.openid.appauth.AuthorizationResponse
-import net.openid.appauth.AuthorizationService
-import net.openid.appauth.AuthorizationServiceConfiguration
-import net.openid.appauth.ResponseTypeValues
-import org.json.JSONObject
-import java.security.MessageDigest
-import java.security.SecureRandom
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Base64
+import com.microsoft.identity.client.AcquireTokenParameters
+import com.microsoft.identity.client.AuthenticationCallback
+import com.microsoft.identity.client.IAuthenticationResult
+import com.microsoft.identity.client.IMultipleAccountPublicClientApplication
+import com.microsoft.identity.client.IPublicClientApplication
+import com.microsoft.identity.client.PublicClientApplication
+import com.microsoft.identity.client.exception.MsalException
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
 
 /**
- * Microsoft authorization-code flow for a public Android client.
- * AppAuth creates the browser authorization request; PKCE S256 is explicit.
- * This class does not claim Minecraft/Xbox authentication or entitlement.
+ * Uses Microsoft's supported Android MSAL SDK. MSAL performs the browser-based
+ * OAuth 2.0 authorization-code flow with PKCE and manages its own refresh cache.
+ * The encrypted app vault keeps only the short-lived Xbox-scoped access token
+ * needed by the next Minecraft authentication stage.
  */
 class MicrosoftOAuthClient(context: Context) {
     private val appContext = context.applicationContext
-    private val authorizationService = AuthorizationService(context)
     private val sessionStore = AndroidSecureSessionStore(appContext)
 
-    fun createAuthorizationIntent(): Intent {
-        check(isConfigured) { "Microsoft public client ID is not configured." }
-        val verifier = randomUrlSafe(32)
-        val challenge = Base64.encodeToString(
-            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
-            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
-        )
-        val config = AuthorizationServiceConfiguration(
-            Uri.parse(AUTHORIZATION_ENDPOINT),
-            Uri.parse(TOKEN_ENDPOINT)
-        )
-        val request = AuthorizationRequest.Builder(
-            config,
-            BuildConfig.MICROSOFT_CLIENT_ID,
-            ResponseTypeValues.CODE,
-            REDIRECT_URI
-        )
-            .setScope(SCOPES)
-            .setCodeVerifier(verifier, challenge, "S256")
-            .setNonce(randomUrlSafe(24))
-            .build()
-        return authorizationService.getAuthorizationRequestIntent(request)
-    }
-
-    fun exchange(
-        response: AuthorizationResponse,
+    fun signIn(
+        activity: Activity,
         callback: (success: Boolean, message: String) -> Unit
     ) {
-        authorizationService.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, exception ->
-            if (tokenResponse == null || tokenResponse.accessToken.isNullOrBlank()) {
-                callback(false, "A Microsoft não retornou um token válido. Tente novamente.")
-                return@performTokenRequest
-            }
-            Thread({
-                runCatching {
-                    val payload = JSONObject(tokenResponse.jsonSerializeString())
-                    require(payload.has("access_token")) { "Token response is incomplete." }
-                    sessionStore.save(payload.toString().toByteArray(Charsets.UTF_8))
-                }.onSuccess {
-                    callback(true, "Token Microsoft recebido e protegido pelo Android Keystore. A validação Minecraft ainda não foi concluída.")
-                }.onFailure {
-                    callback(false, "Não foi possível proteger a sessão neste aparelho. Nenhuma sessão foi mantida.")
+        if (!isConfigured) {
+            callback(false, "O ID público do aplicativo Microsoft ainda não foi configurado.")
+            return
+        }
+
+        val configFile = runCatching { createMsalConfigFile() }.getOrElse {
+            callback(false, "Não foi possível preparar a configuração segura do login Microsoft.")
+            return
+        }
+
+        PublicClientApplication.createMultipleAccountPublicClientApplication(
+            appContext,
+            configFile,
+            object : IPublicClientApplication.IMultipleAccountApplicationCreatedListener {
+                override fun onCreated(application: IMultipleAccountPublicClientApplication) {
+                    val parameters = AcquireTokenParameters.Builder()
+                        .startAuthorizationFromActivity(activity)
+                        .withScopes(listOf(XBOX_SCOPE))
+                        .withCallback(object : AuthenticationCallback {
+                            override fun onSuccess(authenticationResult: IAuthenticationResult) {
+                                val accessToken = authenticationResult.accessToken
+                                if (accessToken.isNullOrBlank()) {
+                                    callback(false, "A Microsoft não retornou um token de acesso válido.")
+                                    return
+                                }
+                                Thread({
+                                    runCatching {
+                                        val payload = JSONObject()
+                                            .put("provider", "microsoft")
+                                            .put("access_token", accessToken)
+                                            .put("expires_at_epoch_ms", authenticationResult.expiresOn?.time ?: 0L)
+                                            .put("tenant_id", authenticationResult.tenantId ?: "")
+                                            .put("account_id", authenticationResult.account?.id ?: "")
+                                        sessionStore.save(payload.toString().toByteArray(Charsets.UTF_8))
+                                    }.onSuccess {
+                                        callback(true, "Conta Microsoft autenticada. Token protegido pelo Android Keystore. Ainda falta validar Xbox/XSTS e a licença Minecraft Java.")
+                                    }.onFailure {
+                                        callback(false, "Não foi possível proteger a sessão neste aparelho. Nenhum token foi mantido pelo LunarHavenX.")
+                                    }
+                                }, "LunarHavenX-MSAL-Session").start()
+                            }
+
+                            override fun onError(exception: MsalException) {
+                                callback(false, "A autenticação Microsoft falhou. Confira a configuração do aplicativo e tente novamente.")
+                            }
+
+                            override fun onCancel() {
+                                callback(false, "Login Microsoft cancelado.")
+                            }
+                        })
+                        .build()
+                    application.acquireToken(parameters)
                 }
-            }, "LunarHavenX-SessionStore").start()
+
+                override fun onError(exception: MsalException) {
+                    callback(false, "Não foi possível inicializar a autenticação Microsoft neste aparelho.")
+                }
+            }
+        )
+    }
+
+    private fun createMsalConfigFile(): File {
+        val redirectUri = "msauth://${appContext.packageName}/${getSigningCertificateHash()}"
+        val authority = JSONObject()
+            .put("type", "AAD")
+            .put(
+                "audience",
+                JSONObject().put("type", "AzureADandPersonalMicrosoftAccount")
+            )
+            .put("default", true)
+        val config = JSONObject()
+            .put("client_id", BuildConfig.MICROSOFT_CLIENT_ID)
+            .put("redirect_uri", redirectUri)
+            .put("broker_redirect_uri_registered", false)
+            .put("authorities", JSONArray().put(authority))
+            .put(
+                "logging",
+                JSONObject()
+                    .put("pii_enabled", false)
+                    .put("log_level", "ERROR")
+                    .put("logcat_enabled", false)
+            )
+
+        return File(appContext.noBackupFilesDir, "msal-config.json").apply {
+            writeText(config.toString(), Charsets.UTF_8)
         }
     }
 
-    fun dispose() {
-        authorizationService.dispose()
+    @Suppress("DEPRECATION")
+    private fun getSigningCertificateHash(): String {
+        val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            appContext.packageManager.getPackageInfo(
+                appContext.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES
+            )
+        } else {
+            appContext.packageManager.getPackageInfo(
+                appContext.packageName,
+                PackageManager.GET_SIGNATURES
+            )
+        }
+        val certificateBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            packageInfo.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+        } else {
+            packageInfo.signatures?.firstOrNull()?.toByteArray()
+        } ?: error("Signing certificate unavailable.")
+        val digest = MessageDigest.getInstance("SHA").digest(certificateBytes)
+        return Base64.encodeToString(digest, Base64.NO_WRAP)
     }
 
     companion object {
-        const val REDIRECT_URI = "com.lunarhavenx.android://oauth2redirect"
-        const val SCOPES = "openid profile offline_access XboxLive.signin"
-        private const val AUTHORIZATION_ENDPOINT = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"
-        private const val TOKEN_ENDPOINT = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
+        private const val XBOX_SCOPE = "XboxLive.signin"
         val isConfigured: Boolean
             get() = BuildConfig.MICROSOFT_CLIENT_ID.isNotBlank()
-
-        private fun randomUrlSafe(bytes: Int): String {
-            val value = ByteArray(bytes)
-            SecureRandom().nextBytes(value)
-            return Base64.encodeToString(
-                value,
-                Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
-            )
-        }
     }
 }
