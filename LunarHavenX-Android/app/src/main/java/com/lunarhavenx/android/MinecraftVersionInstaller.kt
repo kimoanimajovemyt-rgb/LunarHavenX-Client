@@ -174,13 +174,9 @@ internal class MinecraftVersionInstaller(
     }
 
     private fun download(task: DownloadTask) {
-        val connection = connectionFactory(URL(requireAllowedUrl(task.url)))
+        val connection = openGetConnection(task.url)
         val temporary = File(task.destination.parentFile, task.destination.name + ".part")
         try {
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
-            connection.requestMethod = "GET"
-            connection.instanceFollowRedirects = false
             val status = connection.responseCode
             if (status !in 200..299) throw InstallException("Download recusado (HTTP $status).")
             val declaredLength = connection.contentLengthLong
@@ -222,12 +218,8 @@ internal class MinecraftVersionInstaller(
     }
 
     private fun getJson(address: String): JSONObject {
-        val connection = connectionFactory(URL(requireAllowedUrl(address)))
+        val connection = openGetConnection(address)
         try {
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
-            connection.requestMethod = "GET"
-            connection.instanceFollowRedirects = false
             if (connection.responseCode !in 200..299) throw InstallException("Falha ao consultar metadados oficiais.")
             val bytes = connection.inputStream.use { input ->
                 val output = java.io.ByteArrayOutputStream()
@@ -246,6 +238,27 @@ internal class MinecraftVersionInstaller(
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun openGetConnection(address: String): HttpURLConnection {
+        var current = URL(requireAllowedUrl(address))
+        repeat(MAX_REDIRECTS + 1) { attempt ->
+            val connection = connectionFactory(current)
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
+            connection.readTimeout = READ_TIMEOUT_MS
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = false
+            val status = connection.responseCode
+            if (status !in REDIRECT_CODES) return connection
+            val location = connection.getHeaderField("Location")
+            connection.disconnect()
+            if (attempt == MAX_REDIRECTS || location.isNullOrBlank()) {
+                throw InstallException("Redirecionamento de download inválido ou excessivo.")
+            }
+            current = URL(current, location)
+            requireAllowedUrl(current.toString())
+        }
+        throw InstallException("Não foi possível abrir a origem oficial do Minecraft.")
     }
 
     private fun isAllowedByRules(rules: org.json.JSONArray?): Boolean {
@@ -313,6 +326,8 @@ internal class MinecraftVersionInstaller(
         private const val MAX_METADATA_BYTES = 8 * 1024 * 1024
         private const val MAX_FILE_BYTES = 256L * 1024 * 1024
         private const val DOWNLOAD_THREADS = 4
+        private const val MAX_REDIRECTS = 5
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
         private val ALLOWED_HOSTS = setOf(
             "piston-meta.mojang.com",
             "piston-data.mojang.com",
