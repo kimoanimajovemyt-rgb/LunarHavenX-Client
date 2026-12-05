@@ -105,7 +105,10 @@ public final class MicrosoftAuth {
         if (!xbl.ok()) throw new AuthException("Falha no Xbox Live: " + describe(xbl));
         Object xj = Json.parse(xbl.body);
         String xblToken = Json.str(xj, "Token");
-        String uhs = Json.str(Json.list(Json.path(xj, "DisplayClaims", "xui")).get(0), "uhs");
+        Object xboxClaims = Json.list(Json.path(xj, "DisplayClaims", "xui")).get(0);
+        String uhs = Json.str(xboxClaims, "uhs");
+        String xboxXuid = Json.str(xboxClaims, "xid");
+        String bedrockGamertag = Json.str(xboxClaims, "gtg");
 
         // 2) XSTS
         List<Object> tokens = new ArrayList<>();
@@ -143,6 +146,8 @@ public final class MicrosoftAuth {
         a.accessToken = mcToken;
         a.accessExpiresAt = System.currentTimeMillis() / 1000 + expires;
         a.msRefreshToken = msRefresh;
+        a.xboxXuid = xboxXuid;
+        a.bedrockGamertag = bedrockGamertag;
         return a;
     }
 
