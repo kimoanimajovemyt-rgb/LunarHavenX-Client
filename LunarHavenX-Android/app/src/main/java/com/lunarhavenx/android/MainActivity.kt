@@ -56,6 +56,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.lunarhavenx.engine.EngineBlocker
+import com.lunarhavenx.engine.EngineReadinessProbe
 import java.net.HttpURLConnection
 import java.net.URL
 import java.io.File
@@ -144,6 +146,26 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
         )
     }
 
+    val engineRuntimeHome = deviceAbi?.let {
+        JavaRuntimeManager.runtimeHome(context, it, selectedJavaMajor)
+    } ?: File(context.filesDir, "unsupported-runtime")
+    val engineReadiness = remember(selectedVersion, installedMinecraft, runtimeReady, deviceAbi) {
+        EngineReadinessProbe.inspect(
+            File(context.applicationInfo.nativeLibraryDir),
+            File(context.filesDir, "minecraft/versions/$selectedVersion/$selectedVersion.jar"),
+            engineRuntimeHome,
+            deviceAbi
+        )
+    }
+    val engineBlockerMessage = engineReadiness.blockers.joinToString(" • ") { blocker ->
+        when (blocker) {
+            EngineBlocker.UNSUPPORTED_ABI -> "Arquitetura Android não suportada"
+            EngineBlocker.NATIVE_BRIDGE_MISSING -> "Ponte JNI/LWJGL ainda não empacotada"
+            EngineBlocker.CLIENT_JAR_MISSING -> "Client JAR da versão ausente"
+            EngineBlocker.JAVA_RUNTIME_MISSING -> "Runtime Java ainda não validado"
+        }
+    }
+
     LaunchedEffect(Unit) {
         gamepadInput.refreshConnectedDevices()
         runCatching { withContext(Dispatchers.IO) { fetchMinecraftVersions() } }
@@ -185,6 +207,8 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
                         runtimeReady = runtimeReady,
                         installingRuntime = installingRuntime,
                         runtimeMessage = runtimeMessage,
+                        engineReady = engineReadiness.canLaunch,
+                        engineBlockers = engineBlockerMessage,
                         onInstallRuntime = {
                             if (!installingRuntime) {
                                 installingRuntime = true
@@ -318,6 +342,8 @@ private fun HomeScreen(
     runtimeReady: Boolean,
     installingRuntime: Boolean,
     runtimeMessage: String?,
+    engineReady: Boolean,
+    engineBlockers: String,
     onInstallRuntime: () -> Unit,
     onInstall: () -> Unit,
     onVersions: () -> Unit,
@@ -444,12 +470,18 @@ private fun HomeScreen(
             ) {
                 Text(if (installingRuntime) "Preparando Java..." else if (runtimeReady) "Java pronto" else "Instalar runtime Java $selectedJavaMajor")
             }
+            Text(
+                if (engineReady) "Motor Android detectado; os testes de inicialização ainda precisam ser concluídos."
+                else "Motor bloqueado: $engineBlockers",
+                color = Color(0xFFFFD18B),
+                fontSize = 10.sp
+            )
             Button(
                 onClick = {},
                 enabled = false,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(disabledContainerColor = PanelLight)
-            ) { Text("JOGAR — motor gráfico ainda não integrado") }
+            ) { Text(if (engineReady) "JOGAR — aguardando testes de inicialização" else "JOGAR — motor Android não integrado") }
             Text(
                 "Os arquivos do jogo e o Java são etapas preparatórias. Para abrir a partida ainda precisamos integrar o motor Android baseado em LWJGL, suas bibliotecas nativas e a superfície gráfica. O botão Jogar fica bloqueado até essa etapa passar nos testes.",
                 color = Color(0xFFFFD18B), fontSize = 10.sp
