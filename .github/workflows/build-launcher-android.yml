@@ -22,7 +22,12 @@ jobs:
         with:
           submodules: true
           fetch-depth: 0
-      - name: Preparar JDK 17
+      - name: Instalar JDK 8 para o toolchain do LWJGL 3.3.3
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+      - name: Preparar JDK 17 para Gradle e Android
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -58,7 +63,30 @@ jobs:
           # Build an APK per ABI. The Android phone release can use arm64-v8a,
           # while the other packages preserve compatibility with other devices.
           for arch in arm64 arm x86 x86_64; do
-            ./gradlew --no-daemon --stacktrace -Darch="$arch" :ZalithLauncher:assembleDebug
+            echo "==> Compilando ABI: $arch"
+            success=false
+            for attempt in 1 2 3; do
+              echo "Tentativa $attempt/3 para $arch"
+              if [ "$attempt" -eq 1 ]; then
+                if ./gradlew --no-daemon --stacktrace -Darch="$arch" :ZalithLauncher:assembleDebug; then
+                  success=true
+                  break
+                fi
+              else
+                if ./gradlew --no-daemon --stacktrace --info --refresh-dependencies -Darch="$arch" :ZalithLauncher:assembleDebug; then
+                  success=true
+                  break
+                fi
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                echo "Falha possivelmente temporária; aguardando antes de tentar novamente..."
+                sleep $((attempt * 15))
+              fi
+            done
+            if [ "$success" != true ]; then
+              echo "A compilação falhou definitivamente para a ABI $arch."
+              exit 1
+            fi
           done
       - name: Publicar APK debug para teste
         uses: actions/upload-artifact@v4
