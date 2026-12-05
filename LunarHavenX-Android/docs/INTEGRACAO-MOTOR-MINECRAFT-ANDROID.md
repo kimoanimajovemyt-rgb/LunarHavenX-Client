@@ -28,6 +28,16 @@ O módulo `engine-bridge` agora compila uma biblioteca nativa própria `liblunar
 
 **Limite deliberado:** `nativeHasJvmBootstrap()` retorna `false`. A biblioteca atual é apenas uma ponte de diagnóstico JNI, não inicializa Java nem Minecraft. A prontidão exige também `libpojavexec.so` do motor Amethyst, a implementação de bootstrap JVM e os arquivos/runtime corretos. O botão JOGAR permanece bloqueado até esses componentes existirem.
 
+## Fonte upstream fixada e contrato JNI
+
+O submódulo `LunarHavenX-Android/vendor/amethyst-android` aponta para o commit upstream imutável `9423d6054115767b56de7ed0b83ed18fc1eba3c2` do repositório [AngelAuraMC/Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android). O checkout automático do submódulo permanece desativado no CI enquanto a auditoria e a integração seletiva não terminarem.
+
+O módulo `engine-bridge` contém agora a declaração Java compatível com a entrada JNI documentada pelo upstream (`com.oracle.dalvik.VMLauncher.launchJVM(String[])`) e o adaptador `AmethystJvmBootstrap`. O adaptador exige `libpojavexec.so`, não registra os argumentos e converte falhas de carregamento/símbolo em bloqueios explícitos. A ponte C++ consulta por `dlopen/dlsym` se a biblioteca exporta a entrada esperada; isso só verifica disponibilidade, não executa o jogo.
+
+**Compatibilidade de build:** o commit upstream consultado usa Gradle 9.6.1, Android Gradle Plugin 9.3.1 e compileSdk 37; o LunarHavenX ainda usa Gradle 8.9, AGP 8.7.3 e compileSdk 35. Não é seguro incluir o aplicativo Amethyst inteiro como subprojeto Gradle. A integração precisa selecionar e portar os componentes de runtime/renderer, preservando o launcher próprio.
+
+**Licenças:** o repositório upstream declara LGPL-3.0, mas isso não significa que todos os arquivos tenham essa licença. Por exemplo, `jre_launcher.c` traz cabeçalho Oracle GPL-2.0 com Classpath Exception. Não copiamos esse código C para o LunarHavenX; qualquer futura incorporação exige revisão arquivo a arquivo e inclusão dos avisos/fontes correspondentes. Também não copiar keystores ou arquivos de assinatura do upstream.
+
 ## Trabalho necessário antes de habilitar JOGAR
 
 1. Fixar um commit/tag upstream específico e revisar todos os submódulos e dependências.
