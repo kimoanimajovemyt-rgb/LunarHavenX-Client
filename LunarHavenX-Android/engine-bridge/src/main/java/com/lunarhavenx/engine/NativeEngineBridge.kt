@@ -25,6 +25,10 @@ object NativeEngineBridge {
     val processAbi: String?
         get() = if (isLoaded) nativeProcessAbi() else null
 
+    /** True only when SDL3 native symbols are loadable; this does not start SDL. */
+    val hasSdl3Runtime: Boolean
+        get() = isLoaded && nativeHasSdl3Runtime()
+
     val hasJvmBootstrap: Boolean
         get() = isLoaded && nativeHasJvmBootstrap()
 
@@ -45,6 +49,7 @@ object NativeEngineBridge {
 
     @JvmStatic private external fun nativeBridgeVersion(): String
     @JvmStatic private external fun nativeProcessAbi(): String
+    @JvmStatic private external fun nativeHasSdl3Runtime(): Boolean
     @JvmStatic private external fun nativeHasJvmBootstrap(): Boolean
     @JvmStatic private external fun nativeAttachSurface(surface: Surface): Boolean
     @JvmStatic private external fun nativeDetachSurface()
