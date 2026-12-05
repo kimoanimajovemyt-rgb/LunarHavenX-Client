@@ -15,7 +15,7 @@ android {
         versionCode = 1
         versionName = "0.1.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "MICROSOFT_CLIENT_ID", String.raw` + "`" + `"\"${providers.gradleProperty("MICROSOFT_CLIENT_ID").orNull.orEmpty()}\""` + "`" + `)
+        buildConfigField("String", "MICROSOFT_CLIENT_ID", "\"${providers.gradleProperty("MICROSOFT_CLIENT_ID").orNull.orEmpty()}\"")
     }
 
     // Gera APKs específicos por arquitetura, além de um APK universal.
