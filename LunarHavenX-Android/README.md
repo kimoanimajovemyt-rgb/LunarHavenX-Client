@@ -1,6 +1,12 @@
 # LunarHavenX Client — Android independente
 
-Este diretório contém o novo aplicativo Android nativo do LunarHavenX. Ele é um projeto separado, escrito em Kotlin e Jetpack Compose, e **não usa o Zalith Launcher como dependência nem como código-base de compilação**.
+Este diretório contém o aplicativo Android nativo do LunarHavenX. Ele é um projeto separado, escrito em Kotlin e Jetpack Compose, e **não usa o Zalith Launcher como dependência nem como código-base de compilação**.
+
+## Identidade e compatibilidade
+
+O LunarHavenX Android é planejado como um cliente/launcher independente de **Minecraft Java Edition**. Ele não incorpora Geyser, Floodgate, ponte Bedrock ↔ Java, emulação de protocolo Bedrock ou proxy de conexão. O jogo conecta diretamente a servidores Java pelo protocolo da versão Java selecionada.
+
+O perfil mobile inspirado no Bedrock aproveita apenas ideias de usabilidade: HUD de toque configurável, multitoque, sensibilidade, FOV e organização dos controles. Ele não converte o jogo para Bedrock nem importa regras de combate Bedrock.
 
 ## Estado desta primeira etapa
 
@@ -19,10 +25,17 @@ Esta primeira etapa é a fundação visual e de projeto, não um launcher de Min
 2. Motor de execução do Minecraft Java para Android, incluindo integração gráfica/LWJGL e bibliotecas nativas compatíveis.
 3. Autenticação OAuth Microsoft e provedores Ely.by/Yggdrasil e LunarHavenX, sem copiar tokens de outro dispositivo.
 4. Conectar a camada de entrada de gamepad ao motor do Minecraft; a tela atual valida eventos Android, mas ainda não movimenta o personagem.
-5. Controles touch configuráveis, perfis de desempenho e gerenciamento de instâncias.
-6. Testes reais em ARM64 e ARMv7; a etapa inicial ainda não incorpora binários nativos do jogo.
+5. Controles touch configuráveis, analógico virtual, multitoque, editor de HUD e perfis de sensibilidade/FOV.
+6. Perfis de entrada para toque, gamepad e teclado/mouse, com prevenção de entradas duplicadas.
+7. Testes reais em ARM64 e ARMv7; a etapa inicial ainda não incorpora binários nativos do jogo.
 
 O botão de iniciar jogo permanece indisponível até que o motor seja integrado. Não instale esta build esperando que ela já consiga entrar em um mundo ou servidor.
+
+## Perfil de controles Java Mobile
+
+O desenho funcional e os critérios de aceitação estão em [`docs/ANDROID-PERFIL-BEDROCK-MOBILE.md`](../docs/ANDROID-PERFIL-BEDROCK-MOBILE.md). Apesar do nome histórico do documento, o perfil é Java-only: nenhuma ponte Bedrock será incluída.
+
+O perfil não altera alcance, hitboxes, velocidade, knockback, cooldowns, dano, temporização de ataques, pacotes de combate ou validação anticheat. A referência ao Bedrock é limitada à ergonomia dos controles e da HUD.
 
 ## Compilação
 
@@ -38,4 +51,4 @@ O workflow de Android compila exclusivamente `LunarHavenX-Android/` e faz checko
 
 ## Motor de execução Java para Android
 
-O plano de integração otimizada do runtime Java, instalador de versões, LWJGL/renderização, controles e critérios de teste está em [`docs/ANDROID-MOTOR-EXECUCAO.md`](docs/ANDROID-MOTOR-EXECUCAO.md). Esse documento é um plano técnico: o motor ainda não está integrado e esta build ainda não inicia Minecraft Java.
+O plano de integração otimizada do runtime Java, instalador de versões, LWJGL/renderização, controles e critérios de teste está em [`docs/ANDROID-MOTOR-EXECUCAO.md`](../docs/ANDROID-MOTOR-EXECUCAO.md). Esse documento é um plano técnico: o motor ainda não está integrado e esta build ainda não inicia Minecraft Java.
