@@ -34,8 +34,8 @@ jobs:
       - name: Instalar SDK e NDK exigidos pelo upstream
         shell: bash
         run: |
-          # prepare_upstream.py fixa compileSdk em Android 36.
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;25.2.9519653"
+          # O upstream usa compileSdk Android 37.2; as dependências AndroidX atuais exigem API 37.
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;25.2.9519653"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
       - name: Preparar Rust e ABIs Android
