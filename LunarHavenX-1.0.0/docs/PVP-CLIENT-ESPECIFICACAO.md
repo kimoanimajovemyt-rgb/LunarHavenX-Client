@@ -93,6 +93,9 @@ Atalhos do protótipo:
 
 ## Política de jogo justo
 
+A política normativa completa e os critérios de revisão estão em [docs/PVP-FAIR-PLAY.md](../../../docs/PVP-FAIR-PLAY.md). Ela deve prevalecer em caso de divergência e é verificada automaticamente pelo workflow PvP.
+
+
 O LunarHavenX não deve incluir:
 - autoclicker, macros de combate ou automação de ataques;
 - aim assist, reach, hitbox manipulation ou knockback manipulation;
