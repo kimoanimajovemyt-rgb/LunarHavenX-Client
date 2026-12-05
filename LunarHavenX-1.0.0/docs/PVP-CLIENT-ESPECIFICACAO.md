@@ -68,6 +68,23 @@ Snapshots podem aparecer no catálogo, mas não devem ser marcados como suportad
 - **Android:** requer runtime Java, renderizador, entrada touch/controle e otimizações próprias; catálogo e UI não comprovam gameplay funcional.
 - **iOS e consoles:** não prometer execução do cliente Java até que exista caminho técnico e autorização oficial viável.
 
+## Protótipo de integração HUD — Minecraft Java 1.21.1
+
+A primeira integração visual de referência foi iniciada no módulo `client-fabric-1.21.1`:
+- leitura local de FPS e ping;
+- CPS esquerdo/direito por transição de clique;
+- leitura das teclas de movimento;
+- HUD com coordenadas, vida e armadura;
+- atalhos para alternar HUD e abrir o painel de configuração;
+- ajuste e persistência de escala/opacidade;
+- núcleo compartilhado compilado junto ao adaptador.
+
+Atalhos do protótipo:
+- **Shift direito:** mostrar/ocultar HUD.
+- **Ctrl direito:** abrir configurações do HUD.
+
+**Transparência técnica:** esse módulo Fabric é um ambiente de integração e validação para Minecraft 1.21.1. Ele ainda não é a distribuição standalone prometida. O objetivo final continua sendo incorporar a camada LHX ao runtime próprio para que o jogador instale o LunarHavenX como um cliente completo, sem precisar instalar um mod separado. A compilação e os testes desta alteração estão sendo verificados no GitHub Actions; só serão considerados aprovados após o resultado final dos jobs.
+
 ## Política de jogo justo
 
 O LunarHavenX não deve incluir:
