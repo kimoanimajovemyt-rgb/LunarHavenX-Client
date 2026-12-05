@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -52,8 +53,11 @@ class AndroidSecureSessionStore(context: Context) {
 
     @Synchronized
     fun read(): ByteArray? {
-        if (!sessionFile.exists()) return null
-        val bytes = atomicSessionFile.openRead().use { it.readBytes() }
+        val bytes = try {
+            atomicSessionFile.openRead().use { it.readBytes() }
+        } catch (_: FileNotFoundException) {
+            return null
+        }
         if (bytes.size < MAGIC.size + 1 + GCM_IV_BYTES + GCM_TAG_BYTES ||
             bytes.size > MAX_PAYLOAD_BYTES + MAGIC.size + 1 + GCM_IV_BYTES + GCM_TAG_BYTES ||
             !bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
