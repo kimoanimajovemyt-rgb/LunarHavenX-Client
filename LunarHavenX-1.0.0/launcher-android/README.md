@@ -11,7 +11,7 @@ Licença: GPL-3.0, com termos adicionais no README upstream.
 
 O script de preparação muda o nome mostrado para LunarHavenX, usa identificador Android próprio, acrescenta à tela principal a frase “LunarHavenX — Unofficial Modified Versions” exigida pelos termos adicionais e mantém os avisos de copyright do código original.
 
-A área Android é uma aplicação derivada do Zalith; não reutiliza a interface Swing do PC. O launcher-core atual não é ligado diretamente nesta etapa porque seu processo Java 8/ProcessBuilder é específico de desktop. Reuso de lógica pura poderá ser avaliado depois.
+A área Android é uma aplicação derivada do Zalith; não reutiliza a interface Swing do PC. O cabeçalho da tela principal foi personalizado para espelhar a hierarquia visual do desktop: símbolo infinito, marca LUNARHAVENX e subtítulo CLIENT • MINECRAFT VERSION HUB, com o mesmo azul/ciano e painel azul-noite. O app mantém componentes Compose nativos, dimensionamento adaptável e controles de toque; a equivalência é funcional e visual, não uma cópia pixel a pixel da janela desktop. O launcher-core atual não é ligado diretamente nesta etapa porque seu processo Java 8/ProcessBuilder é específico de desktop. Reuso de lógica pura poderá ser avaliado depois.
 
 ## Segurança de assinatura
 
