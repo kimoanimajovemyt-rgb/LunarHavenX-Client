@@ -162,14 +162,21 @@ public final class LauncherFrame extends JFrame {
     }
 
     private void startLunarHavenXLogin() {
+        Object[] actions = {"Entrar", "Criar conta", "Cancelar"};
+        int action = JOptionPane.showOptionDialog(this, "O que deseja fazer com sua conta LunarHavenX?", "Conta LunarHavenX",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, actions, actions[0]);
+        if (action < 0 || action == 2) return;
+        final boolean createAccount = action == 1;
         JTextField api = new JTextField(System.getenv().getOrDefault("LHX_API_ROOT", "http://localhost:8787/api/yggdrasil/"), 30);
         JTextField user = new JTextField(22);
+        JTextField email = new JTextField(22);
         JPasswordField pass = new JPasswordField(22);
-        Object[] fields = {
-                "Endereço da API de contas (HTTPS em produção):", api,
-                "Usuário ou e-mail LunarHavenX:", user,
-                "Senha:", pass
-        };
+        java.util.List<Object> fieldList = new java.util.ArrayList<>();
+        fieldList.add("Endereço da API de contas (HTTPS em produção):"); fieldList.add(api);
+        fieldList.add("Nome de usuário:"); fieldList.add(user);
+        if (createAccount) { fieldList.add("E-mail:"); fieldList.add(email); }
+        fieldList.add("Senha (mínimo 12 caracteres):"); fieldList.add(pass);
+        Object[] fields = fieldList.toArray();
         int result = JOptionPane.showConfirmDialog(this, fields, "Entrar com conta LunarHavenX", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (result != JOptionPane.OK_OPTION) return;
         final char[] password = pass.getPassword();
@@ -180,7 +187,12 @@ public final class LauncherFrame extends JFrame {
         loginButton.setEnabled(false);
         new Thread(() -> {
             try {
-                Account acc = new LunarHavenXAuth().login(api.getText(), user.getText(), password);
+                LunarHavenXAuth service = new LunarHavenXAuth();
+                if (createAccount) {
+                    service.register(api.getText(), user.getText(), email.getText(), password);
+                    log("Cadastro LunarHavenX concluído. Entrando na conta…");
+                }
+                Account acc = service.login(api.getText(), user.getText(), password);
                 store.save(acc);
                 account = acc;
                 log("Login LunarHavenX concluído como " + acc.name + ". Provedor: " + acc.authServer);
