@@ -40,8 +40,9 @@ class GamepadInputState {
         private set
 
     fun refreshConnectedDevices() {
-        val devices = InputDevice.getDeviceIds().mapNotNull { InputDevice.getDevice(it) }
-            .filter { isController(it) }
+        val devices = InputDevice.getDeviceIds().map { deviceId -> InputDevice.getDevice(deviceId) }
+            .filterNotNull()
+            .filter { device -> isController(device) }
         if (devices.isNotEmpty()) {
             connected = true
             deviceName = devices.joinToString(" • ") { it.name }.take(120)
