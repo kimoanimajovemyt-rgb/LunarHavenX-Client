@@ -12,6 +12,9 @@ enum class EngineBlocker {
     LUNARHAVENX_JNI_MISSING,
     AMETHYST_ENGINE_MISSING,
     ENGINE_BOOTSTRAP_MISSING,
+    SDL3_RUNTIME_MISSING,
+    SDL3_EVENT_API_MISSING,
+    SDL3_ANDROID_GLUE_MISSING,
     CLIENT_JAR_MISSING,
     JAVA_RUNTIME_MISSING
 }
@@ -29,7 +32,10 @@ object EngineReadinessProbe {
         runtimeHome: File,
         abi: String?,
         jniLoaded: Boolean = NativeEngineBridge.isLoaded,
-        nativeBootstrapAvailable: Boolean = NativeEngineBridge.hasJvmBootstrap
+        nativeBootstrapAvailable: Boolean = NativeEngineBridge.hasJvmBootstrap,
+        sdlRuntimeAvailable: Boolean = NativeEngineBridge.hasSdl3Runtime,
+        sdlEventApiAvailable: Boolean = NativeEngineBridge.hasSdl3EventApi,
+        sdlAndroidGlueAvailable: Boolean = Sdl3AndroidGlueProbe.isAvailable()
     ): EngineReadiness {
         val blockers = linkedSetOf<EngineBlocker>()
 
@@ -45,6 +51,9 @@ object EngineReadinessProbe {
         if (!nativeBootstrapAvailable) {
             blockers += EngineBlocker.ENGINE_BOOTSTRAP_MISSING
         }
+        if (!sdlRuntimeAvailable) blockers += EngineBlocker.SDL3_RUNTIME_MISSING
+        if (!sdlEventApiAvailable) blockers += EngineBlocker.SDL3_EVENT_API_MISSING
+        if (!sdlAndroidGlueAvailable) blockers += EngineBlocker.SDL3_ANDROID_GLUE_MISSING
         if (!clientJar.isFile || clientJar.length() <= 0L) {
             blockers += EngineBlocker.CLIENT_JAR_MISSING
         }
@@ -53,4 +62,16 @@ object EngineReadinessProbe {
         }
         return EngineReadiness(blockers)
     }
+}
+
+
+/**
+ * Presence check only: finding SDLActivity does not mean the SDL Android host
+ * is initialized or attached to our Activity/Surface lifecycle.
+ */
+object Sdl3AndroidGlueProbe {
+    fun isAvailable(classLoader: ClassLoader = Sdl3AndroidGlueProbe::class.java.classLoader!!): Boolean =
+        runCatching {
+            Class.forName("org.libsdl.app.SDLActivity", false, classLoader)
+        }.isSuccess
 }
