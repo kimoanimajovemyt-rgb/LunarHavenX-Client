@@ -146,7 +146,8 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState) {
                         }
                     )
                     "Contas" -> AccountsScreen()
-                    "Configurações" -> MemorySettingsScreen()\n                    "Controles" -> ControllerScreen(gamepadInput)
+                    "Configurações" -> MemorySettingsScreen()
+                    "Controles" -> ControllerScreen(gamepadInput)
                     else -> InfoPanel(
                         "✦  SOBRE O LUNARHAVENX",
                         "LunarHavenX Client para Android. Um launcher independente, com identidade visual própria e desenvolvimento separado do cliente para Windows."
