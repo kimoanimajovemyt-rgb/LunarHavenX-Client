@@ -1,5 +1,7 @@
 # LunarHavenX Client
 
+**Criado por um brasileiro.** Um projeto independente de cliente Minecraft com foco em PvP, identidade visual própria e desenvolvimento aberto.
+
 Projeto de um cliente Minecraft Java independente, com launcher, runtime e identidade original LunarHavenX para PC e Android. O LunarHavenX não será distribuído como um mod obrigatório.
 
 ## Experiência planejada
