@@ -9,7 +9,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Guarda tokens, nunca senhas. Protege o arquivo em sistemas POSIX. */
+/** Guarda tokens e identidades vinculadas; nunca guarda senhas. */
 public final class AccountStore {
     private final Path file;
 
@@ -29,6 +29,9 @@ public final class AccountStore {
             a.msRefreshToken = Json.str(m, "msRefreshToken");
             a.clientToken = Json.str(m, "clientToken");
             a.authServer = Json.str(m, "authServer");
+            a.xboxXuid = Json.str(m, "xboxXuid");
+            a.bedrockGamertag = Json.str(m, "bedrockGamertag");
+            a.lunarHavenXId = Json.str(m, "lunarHavenXId");
             if (a.name == null || a.uuid == null) return null;
             if (!a.isOffline() && (a.accessToken == null || a.accessToken.isEmpty())) return null;
             if (a.isMicrosoft() && (a.msRefreshToken == null || a.msRefreshToken.isEmpty())) return null;
@@ -48,6 +51,9 @@ public final class AccountStore {
         m.put("msRefreshToken", a.msRefreshToken);
         m.put("clientToken", a.clientToken);
         m.put("authServer", a.authServer);
+        m.put("xboxXuid", a.xboxXuid);
+        m.put("bedrockGamertag", a.bedrockGamertag);
+        m.put("lunarHavenXId", a.lunarHavenXId);
         Files.createDirectories(file.getParent());
         Files.write(file, Json.write(m).getBytes(StandardCharsets.UTF_8));
         try { Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------")); } catch (Exception ignored) { }
