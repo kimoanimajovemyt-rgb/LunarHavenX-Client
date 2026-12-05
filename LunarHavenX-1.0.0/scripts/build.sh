@@ -13,8 +13,10 @@ javac --release 17 -encoding UTF-8 -cp build/classes:build/legacy-classes:build/
 java -cp build/classes:build/legacy-classes:build/deps/launchwrapper-1.12.jar:build/deps/asm-debug-all-5.0.3.jar:build/tests CoreTests
 cp -r launcher-desktop/src/main/resources/assets build/classes/
 printf 'Main-Class: com.lunarhavenx.launcher.desktop.Main\n' > build/manifest.txt
-jar --create --file dist/LunarHavenX-Launcher.jar --manifest build/manifest.txt -C build/classes .
 jar --create --file dist/client/LunarHavenX-Client-1.8.9.jar -C build/legacy-classes .
+mkdir -p build/classes/clients
+cp dist/client/LunarHavenX-Client-1.8.9.jar build/classes/clients/LunarHavenX-Client-1.8.9.jar
+jar --create --file dist/LunarHavenX-Launcher.jar --manifest build/manifest.txt -C build/classes .
 if compgen -G 'client-mod/prebuilt/LunarHavenX-Client-*.jar' > /dev/null; then
   cp client-mod/prebuilt/LunarHavenX-Client-*.jar dist/client/
 fi
