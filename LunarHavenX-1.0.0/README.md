@@ -1,6 +1,6 @@
 # LunarHavenX Client
 
-Launcher e projeto de cliente Minecraft Java com identidade original LunarHavenX, para PC e Android.
+Projeto de um cliente Minecraft Java independente, com launcher, runtime e identidade original LunarHavenX para PC e Android. O LunarHavenX não será distribuído como um mod obrigatório.
 
 ## Experiência planejada
 
@@ -13,12 +13,17 @@ Launcher e projeto de cliente Minecraft Java com identidade original LunarHavenX
 
 ## Estrutura
 
-- `launcher-core/` e `launcher-desktop/`: núcleo e launcher PC.
-- `launcher-android/`: app Android derivado do Zalith Launcher 2, com identidade LunarHavenX e workflow de APK debug.
-- `client-mod/`: fontes do cliente legado Forge 1.8.9.
-- `client-fabric-1.21.1/`: primeiro adaptador moderno Fabric com HUD PvP inicial.
-- `server-auth/` e `server-plugin/`: serviços experimentais de autenticação e integração de servidor.
+- `launcher-core/` e `launcher-desktop/`: núcleo e launcher PC próprios.
+- `LunarHavenX-Android/`: aplicativo Android nativo e independente; ainda precisa receber o runtime de jogo completo.
+- `client-mod/` e `client-fabric-1.21.1/`: protótipos/adaptadores de compatibilidade e pesquisa, não são o produto final nem dependências obrigatórias do cliente.
+- `server-auth/` e `server-plugin/`: serviços de conta, skins e integração opcional com servidores.
 - `tests/`, `scripts/`, `.github/workflows/` e `docs/`: testes, automação e documentação.
+
+## Arquitetura obrigatória do produto
+
+O produto final é um cliente próprio: launcher + gerenciador de versões/instâncias + runtime Java/LWJGL + camada LHX Core + interface e recursos nativos. Forge/Fabric poderão ser instalados como opções de compatibilidade para modpacks, mas o LunarHavenX básico deve iniciar Minecraft sem exigir Forge, Fabric ou um JAR de mod LunarHavenX. Os protótipos atuais Forge/Fabric não devem ser apresentados como o cliente final.
+
+O launcher deve obter os arquivos oficiais do Minecraft a partir dos serviços oficiais para cada instalação do usuário e aplicar somente componentes originais e legalmente distribuíveis do LunarHavenX. Não incluir nem redistribuir JARs, assets ou bibliotecas proprietárias do Minecraft no instalador do LunarHavenX.
 
 ## Compatibilidade — leia antes de publicar
 
@@ -26,7 +31,7 @@ O launcher vanilla pode descobrir versões release pelo manifesto oficial, mas o
 
 O Simple Voice Chat oficial requer cliente e servidor compatíveis e não oferece suporte oficial ao Android. A voz mobile exige implementação independente. A meta de 256 MB ainda não foi medida nem garantida.
 
-O app Android deriva do Zalith Launcher 2 e deve conservar a licença GPL-3.0, avisos de copyright e termos adicionais exigidos pelo projeto upstream. A interface Android é nativa e não é uma cópia literal da interface Swing do PC.
+O app Android é uma implementação nativa independente. Não deve depender do código ou da interface do Zalith Launcher. A engine Java para Android, bibliotecas nativas e camada gráfica ainda precisam ser integradas e testadas.
 
 Lunar Client, Badlion Client e CMPACK servem apenas como referências de experiência; o LunarHavenX deve manter código, HUD, arte e identidade próprios.
 
