@@ -14,7 +14,7 @@ class NativeEngineBridgeInstrumentedTest {
     @Test
     fun jniLibraryLoadsAndReportsTheRunningAbi() {
         assertTrue("LunarHavenX JNI library did not load: ${NativeEngineBridge.loadError}", NativeEngineBridge.isLoaded)
-        assertEquals("LunarHavenX-JNI-bridge-0.1.0", NativeEngineBridge.version)
+        assertEquals("LunarHavenX-JNI-bridge-0.2.0", NativeEngineBridge.version)
         assertTrue(NativeEngineBridge.processAbi?.let { Build.SUPPORTED_ABIS.contains(it) } == true)
     }
 
