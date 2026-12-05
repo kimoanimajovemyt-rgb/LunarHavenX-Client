@@ -2,11 +2,7 @@ package com.lunarhavenx.legacy;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Inicialização mínima executada dentro do processo Minecraft.
- * Ainda não registra HUD nem coleta métricas: esses hooks dependem da próxima
- * etapa de integração específica do bytecode 1.8.9.
- */
+/** Inicialização do runtime e coleta local de métricas PvP não invasivas. */
 public final class LegacyClientBootstrap {
     private static final AtomicBoolean STARTED = new AtomicBoolean(false);
 
@@ -15,7 +11,11 @@ public final class LegacyClientBootstrap {
     public static void onGameStart() {
         if (!STARTED.compareAndSet(false, true)) return;
         System.out.println("[LunarHavenX] Runtime legado 1.8.9 inicializado.");
-        System.out.println("[LunarHavenX] Bridge de métricas aguardando integração dos hooks do jogo.");
+        System.out.println("[LunarHavenX] HUD: FPS e CPS | Right Shift alterna a exibição.");
+    }
+
+    public static void onMouseClick(boolean left) {
+        LegacyHudRenderer.recordClick(left);
     }
 
     public static boolean isStarted() {
