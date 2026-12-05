@@ -69,4 +69,4 @@ O produto mantém Lunar Client, Badlion Client e CMPACK Client como referências
 
 ## Próxima rodada
 
-Aguardar CI das alterações de autenticação e revisar o fluxo de login Microsoft, validação de claims e instalador Windows. Implementar armazenamento protegido por plataforma antes de declarar login persistente pronto. Depois, planejar a integração real do motor Android. Nenhum teste de dispositivo/servidor foi declarado como concluído nesta auditoria.
+A validação do núcleo portátil passou no commit `df6953f`, incluindo os testes de não persistência de tokens online. A execução Windows após a atualização visual da sessão temporária continua em andamento. Ainda é necessário revisar o fluxo de login Microsoft/claims e testar o instalador em uma máquina Windows real. Implementar armazenamento protegido por plataforma antes de declarar login persistente pronto. Depois, planejar a integração real do motor Android. Nenhum teste de dispositivo/servidor foi declarado como concluído nesta auditoria.
