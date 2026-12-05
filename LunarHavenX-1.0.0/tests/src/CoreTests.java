@@ -115,6 +115,19 @@ public class CoreTests {
         check(cmd.contains("--tweakClass") && cmd.contains("net.minecraftforge.fml.common.launcher.FMLTweaker"), "tweakClass do Forge");
         eq(cmd.get(cmd.indexOf("--username") + 1), "Teste", "placeholder auth_player_name");
         check(!LaunchEngine.redact(cmd, acc).contains("SEGREDO123"), "token removido do log");
+        o.mainClassOverride = "net.minecraft.launchwrapper.Launch";
+        o.extraClasspath.add(tmp.resolve("client-runtimes/LunarHavenX-Client-1.8.9.jar").toString());
+        o.extraGameArgs.add("--tweakClass");
+        o.extraGameArgs.add("com.lunarhavenx.legacy.LunarHavenXTweaker");
+        List<String> tweakedCommand = LaunchEngine.buildCommand(r, o);
+        check(tweakedCommand.contains("net.minecraft.launchwrapper.Launch"),
+                "runtime legado substitui o entrypoint vanilla pelo LaunchWrapper");
+        check(tweakedCommand.contains("com.lunarhavenx.legacy.LunarHavenXTweaker"),
+                "runtime legado seleciona o Tweaker próprio");
+        int tweakedCpIndex = tweakedCommand.indexOf("-cp") + 1;
+        check(tweakedCpIndex > 0 && tweakedCommand.get(tweakedCpIndex).contains("LunarHavenX-Client-1.8.9.jar"),
+                "classpath legado inclui o adaptador Java 8");
+
 
         System.out.println("Contas");
         Account offline = OfflineAuth.login("LunarTeste");
