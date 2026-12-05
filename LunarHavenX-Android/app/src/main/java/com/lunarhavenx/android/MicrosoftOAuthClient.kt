@@ -58,19 +58,26 @@ class MicrosoftOAuthClient(context: Context) {
                                 }
                                 Thread({
                                     runCatching {
+                                        // Microsoft token is used only in memory for the Xbox exchange.
+                                        // Only the final Minecraft session is persisted in the Keystore vault.
+                                        val account = MinecraftAccountAuthService().authenticate(accessToken)
                                         val payload = JSONObject()
                                             .put("provider", "microsoft")
-                                            .put("access_token", accessToken)
-                                            .put("expires_at_epoch_ms", authenticationResult.expiresOn?.time ?: 0L)
-                                            .put("tenant_id", authenticationResult.tenantId ?: "")
-                                            .put("account_id", authenticationResult.account?.id ?: "")
+                                            .put("minecraft_access_token", account.minecraftAccessToken)
+                                            .put("expires_at_epoch_ms", account.expiresAtEpochMs)
+                                            .put("profile_id", account.profileId)
+                                            .put("profile_name", account.profileName)
+                                            .put("java_entitlement_verified", account.ownsJavaEdition)
                                         sessionStore.save(payload.toString().toByteArray(Charsets.UTF_8))
-                                    }.onSuccess {
-                                        callback(true, "Conta Microsoft autenticada. Token protegido pelo Android Keystore. Ainda falta validar Xbox/XSTS e a licença Minecraft Java.")
-                                    }.onFailure {
-                                        callback(false, "Não foi possível proteger a sessão neste aparelho. Nenhum token foi mantido pelo LunarHavenX.")
+                                        account
+                                    }.onSuccess { account ->
+                                        callback(true, "Minecraft Java confirmado: ${account.profileName}. Sessão protegida pelo Android Keystore.")
+                                    }.onFailure { error ->
+                                        val message = (error as? MinecraftAccountAuthService.AuthenticationFlowException)?.message
+                                            ?: "Não foi possível concluir a autenticação Minecraft. Nenhum token foi salvo."
+                                        callback(false, message)
                                     }
-                                }, "LunarHavenX-MSAL-Session").start()
+                                }, "LunarHavenX-Minecraft-Auth").start()
                             }
 
                             override fun onError(exception: MsalException) {
