@@ -49,10 +49,10 @@ public class CoreTests {
         eq(advisor.update(7000000000L, 60, 300L, 20),
                 com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS,
                 "recomenda economia após degradação sustentada");
-        eq(advisor.update(36000000000L, 60, 180L, 2),
+        eq(advisor.update(50000000000L, 60, 180L, 2),
                 com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS,
                 "aguarda estabilidade para recuperar");
-        eq(advisor.update(37000000000L, 60, 180L, 2),
+        eq(advisor.update(51000000000L, 60, 180L, 2),
                 com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL,
                 "retorna ao normal após estabilidade prolongada");
 
