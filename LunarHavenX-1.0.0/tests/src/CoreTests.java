@@ -1,5 +1,7 @@
 import com.lunarhavenx.launcher.core.*;
 import com.lunarhavenx.client.core.*;
+import com.lunarhavenx.legacy.LegacyPvpSnapshot;
+import com.lunarhavenx.legacy.LegacyBridgeCodec;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.OfflineAuth;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
