@@ -25,7 +25,16 @@ Plugin inicial para servidores Paper que usam `online-mode=false`. Ele mantém o
 4. Digita a senha na próxima mensagem do chat. O plugin cancela essa mensagem e a envia por HTTPS à API para autenticar; ela não é publicada no chat normal.
 5. Após autenticar, o jogador é liberado nessa sessão.
 
-Use `/lhx status` para consultar o estado e `/lhx cancel` para cancelar a tentativa.
+Use `/lhx status` para consultar o estado, `/lhx cancel` para cancelar a tentativa e `/lhx identity off|on` para ocultar ou mostrar sua identificação no TAB.
+
+## Identidade de client e sincronização de skins
+
+- O plugin recebe a marca padrão do client (`MC|Brand` ou `minecraft:brand`) e o canal opcional `LHX|Identity`.
+- O mod Forge LunarHavenX 1.8.9 anuncia o nome e a versão pelo canal `LHX|Identity`; outros clients são identificados apenas quando anunciam uma marca reconhecível.
+- O TAB mostra etiquetas curtas como LHX, Lunar, Badlion, CMPACK, Forge ou Fabric. A marca é autodeclarada pelo cliente e pode ser omitida ou falsificada; não é uma prova de autenticidade.
+- Depois do login LunarHavenX, o plugin consulta o perfil assinado no serviço de contas e aplica a propriedade de textura ao perfil Paper do jogador. O Paper atualiza a aparência para os clientes conectados.
+- Para skins hospedadas no domínio próprio, cada client precisa aceitar o domínio de texturas informado pelo serviço LunarHavenX (por exemplo, via configuração compatível com authlib-injector). Clientes vanilla sem essa configuração podem continuar mostrando a skin padrão. A identificação no TAB funciona independentemente da skin.
+- A sincronização só ocorre em servidores que instalaram e configuraram este plugin. Ela não altera servidores públicos aleatórios nem contorna regras de outros servidores.
 
 **Privacidade:** embora a mensagem seja cancelada antes do chat normal, plugins de terceiros que também escutem eventos de chat podem ter acesso ao texto. Instale somente plugins confiáveis e não habilite logging de mensagens privadas. Nunca use a mesma senha de outros serviços.
 
