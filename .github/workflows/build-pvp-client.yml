@@ -6,6 +6,7 @@ on:
     paths:
       - "LunarHavenX-1.0.0/client-fabric-1.21.1/**"
       - "LunarHavenX-1.0.0/client-core/**"
+      - "LunarHavenX-1.0.0/client-legacy-1.8.9/**"
       - "LunarHavenX-1.0.0/tests/**"
       - "LunarHavenX-1.0.0/settings.gradle"
       - "LunarHavenX-1.0.0/build.gradle"
@@ -54,4 +55,4 @@ jobs:
         with:
           gradle-version: "8.10.2"
       - name: Build LHX native client core and run offline tests
-        run: gradle -p LunarHavenX-1.0.0 --no-daemon :client-core:build :tests:coreTest
+        run: gradle -p LunarHavenX-1.0.0 --no-daemon :client-core:build :client-legacy-1.8.9:build :tests:coreTest
