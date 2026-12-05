@@ -144,7 +144,8 @@ object LunarHavenXPackageImporter {
                 val canonicalRoot = payloadRoot.canonicalFile
                 val canonicalFile = outFile.canonicalFile
                 require(canonicalFile.path.startsWith(canonicalRoot.path + File.separator)) { "Tentativa de escapar da pasta de importação." }
-                val parent = outFile.parentFile ?: error("Pasta temporária inválida.")\n                if (!parent.exists()) check(parent.mkdirs()) { "Não foi possível criar uma pasta temporária." }
+                val parent = outFile.parentFile ?: error("Pasta temporária inválida.")
+                if (!parent.exists()) check(parent.mkdirs()) { "Não foi possível criar uma pasta temporária." }
                 digest.reset()
                 var fileBytes = 0L
                 outFile.outputStream().buffered(BUFFER_SIZE).use { out ->
