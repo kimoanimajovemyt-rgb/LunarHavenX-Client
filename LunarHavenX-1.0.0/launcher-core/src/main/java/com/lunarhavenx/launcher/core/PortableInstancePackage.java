@@ -77,7 +77,7 @@ public final class PortableInstancePackage {
         Files.walkFileTree(instanceDirectory, new SimpleFileVisitor<Path>() {
             @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                 if (attrs.isSymbolicLink() || !attrs.isRegularFile()) return FileVisitResult.CONTINUE;
-                String relative = normalizeRelative(instanceDirectory.relativize(file).toString());
+                String relative = normalizeRelative(instanceDirectory.relativize(file).toString().replace(java.io.File.separatorChar, '/'));
                 if (isSensitive(relative)) return FileVisitResult.CONTINUE;
                 if (attrs.size() > MAX_FILE_BYTES) throw new IOException("Arquivo excede o limite: " + relative);
                 files.add(file);
@@ -94,7 +94,7 @@ public final class PortableInstancePackage {
             long size = Files.size(file);
             total = Math.addExact(total, size);
             if (total > MAX_TOTAL_BYTES) throw new IOException("Pacote excede o limite total");
-            String rel = normalizeRelative(instanceDirectory.relativize(file).toString());
+            String rel = normalizeRelative(instanceDirectory.relativize(file).toString().replace(java.io.File.separatorChar, '/'));
             Map<String,Object> item = new LinkedHashMap<>();
             item.put("path", rel);
             item.put("size", size);
@@ -131,7 +131,7 @@ public final class PortableInstancePackage {
             zip.closeEntry();
             byte[] buffer = new byte[BUFFER_SIZE];
             for (Path file : files) {
-                String rel = normalizeRelative(instanceDirectory.relativize(file).toString());
+                String rel = normalizeRelative(instanceDirectory.relativize(file).toString().replace(java.io.File.separatorChar, '/'));
                 zip.putNextEntry(new ZipEntry("payload/" + rel));
                 try (InputStream in = new BufferedInputStream(Files.newInputStream(file))) {
                     int n;
