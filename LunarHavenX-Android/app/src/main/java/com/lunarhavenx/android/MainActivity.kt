@@ -80,9 +80,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun LunarHavenXApp() {
+    val context = LocalContext.current
+    val versionPreferences = remember { context.getSharedPreferences("lhx_versions", Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf("Início") }
-    var versions by remember { mutableStateOf<List<String>>(emptyList()) }
-    var selectedVersion by remember { mutableStateOf("Carregando…") }
+    var versions by remember { mutableStateOf<List<VersionEntry>>(emptyList()) }
+    var selectedVersion by remember { mutableStateOf(versionPreferences.getString("selected_version", "1.8.9") ?: "1.8.9") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -90,12 +92,14 @@ private fun LunarHavenXApp() {
         runCatching { withContext(Dispatchers.IO) { fetchMinecraftVersions() } }
             .onSuccess { list ->
                 versions = list
-                selectedVersion = list.firstOrNull() ?: "Nenhuma versão encontrada"
+                if (list.none { it.id == selectedVersion }) {
+                    selectedVersion = list.firstOrNull { it.type == "release" }?.id ?: "1.8.9"
+                    versionPreferences.edit().putString("selected_version", selectedVersion).apply()
+                }
                 loading = false
             }
             .onFailure {
                 error = "Não foi possível consultar as versões. Confira sua conexão."
-                selectedVersion = "Indisponível"
                 loading = false
             }
     }
@@ -120,7 +124,11 @@ private fun LunarHavenXApp() {
                     )
                     "Versões" -> VersionsScreen(
                         versions, selectedVersion, loading, error,
-                        onSelect = { selectedVersion = it; selectedTab = "Início" }
+                        onSelect = {
+                            selectedVersion = it
+                            versionPreferences.edit().putString("selected_version", it).apply()
+                            selectedTab = "Início"
+                        }
                     )
                     "Contas" -> AccountsScreen()
                     "Configurações" -> MemorySettingsScreen()
@@ -308,27 +316,44 @@ private fun VersionCard(
 
 @Composable
 private fun VersionsScreen(
-    versions: List<String>,
+    versions: List<VersionEntry>,
     selectedVersion: String,
     loading: Boolean,
     error: String?,
     onSelect: (String) -> Unit
 ) {
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("release") }
     Text("VERSÕES DO MINECRAFT JAVA", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-    Text("Selecione uma versão para definir como preferida.", color = Muted, fontSize = 12.sp)
-    if (loading) CircularProgressIndicator(color = Cyan)
-    error?.let { Text(it, color = Color(0xFFFFB4AB)) }
-    versions.take(30).forEach { version ->
-        Row(
-            Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(11.dp))
-                .clickable { onSelect(version) }.padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(version, color = Color.White, fontWeight = FontWeight.SemiBold)
-            Text(if (version == selectedVersion) "SELECIONADA" else "ESCOLHER", color = Cyan, fontSize = 10.sp)
+    Text("Catálogo oficial: lançamentos e snapshots. A versão escolhida fica salva neste aparelho.", color = Muted, fontSize = 12.sp)
+    OutlinedTextField(value = query, onValueChange = { query = it },
+        label = { Text("Pesquisar versão (ex.: 1.8.9)") },
+        singleLine = true, modifier = Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        listOf("release" to "Lançamentos", "snapshot" to "Snapshots", "all" to "Todos").forEach { (key, label) ->
+            Button(onClick = { filter = key },
+                colors = ButtonDefaults.buttonColors(containerColor = if (filter == key) Blue else PanelLight),
+                shape = RoundedCornerShape(10.dp)) { Text(label, fontSize = 10.sp) }
         }
     }
+    if (loading) CircularProgressIndicator(color = Cyan)
+    error?.let { Text(it, color = Color(0xFFFFB4AB)) }
+    val filtered = versions.filter {
+        (filter == "all" || it.type == filter) && (query.isBlank() || it.id.contains(query.trim(), ignoreCase = true))
+    }
+    Text(filtered.size.toString() + " versões encontradas", color = Muted, fontSize = 10.sp)
+    filtered.take(250).forEach { version ->
+        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(11.dp))
+            .clickable { onSelect(version.id) }.padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(version.id, color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(if (version.type == "release") "LANÇAMENTO ESTÁVEL" else "SNAPSHOT / PRÉVIA", color = Muted, fontSize = 9.sp)
+            }
+            Text(if (version.id == selectedVersion) "SELECIONADA" else "ESCOLHER", color = Cyan, fontSize = 10.sp)
+        }
+    }
+    if (!loading && filtered.isEmpty()) Text("Nenhuma versão corresponde à pesquisa.", color = Muted, fontSize = 12.sp)
 }
 
 @Composable
@@ -446,11 +471,13 @@ private fun BottomNavigation(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-private fun fetchMinecraftVersions(): List<String> {
+private data class VersionEntry(val id: String, val type: String, val releaseTime: String)
+
+private fun fetchMinecraftVersions(): List<VersionEntry> {
     val connection = URL("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")
         .openConnection() as HttpURLConnection
     connection.connectTimeout = 12_000
-    connection.readTimeout = 12_000
+    connection.readTimeout = 20_000
     connection.requestMethod = "GET"
     return try {
         val body = connection.inputStream.bufferedReader().use { it.readText() }
@@ -458,8 +485,10 @@ private fun fetchMinecraftVersions(): List<String> {
         buildList {
             for (index in 0 until versions.length()) {
                 val item = versions.getJSONObject(index)
-                if (item.optString("type") == "release") add(item.getString("id"))
-                if (size >= 30) break
+                val type = item.optString("type")
+                if (type == "release" || type == "snapshot") {
+                    add(VersionEntry(item.getString("id"), type, item.optString("releaseTime")))
+                }
             }
         }
     } finally {
