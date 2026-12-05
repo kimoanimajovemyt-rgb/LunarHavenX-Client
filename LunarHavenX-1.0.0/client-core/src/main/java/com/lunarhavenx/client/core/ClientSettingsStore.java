@@ -25,6 +25,8 @@ public final class ClientSettingsStore {
         settings.setHudEnabled(Boolean.parseBoolean(p.getProperty("hud.enabled", "true")));
         settings.setHudScale(parseInt(p, "hud.scale", 100));
         settings.setHudOpacity(parseInt(p, "hud.opacity", 78));
+        settings.setHudX(parseInt(p, "hud.x", 8));
+        settings.setHudY(parseInt(p, "hud.y", 8));
         String color = p.getProperty("hud.accent", "#D92735");
         try { settings.setAccentColor(color); } catch (IllegalArgumentException ignored) { }
         for (String key : p.stringPropertyNames()) {
@@ -44,6 +46,8 @@ public final class ClientSettingsStore {
         p.setProperty("hud.enabled", Boolean.toString(settings.isHudEnabled()));
         p.setProperty("hud.scale", Integer.toString(settings.getHudScale()));
         p.setProperty("hud.opacity", Integer.toString(settings.getHudOpacity()));
+        p.setProperty("hud.x", Integer.toString(settings.getHudX()));
+        p.setProperty("hud.y", Integer.toString(settings.getHudY()));
         p.setProperty("hud.accent", settings.getAccentColor());
         for (Map.Entry<String, Boolean> entry : settings.getModuleStates().entrySet()) {
             p.setProperty("module." + entry.getKey(), Boolean.toString(entry.getValue()));
