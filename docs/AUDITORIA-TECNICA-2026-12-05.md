@@ -12,6 +12,9 @@ Revisão estática da árvore do repositório, documentação, workflows GitHub 
 |---|---|---|
 | Release Android | O workflow de release baixava `LunarHavenX-Android-debug`, mas o workflow Android publica `LunarHavenX-Android-ABI-Variants`. | Corrigido nesta auditoria; aguarda execução de release para validação ponta a ponta. |
 | Release Android | O texto da release mencionava suporte Bedrock/Horizon, contradizendo o escopo Java-only descrito na documentação Android. | Corrigido nesta auditoria; texto agora informa que o motor Java Android ainda está em desenvolvimento. |
+| HTTP/autenticação | O cliente HTTP encaminhava cabeçalhos de autenticação a qualquer host indicado por redirecionamento. | Corrigido: só aceita HTTPS e remove Authorization/Cookie/Proxy-Authorization ao mudar de origem. A alteração já passou no teste do pacote portátil; aguarda CI desktop. |
+| Cache de downloads | Arquivos existentes eram aceitos apenas por tamanho quando o metadado também fornecia SHA-1; um arquivo corrompido de mesmo tamanho podia ser reutilizado. | Corrigido: tamanho e SHA-1 agora são verificados em conjunto; foram adicionados testes para cache válido e corrompido. CI em andamento. |
+| Armazenamento de contas | `AccountStore` grava access token e refresh token em JSON; permissões POSIX são tentadas, mas ignoradas em plataformas que não as suportam. | Risco aberto: antes de habilitar login persistente em produção, implementar armazenamento protegido nativo (Windows Credential Manager/DPAPI e Android Keystore) ou não persistir tokens nessas plataformas. Não inserir tokens reais em testes/issues/logs. |
 | Android gamepad | Execução antiga falhou em `GamepadInput.kt` por referências `it` não resolvidas e ambiguidade de tipos. O código atual foi compilado em execução posterior. | Compilação corrigida; integração ao motor Minecraft ainda pendente. |
 | Android touch | O perfil salva configurações e apresenta prévia, mas a documentação e o código deixam claro que ainda não envia entradas ao jogo. | Pendente de integração ao motor Java. |
 | Android runtime | O README informa que download/instalação completa, Java runtime, LWJGL, bibliotecas nativas e renderização ainda não foram integrados. | Bloqueador funcional para jogar Minecraft Java no Android. |
@@ -57,6 +60,12 @@ A release ponta a ponta ainda não foi executada após a correção do nome do a
 
 O produto mantém Lunar Client, Badlion Client e CMPACK Client como referências de categorias e experiência PvP. Código, interface, arte, marca e implementação do LunarHavenX devem permanecer originais.
 
+## Correções da segunda rodada
+
+- `Http.openFollowing` agora exige HTTPS, limita redirecionamentos e não encaminha cabeçalhos de autenticação/cookies quando a origem muda.
+- `VersionManager.upToDate` agora verifica o tamanho e o SHA-1 quando ambos existem; arquivos de cache corrompidos de mesmo tamanho não são reutilizados.
+- Foram adicionados testes do núcleo para cache íntegro e cache corrompido.
+
 ## Próxima rodada
 
-Executar a release workflow corrigida e realizar uma revisão detalhada dos módulos de autenticação, instalação de versões, resolução de bibliotecas/natives e empacotamento Windows. Depois, planejar a integração real do motor Android. Nenhum teste de dispositivo/servidor foi declarado como concluído nesta auditoria.
+Aguardar CI das alterações de HTTP/cache. Em seguida, revisar o fluxo de login Microsoft, validação de claims e armazenamento de tokens, além do instalador Windows. Implementar armazenamento protegido por plataforma antes de declarar login persistente pronto. Depois, planejar a integração real do motor Android. Nenhum teste de dispositivo/servidor foi declarado como concluído nesta auditoria.
