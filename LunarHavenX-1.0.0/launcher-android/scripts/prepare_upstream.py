@@ -105,5 +105,80 @@ if screen.count(marker) != 1:
 if "LunarHavenX — Unofficial Modified Versions" in screen:
     raise SystemExit("Identificação legal já aplicada; evite duplicar")
 screen = screen.replace(marker, notice + marker, 1)
+
+# A lightweight brand loading overlay is shown while launcher tasks are active.
+screen = screen.replace(
+    "var taskRunning by remember { mutableStateOf(true) }",
+    "var taskRunning by remember { mutableStateOf(false) }",
+    1,
+)
+screen = screen.replace("taskRunning = noTasks", "taskRunning = !noTasks", 1)
+surface_start = """    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = backgroundColor,
+        contentColor = onBackgroundColor()
+    ) {"""
+if screen.count(surface_start) != 1:
+    raise SystemExit("Estrutura Surface da tela principal mudou; revisão manual necessária")
+screen = screen.replace(
+    surface_start,
+    """    Box(modifier = Modifier.fillMaxSize()) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = backgroundColor,
+        contentColor = onBackgroundColor()
+    ) {""",
+    1,
+)
+surface_end = """        }
+    }
+}
+
+@Composable
+private fun <E: TitledNavKey> TopBar("""
+overlay_end = """        }
+    }
+    if (taskRunning) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color(0xE8070B24)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(28.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "LUNARHAVENX",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color(0xFF55D8FF)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Preparando sua versão do Minecraft…",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(0.72f),
+                    color = Color(0xFF55D8FF)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "LunarHavenX Client • carregamento otimizado",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFFB9C9E8)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun <E: TitledNavKey> TopBar("""
+if screen.count(surface_end) != 1:
+    raise SystemExit("Final da tela principal mudou; overlay não foi inserido")
+screen = screen.replace(surface_end, overlay_end, 1)
 main_screen.write_text(screen, encoding="utf-8")
 print("Preparação Android concluída: marca aplicada, assinatura upstream removida, sem chaves de release.")
