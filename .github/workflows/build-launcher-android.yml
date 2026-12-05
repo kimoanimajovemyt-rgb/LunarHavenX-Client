@@ -33,7 +33,8 @@ jobs:
       - name: Instalar SDK e NDK exigidos pelo upstream
         shell: bash
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;25.2.9519653"
+          # ZalithLauncher usa compileSdk 37.2 (release(37), minorApiLevel = 2).
+          sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "ndk;25.2.9519653"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
       - name: Preparar Rust e ABIs Android
