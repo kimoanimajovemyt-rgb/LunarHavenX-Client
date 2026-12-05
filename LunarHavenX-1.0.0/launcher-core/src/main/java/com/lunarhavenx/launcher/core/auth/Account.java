@@ -19,6 +19,7 @@ public final class Account {
     public boolean isOffline() { return OFFLINE.equals(type); }
     public boolean isElyBy() { return ELY_BY.equals(type); }
     public boolean isMicrosoft() { return type == null || MICROSOFT.equals(type); }
+    public boolean isLunarHavenX() { return LUNARHAVENX.equals(type); }
 
     public boolean accessValid() {
         return isOffline() || (accessToken != null && System.currentTimeMillis() / 1000 < accessExpiresAt - 60);
