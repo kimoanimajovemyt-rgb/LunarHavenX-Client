@@ -33,3 +33,7 @@ O projeto Android novo é separado da implementação antiga. Qualquer bibliotec
 ## Build atual
 
 O workflow de Android compila exclusivamente `LunarHavenX-Android/` e faz checkout com `submodules: false`; o ponteiro antigo do Zalith foi removido da branch ativa.
+
+## Motor de execução Java para Android
+
+O plano de integração otimizada do runtime Java, instalador de versões, LWJGL/renderização, controles e critérios de teste está em [`docs/ANDROID-MOTOR-EXECUCAO.md`](docs/ANDROID-MOTOR-EXECUCAO.md). Esse documento é um plano técnico: o motor ainda não está integrado e esta build ainda não inicia Minecraft Java.
