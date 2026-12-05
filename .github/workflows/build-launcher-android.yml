@@ -68,45 +68,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           working-directory: LunarHavenX-Android
-          script: |
-            set -euo pipefail
-
-            echo "Dispositivos ADB antes dos testes:"
-            adb devices -l
-
-            SERIAL="${ANDROID_SERIAL:-}"
-            if [[ -z "$SERIAL" ]]; then
-              SERIAL="$(adb devices | awk '$2 == "device" && $1 ~ /^emulator-/ { print $1; exit }')"
-            fi
-
-            if [[ -z "$SERIAL" ]]; then
-              echo "::error::Nenhum emulador Android foi registrado no ADB."
-              adb devices -l
-              exit 1
-            fi
-
-            echo "Aguardando dispositivo ADB: $SERIAL"
-            READY=false
-            for attempt in $(seq 1 90); do
-              STATE="$(adb -s "$SERIAL" get-state 2>/dev/null || true)"
-              BOOT="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
-              if [[ "$STATE" == "device" && "$BOOT" == "1" ]]; then
-                READY=true
-                break
-              fi
-              echo "Emulador ainda inicializando (tentativa $attempt/90; estado=$STATE; boot=$BOOT)"
-              sleep 2
-            done
-
-            if [[ "$READY" != "true" ]]; then
-              echo "::error::O emulador $SERIAL não ficou disponível/terminou o boot dentro do prazo."
-              adb devices -l
-              exit 1
-            fi
-
-            echo "Emulador pronto: $SERIAL"
-            adb -s "$SERIAL" shell getprop ro.build.version.sdk
-            gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
       - name: Gerar Signature Hash MSAL a partir do APK assinado
         shell: bash
         run: |
