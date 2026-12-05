@@ -76,6 +76,24 @@ public class CoreTests {
         System.out.println("Merge Forge + vanilla, resolve e comando de lançamento (1.8.9, formato antigo)");
         Path tmp = Files.createTempDirectory("lhx-test");
         VersionManager vm = new VersionManager(tmp);
+        System.out.println("Integridade do cache de downloads");
+        Path validCache = tmp.resolve("cache-valid.jar");
+        Files.write(validCache, "hello".getBytes("UTF-8"));
+        VersionManager.Download validDownload = new VersionManager.Download(
+                null, validCache, "5d41402abc4b2a76b9719d911017c592", 5L, "cache válido");
+        vm.downloadAll(Collections.singletonList(validDownload), (message, progress) -> { }, "cache");
+        check(true, "cache válido confere tamanho e SHA-1");
+        Path corruptCache = tmp.resolve("cache-corrupt.jar");
+        Files.write(corruptCache, "jello".getBytes("UTF-8"));
+        VersionManager.Download corruptDownload = new VersionManager.Download(
+                null, corruptCache, "5d41402abc4b2a76b9719d911017c592", 5L, "cache corrompido");
+        boolean corruptRejected = false;
+        try {
+            vm.downloadAll(Collections.singletonList(corruptDownload), (message, progress) -> { }, "cache");
+        } catch (java.io.IOException e) {
+            corruptRejected = true;
+        }
+        check(corruptRejected, "cache de mesmo tamanho com SHA-1 incorreto é rejeitado");
         Path vdir = tmp.resolve("versions/1.8.9");
         Files.createDirectories(vdir);
         Files.write(vdir.resolve("1.8.9.json"), ("{\"id\":\"1.8.9\",\"mainClass\":\"net.minecraft.client.main.Main\","
