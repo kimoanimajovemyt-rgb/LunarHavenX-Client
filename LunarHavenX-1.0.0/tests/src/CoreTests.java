@@ -435,6 +435,24 @@ public class CoreTests {
         metrics.setPingMs(-20);
         eq(metrics.snapshot(1450L).pingMs(), -1, "ping desconhecido normalizado");
 
+        metrics.recordClick(PvpMetrics.MouseButton.LEFT, 1450L);
+        eq(metrics.snapshot(2449L).leftCps(), 1, "CPS permanece dentro da janela de 1 segundo");
+        eq(metrics.snapshot(2450L).leftCps(), 0, "CPS expira exatamente no limite de 1 segundo");
+        metrics.recordClick(null, 2500L);
+        metrics.recordClick(PvpMetrics.MouseButton.RIGHT, -1L);
+        eq(metrics.snapshot(2500L).rightCps(), 0, "eventos de clique inválidos são ignorados");
+        metrics.setFps(-50);
+        eq(metrics.snapshot(2500L).fps(), 0, "FPS negativo é normalizado sem alterar o jogo");
+        metrics.setPingMs(700000);
+        eq(metrics.snapshot(2500L).pingMs(), 600000, "ping é limitado ao intervalo seguro de exibição");
+        metrics.setKeyPressed(PvpMetrics.Key.FORWARD, false);
+        check(!metrics.snapshot(2500L).pressedKeys().contains(PvpMetrics.Key.FORWARD),
+                "soltar tecla remove somente o estado visual da tecla");
+        boolean immutableKeys = false;
+        try { snapshot.pressedKeys().add(PvpMetrics.Key.JUMP); }
+        catch (UnsupportedOperationException expected) { immutableKeys = true; }
+        check(immutableKeys, "snapshot não permite alterar externamente o estado das teclas");
+
         HudModuleRegistry hudRegistry = BuiltinHudModules.createRegistry();
         eq(hudRegistry.size(), 8, "oito módulos PvP nativos registrados");
         check(hudRegistry.get("cps") != null, "módulo CPS disponível");
