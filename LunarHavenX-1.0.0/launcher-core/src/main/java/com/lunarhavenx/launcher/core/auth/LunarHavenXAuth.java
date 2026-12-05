@@ -45,6 +45,18 @@ public final class LunarHavenXAuth {
         return a;
     }
 
+    public void register(String apiRoot, String username, String email, char[] password) throws IOException {
+        String root = normalizeRoot(apiRoot);
+        if (password == null || password.length < 12 || password.length > 128) throw new IOException("A senha deve ter entre 12 e 128 caracteres.");
+        Map<String,Object> request = new LinkedHashMap<>();
+        request.put("username", username == null ? "" : username.trim());
+        request.put("email", email == null ? "" : email.trim());
+        request.put("password", new String(password));
+        String origin = URI.create(root).getScheme() + "://" + URI.create(root).getAuthority();
+        Http.Response response = Http.postJson(origin + "/account/register", request);
+        if (!response.ok()) throw new IOException(errorMessage(response.body, response.code));
+    }
+
     public Account refresh(Account account) throws IOException {
         if (account == null || !account.isLunarHavenX() || account.authServer == null) throw new IOException("Sessão LunarHavenX inválida.");
         Map<String,Object> request = new LinkedHashMap<>();
