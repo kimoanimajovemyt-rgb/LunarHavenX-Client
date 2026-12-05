@@ -12,8 +12,8 @@ Revisão estática da árvore do repositório, documentação, workflows GitHub 
 |---|---|---|
 | Release Android | O workflow de release baixava `LunarHavenX-Android-debug`, mas o workflow Android publica `LunarHavenX-Android-ABI-Variants`. | Corrigido nesta auditoria; aguarda execução de release para validação ponta a ponta. |
 | Release Android | O texto da release mencionava suporte Bedrock/Horizon, contradizendo o escopo Java-only descrito na documentação Android. | Corrigido nesta auditoria; texto agora informa que o motor Java Android ainda está em desenvolvimento. |
-| HTTP/autenticação | O cliente HTTP encaminhava cabeçalhos de autenticação a qualquer host indicado por redirecionamento. | Corrigido: só aceita HTTPS e remove Authorization/Cookie/Proxy-Authorization ao mudar de origem. A alteração já passou no teste do pacote portátil; aguarda CI desktop. |
-| Cache de downloads | Arquivos existentes eram aceitos apenas por tamanho quando o metadado também fornecia SHA-1; um arquivo corrompido de mesmo tamanho podia ser reutilizado. | Corrigido: tamanho e SHA-1 agora são verificados em conjunto; foram adicionados testes para cache válido e corrompido. CI em andamento. |
+| HTTP/autenticação | O cliente HTTP encaminhava cabeçalhos de autenticação a qualquer host indicado por redirecionamento. | Corrigido: só aceita HTTPS e remove Authorization/Cookie/Proxy-Authorization ao mudar de origem. A alteração já passou no teste do pacote portátil; passou no teste do pacote portátil; a execução Windows correspondente está em andamento. |
+| Cache de downloads | Arquivos existentes eram aceitos apenas por tamanho quando o metadado também fornecia SHA-1; um arquivo corrompido de mesmo tamanho podia ser reutilizado. | Corrigido: tamanho e SHA-1 agora são verificados em conjunto; foram adicionados testes para cache válido e corrompido. testes do pacote portátil passaram no commit `b17af5b`; a validação Windows da revisão final está em andamento. |
 | Armazenamento de contas | `AccountStore` grava access token e refresh token em JSON; permissões POSIX são tentadas, mas ignoradas em plataformas que não as suportam. | Risco aberto: antes de habilitar login persistente em produção, implementar armazenamento protegido nativo (Windows Credential Manager/DPAPI e Android Keystore) ou não persistir tokens nessas plataformas. Não inserir tokens reais em testes/issues/logs. |
 | Android gamepad | Execução antiga falhou em `GamepadInput.kt` por referências `it` não resolvidas e ambiguidade de tipos. O código atual foi compilado em execução posterior. | Compilação corrigida; integração ao motor Minecraft ainda pendente. |
 | Android touch | O perfil salva configurações e apresenta prévia, mas a documentação e o código deixam claro que ainda não envia entradas ao jogo. | Pendente de integração ao motor Java. |
@@ -64,7 +64,8 @@ O produto mantém Lunar Client, Badlion Client e CMPACK Client como referências
 
 - `Http.openFollowing` agora exige HTTPS, limita redirecionamentos e não encaminha cabeçalhos de autenticação/cookies quando a origem muda.
 - `VersionManager.upToDate` agora verifica o tamanho e o SHA-1 quando ambos existem; arquivos de cache corrompidos de mesmo tamanho não são reutilizados.
-- Foram adicionados testes do núcleo para cache íntegro e cache corrompido.
+- Foram adicionados testes do núcleo para cache íntegro e cache corrompido; o workflow do pacote portátil passou no commit `b17af5b`.
+- O motor de lançamento agora recebe a pasta real `libraries` e usa esse caminho no placeholder `${library_directory}`; foi adicionado teste de montagem de argumentos modernos.
 
 ## Próxima rodada
 
