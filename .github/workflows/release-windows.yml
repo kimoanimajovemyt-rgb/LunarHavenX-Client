@@ -1,0 +1,66 @@
+name: Publish LunarHavenX Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão da release (ex.: 1.0.0-preview.1)"
+        required: true
+        default: "1.0.0-preview.1"
+  push:
+    tags:
+      - "windows-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build Windows installer
+    uses: ./.github/workflows/build-launcher-windows.yml
+
+  publish:
+    name: Publish Windows EXE release
+    runs-on: ubuntu-latest
+    needs: [windows]
+    steps:
+      - name: Baixar artefatos Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: LunarHavenX-Launcher-Windows
+          path: package
+
+      - name: Validar e organizar instalador
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe="$(find package -type f -iname '*.exe' -print -quit)"
+          test -n "$exe" || { echo "Instalador EXE não encontrado"; exit 1; }
+          mkdir -p release
+          cp "$exe" release/LunarHavenX-Client-Windows-Setup.exe
+          if [ -d "package/LunarHavenX" ]; then
+            cd package
+            zip -qr ../release/LunarHavenX-Client-Windows-Portable.zip LunarHavenX
+          fi
+          sha256sum release/* > release/SHA256SUMS.txt
+          ls -lh release
+
+      - name: Publicar GitHub Release Windows
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version && format('windows-v{0}', inputs.version) || github.ref_name }}
+          name: LunarHavenX Client ${{ inputs.version || github.ref_name }} — Windows
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            ## LunarHavenX Client — Windows Preview
+
+            Primeira distribuição de testes do cliente para Windows.
+
+            - Instalador Windows EXE gerado com jpackage e WiX Toolset.
+            - Pacote portátil, quando disponível.
+            - Confira SHA256SUMS.txt para verificar a integridade dos arquivos.
+
+            Aviso: esta é uma versão Preview. Teste instalação, inicialização e login antes de uso regular. Recursos Java, Bedrock e Horizon possuem requisitos e níveis de integração diferentes; não significa que todas as edições estejam incluídas neste instalador.
+          files: |
+            release/*
