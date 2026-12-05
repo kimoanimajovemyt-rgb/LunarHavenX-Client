@@ -3,10 +3,8 @@ package com.lunarhavenx.android
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.AtomicFile
 import java.io.File
-import java.io.FileOutputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -23,6 +21,7 @@ import javax.crypto.spec.GCMParameterSpec
 class AndroidSecureSessionStore(context: Context) {
     private val appContext = context.applicationContext
     private val sessionFile = File(appContext.noBackupFilesDir, "lhx-auth/session-v1.bin")
+    private val atomicSessionFile = AtomicFile(sessionFile)
 
     @Synchronized
     fun save(payload: ByteArray) {
@@ -38,30 +37,23 @@ class AndroidSecureSessionStore(context: Context) {
 
         val parent = sessionFile.parentFile ?: error("Diretório privado indisponível.")
         if (!parent.exists() && !parent.mkdirs()) error("Não foi possível criar o diretório privado.")
-        val temporary = File(parent, "${sessionFile.name}.tmp")
+        val output = atomicSessionFile.startWrite()
         try {
-            FileOutputStream(temporary).use { output ->
-                output.write(MAGIC)
-                output.write(iv.size)
-                output.write(iv)
-                output.write(encrypted)
-                output.fd.sync()
-            }
-            Files.move(
-                temporary.toPath(),
-                sessionFile.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE
-            )
-        } finally {
-            if (temporary.exists()) temporary.delete()
+            output.write(MAGIC)
+            output.write(iv.size)
+            output.write(iv)
+            output.write(encrypted)
+            atomicSessionFile.finishWrite(output)
+        } catch (error: Exception) {
+            atomicSessionFile.failWrite(output)
+            throw error
         }
     }
 
     @Synchronized
     fun read(): ByteArray? {
         if (!sessionFile.exists()) return null
-        val bytes = sessionFile.readBytes()
+        val bytes = atomicSessionFile.openRead().use { it.readBytes() }
         if (bytes.size < MAGIC.size + 1 + GCM_IV_BYTES + GCM_TAG_BYTES ||
             bytes.size > MAX_PAYLOAD_BYTES + MAGIC.size + 1 + GCM_IV_BYTES + GCM_TAG_BYTES ||
             !bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
@@ -90,9 +82,7 @@ class AndroidSecureSessionStore(context: Context) {
 
     @Synchronized
     fun clear() {
-        if (sessionFile.exists() && !sessionFile.delete()) {
-            throw SecureSessionException("Não foi possível remover a sessão local.")
-        }
+        atomicSessionFile.delete()
     }
 
     /** Cria/verifica o cofre sem gravar credenciais. */
