@@ -109,7 +109,7 @@ gradle_props_lines = [
     if not line.strip().startswith("org.gradle.java.installations.fromEnv=")
 ]
 gradle_props_lines.append(toolchain_property)
-root_gradle_props.write_text("\\n".join(gradle_props_lines) + "\\n", encoding="utf-8")
+root_gradle_props.write_text("\n".join(gradle_props_lines) + "\n", encoding="utf-8")
 
 for name in ("zalith_launcher.jks", "zalith_launcher_debug.jks"):
     key_file = root / "ZalithLauncher" / name
@@ -218,12 +218,12 @@ adaptive.mkdir(parents=True, exist_ok=True)
 
 screen = screen.replace(
     'import androidx.compose.foundation.clickable',
-    'import androidx.compose.foundation.Image\\nimport androidx.compose.foundation.clickable',
+    'import androidx.compose.foundation.Image\nimport androidx.compose.foundation.clickable',
     1,
 )
 screen = screen.replace(
     'import androidx.compose.ui.graphics.Color',
-    'import androidx.compose.ui.graphics.Color\\nimport androidx.compose.ui.layout.ContentScale',
+    'import androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.layout.ContentScale',
     1,
 )
 banner_anchor = '            Surface(\n                modifier = Modifier\n                    .fillMaxWidth()\n                    .padding(horizontal = 12.dp, vertical = 6.dp),'
