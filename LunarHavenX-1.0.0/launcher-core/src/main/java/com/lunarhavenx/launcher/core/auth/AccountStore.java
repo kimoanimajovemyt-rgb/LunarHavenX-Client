@@ -39,8 +39,6 @@ public final class AccountStore {
                 Files.deleteIfExists(file);
                 return null;
             }
-            if (!a.isOffline() && (a.accessToken == null || a.accessToken.isEmpty())) return null;
-            if (a.isMicrosoft() && (a.msRefreshToken == null || a.msRefreshToken.isEmpty())) return null;
             return a;
         } catch (Exception e) {
             return null;
