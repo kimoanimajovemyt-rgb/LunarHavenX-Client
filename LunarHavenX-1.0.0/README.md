@@ -9,7 +9,7 @@ Projeto de um cliente Minecraft Java independente, com launcher, runtime e ident
 - Identidade LunarHavenX, banner e telas de carregamento temáticas.
 - Contas e configurações de launcher conforme os provedores efetivamente configurados.
 - Recursos PvP originais do cliente, por adaptadores específicos de versão: HUD, FPS, ping, vida, armadura, coordenadas e futuras opções como CPS/keystrokes.
-- PC e Android com identidade e funções equivalentes, usando interfaces nativas próprias de cada plataforma.
+- Windows como plataforma principal inicial; Android como cliente independente em desenvolvimento; iOS/iPadOS com app complementar primeiro e cliente Java condicionado à viabilidade técnica; consoles somente por integrações oficiais/servidores compatíveis, sem prometer launcher instalável.
 
 ## Estrutura
 
@@ -34,6 +34,10 @@ O Simple Voice Chat oficial requer cliente e servidor compatíveis e não oferec
 O app Android é uma implementação nativa independente. Não deve depender do código ou da interface do Zalith Launcher. A engine Java para Android, bibliotecas nativas e camada gráfica ainda precisam ser integradas e testadas.
 
 Lunar Client, Badlion Client e CMPACK servem apenas como referências de experiência; o LunarHavenX deve manter código, HUD, arte e identidade próprios.
+
+## Estratégia multiplataforma
+
+A arquitetura, os limites técnicos e o estado de Windows, Android, iOS/iPadOS e consoles estão documentados em [MULTIPLATAFORMA-ROADMAP.md](docs/MULTIPLATAFORMA-ROADMAP.md). A mesma conta e os mesmos serviços podem ser compartilhados, mas cada plataforma exige um aplicativo/runtime compatível. iOS e consoles não estão anunciados como clientes Java jogáveis.
 
 ## CI e publicação
 
