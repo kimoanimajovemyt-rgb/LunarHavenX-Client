@@ -458,7 +458,7 @@ private fun AccountsScreen(onMicrosoftLogin: () -> Unit) {
         InfoPanel("MOJANG / LEGACY", "Login antigo Mojang não será oferecido como método funcional: a migração para Microsoft terminou em 18 de dezembro de 2023. Contas não migradas não podem concluir a migração oficial.")
         InfoPanel("BEDROCK E CONTAS DE CONSOLE", "Contas Google, Apple, PlayStation e Nintendo podem estar relacionadas à plataforma Bedrock, mas não substituem a autenticação do Minecraft Java. Este cliente Android permanece Java-only, sem ponte Bedrock.")
         InfoPanel("CONTA CENTRAL LUNARHAVENX", "A conta própria será compartilhada entre Android e Windows para sincronizar perfil e preferências. Ela não substitui a conta Microsoft, não concede licença Minecraft e não armazenará senhas ou tokens de jogo.")
-        InfoPanel("ESTADO DA AUTENTICAÇÃO", "O fluxo OAuth 2.0 + PKCE já está preparado, mas aguarda o ID público do aplicativo Microsoft e testes reais. A etapa Xbox/XSTS, validação do perfil Minecraft e entitlement Java ainda não foi implementada. Não insira senhas ou tokens nesta tela.")
+        InfoPanel("ESTADO DA AUTENTICAÇÃO", "O fluxo OAuth 2.0 + PKCE, as trocas Xbox Live/XSTS e as consultas de perfil e entitlement Java estão implementados no código. A autenticação real ainda depende do registro Microsoft Entra, do ID público, dos hashes de assinatura corretos e de testes em aparelho. Não insira senhas ou tokens nesta tela.")
     }
 }
 
