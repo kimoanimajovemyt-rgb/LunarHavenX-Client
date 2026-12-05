@@ -1,11 +1,14 @@
 package com.lunarhavenx.android
 
 import android.os.Bundle
+import android.content.Intent
+import android.widget.Toast
 import android.app.ActivityManager
 import android.content.Context
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import net.openid.appauth.AuthorizationException
+import net.openid.appauth.AuthorizationResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -66,6 +71,42 @@ private val Line = Color(0xFF164A91)
 
 class MainActivity : ComponentActivity() {
     private val gamepadInput = GamepadInputState()
+    private lateinit var microsoftOAuth: MicrosoftOAuthClient
+    private val microsoftLoginLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val response = result.data?.let { AuthorizationResponse.fromIntent(it) }
+        val authError = result.data?.let { AuthorizationException.fromIntent(it) }
+        when {
+            response != null -> microsoftOAuth.exchange(response) { success, message ->
+                runOnUiThread {
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                }
+            }
+            authError != null -> Toast.makeText(
+                this,
+                "Login Microsoft não concluído: ${authError.errorDescription ?: authError.error ?: "erro de autenticação"}",
+                Toast.LENGTH_LONG
+            ).show()
+            else -> Toast.makeText(this, "Login Microsoft cancelado.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun beginMicrosoftLogin() {
+        if (!MicrosoftOAuthClient.isConfigured) {
+            Toast.makeText(
+                this,
+                "Configure MICROSOFT_CLIENT_ID no gradle.properties para ativar o login Microsoft.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        runCatching { microsoftOAuth.createAuthorizationIntent() }
+            .onSuccess { microsoftLoginLauncher.launch(it) }
+            .onFailure {
+                Toast.makeText(this, "Não foi possível iniciar o login Microsoft.", Toast.LENGTH_LONG).show()
+            }
+    }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (gamepadInput.handleKeyEvent(event)) return true
@@ -79,6 +120,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        microsoftOAuth = MicrosoftOAuthClient(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Cyan,
@@ -87,13 +129,13 @@ class MainActivity : ComponentActivity() {
                 onPrimary = Space,
                 onBackground = Color.White,
                 onSurface = Color.White
-            )) { LunarHavenXApp(gamepadInput) }
+            )) { LunarHavenXApp(gamepadInput) { beginMicrosoftLogin() } }
         }
     }
 }
 
 @Composable
-private fun LunarHavenXApp(gamepadInput: GamepadInputState) {
+private fun LunarHavenXApp(gamepadInput: GamepadInputState, onMicrosoftLogin: () -> Unit) {
     val context = LocalContext.current
     val versionPreferences = remember { context.getSharedPreferences("lhx_versions", Context.MODE_PRIVATE) }
     var selectedTab by remember { mutableStateOf("Início") }
@@ -145,7 +187,7 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState) {
                             selectedTab = "Início"
                         }
                     )
-                    "Contas" -> AccountsScreen()
+                    "Contas" -> AccountsScreen(onMicrosoftLogin)
                     "Configurações" -> MemorySettingsScreen()
                     "Controles" -> ControllerScreen(gamepadInput) { selectedTab = "Controles touch" }
                     "Controles touch" -> MobileControlsScreen { selectedTab = "Controles" }
@@ -374,7 +416,7 @@ private fun VersionsScreen(
 }
 
 @Composable
-private fun AccountsScreen() {
+private fun AccountsScreen(onMicrosoftLogin: () -> Unit) {
     val context = LocalContext.current
     var secureVaultReady by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(context) {
@@ -418,7 +460,24 @@ private fun AccountsScreen() {
                 null -> "Verificando o armazenamento seguro do Android..."
             }
         )
-        InfoPanel("MICROSOFT — JAVA EDITION", "Método principal para servidores Java autenticados. O login será feito pelo navegador oficial com OAuth e PKCE; o LunarHavenX nunca pedirá sua senha. A integração ainda não está ativa.")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Line), colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("MICROSOFT — MINECRAFT JAVA", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Login pelo navegador seguro com OAuth 2.0 + PKCE. O aplicativo não recebe sua senha. Esta etapa obtém somente o token Microsoft; a validação Xbox/XSTS, o perfil Minecraft e a licença Java serão etapas separadas.", color = Muted, fontSize = 11.sp)
+                Button(
+                    onClick = onMicrosoftLogin,
+                    enabled = MicrosoftOAuthClient.isConfigured,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Blue, disabledContainerColor = PanelLight)
+                ) { Text(if (MicrosoftOAuthClient.isConfigured) "Entrar com Microsoft" else "Login aguardando configuração", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Text(
+                    if (MicrosoftOAuthClient.isConfigured) "ID público do aplicativo configurado. O fluxo ainda depende da configuração correta no Microsoft Entra."
+                    else "Falta configurar o ID público do aplicativo em MICROSOFT_CLIENT_ID. Não coloque client secret: aplicativos Android são clientes públicos.",
+                    color = Muted,
+                    fontSize = 10.sp
+                )
+            }
+        }
         InfoPanel("XBOX GAME PASS PARA PC", "Não é um tipo separado de login: é uma forma de acesso vinculada à conta Microsoft. O LunarHavenX só mostrará acesso ativo depois de confirmar o entitlement oficial. Assinaturas de console ou celular não serão presumidas como licença Java.")
         InfoPanel("ELY.BY / YGGDRASIL COMPATÍVEL", "Provedor opcional de terceiros, separado da Microsoft. Só será integrado após revisão de segurança e confirmação de compatibilidade do servidor. Nunca use sua senha Microsoft aqui.")
         InfoPanel("PERFIL OFFLINE / LOCAL", "O perfil offline salvo acima serve apenas para testes locais ou servidores configurados para autenticação offline. Não é uma conta autenticada, não comprova propriedade e não entra em servidores que exigem conta oficial.")
