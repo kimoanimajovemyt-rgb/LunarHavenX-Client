@@ -131,6 +131,20 @@ public final class LunarPerformanceManager {
          settings.mipmapLevels = 0;
          settings.enableVsync = false;
          settings.limitFramerate = 60;
+         break;
+      case PVP_ESTAVEL:
+         // Perfil PvP: reduz custo de renderização e limita a 60 FPS
+         // para priorizar consistência e temperatura em sessões prolongadas.
+         settings.renderDistanceChunks = 6;
+         settings.particleSetting = 2;
+         settings.fancyGraphics = false;
+         settings.ambientOcclusion = 0;
+         settings.entityShadows = false;
+         settings.clouds = 0;
+         settings.mipmapLevels = 1;
+         settings.enableVsync = false;
+         settings.limitFramerate = 60;
+         break;
       }
 
       if(LunarMobileCompatibility.isAndroid()) {
@@ -197,7 +211,8 @@ public final class LunarPerformanceManager {
       BALANCEADO("BALANCEADO"),
       ALTO_FPS("ALTO FPS"),
       FPS_EXTREMO("FPS EXTREMO"),
-      CELULAR_FRACO("CELULAR FRACO");
+      CELULAR_FRACO("CELULAR FRACO"),
+      PVP_ESTAVEL("PVP ESTÁVEL");
 
       public final String label;
 
