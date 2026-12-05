@@ -174,6 +174,26 @@ public class CoreTests {
         Account loadedOffline = accountStore.load();
         check(loadedOffline != null && loadedOffline.isOffline(), "persistência da conta offline");
         eq(loadedOffline.name, "LunarTeste", "nome offline persistido");
+        Account online = new Account();
+        online.type = Account.MICROSOFT;
+        online.name = "ContaTeste";
+        online.uuid = "00000000000000000000000000000000";
+        online.accessToken = "TOKEN_DE_TESTE_NAO_REAL";
+        online.msRefreshToken = "REFRESH_DE_TESTE_NAO_REAL";
+        accountStore.save(online);
+        check(!Files.exists(tmp.resolve("account-store").resolve("account.json")),
+                "tokens de conta online nunca são gravados em JSON");
+        check(accountStore.load() == null, "conta online exige novo login após reiniciar");
+        Map<String, Object> legacyOnline = new LinkedHashMap<>();
+        legacyOnline.put("type", Account.MICROSOFT);
+        legacyOnline.put("name", "ContaLegada");
+        legacyOnline.put("uuid", "00000000000000000000000000000000");
+        legacyOnline.put("accessToken", "TOKEN_LEGADO_DE_TESTE");
+        legacyOnline.put("msRefreshToken", "REFRESH_LEGADO_DE_TESTE");
+        Path accountFile = tmp.resolve("account-store").resolve("account.json");
+        Files.write(accountFile, Json.write(legacyOnline).getBytes("UTF-8"));
+        check(accountStore.load() == null && !Files.exists(accountFile),
+                "arquivo legado com tokens em texto simples é descartado");
 
         System.out.println("Pacote portátil .lhxpack");
         Path exportRoot = tmp.resolve("export-instance");
