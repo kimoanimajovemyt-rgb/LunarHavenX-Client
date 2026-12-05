@@ -55,43 +55,50 @@ jobs:
         run: cargo install cargo-ndk --locked
       - name: Aplicar marca e remover assinatura upstream
         run: python3 LunarHavenX-1.0.0/launcher-android/scripts/prepare_upstream.py LunarHavenX-1.0.0/launcher-android/upstream
-      - name: Compilar APK debug
+      - name: Compilar APKs ARM32 e ARM64 separados
         working-directory: LunarHavenX-1.0.0/launcher-android/upstream
         shell: bash
         run: |
           chmod +x ./gradlew
-          # Build an APK per ABI. The Android phone release can use arm64-v8a,
-          # while the other packages preserve compatibility with other devices.
-          for arch in arm64 arm x86 x86_64; do
-            echo "==> Compilando ABI: $arch"
+          mkdir -p "$GITHUB_WORKSPACE/dist/android-32bit" "$GITHUB_WORKSPACE/dist/android-64bit"
+          for entry in "arm:32bit:armeabi-v7a" "arm64:64bit:arm64-v8a"; do
+            IFS=: read -r arch bits abi <<< "$entry"
+            echo "==> Compilando Android $bits ($abi)"
+            rm -rf ZalithLauncher/build/outputs/apk/debug
             success=false
             for attempt in 1 2 3; do
-              echo "Tentativa $attempt/3 para $arch"
+              echo "Tentativa $attempt/3 para $abi"
               if [ "$attempt" -eq 1 ]; then
-                if ./gradlew --no-daemon --stacktrace -Darch="$arch" :ZalithLauncher:assembleDebug; then
-                  success=true
-                  break
-                fi
+                if ./gradlew --no-daemon --stacktrace -Darch="$arch" :ZalithLauncher:assembleDebug; then success=true; break; fi
               else
-                if ./gradlew --no-daemon --stacktrace --info --refresh-dependencies -Darch="$arch" :ZalithLauncher:assembleDebug; then
-                  success=true
-                  break
-                fi
+                if ./gradlew --no-daemon --stacktrace --info --refresh-dependencies -Darch="$arch" :ZalithLauncher:assembleDebug; then success=true; break; fi
               fi
-              if [ "$attempt" -lt 3 ]; then
-                echo "Falha possivelmente temporária; aguardando antes de tentar novamente..."
-                sleep $((attempt * 15))
-              fi
+              if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
             done
-            if [ "$success" != true ]; then
-              echo "A compilação falhou definitivamente para a ABI $arch."
+            if [ "$success" != true ]; then echo "Falha definitiva para $abi"; exit 1; fi
+            mapfile -t apks < <(find ZalithLauncher/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print)
+            if [ "${#apks[@]}" -ne 1 ]; then
+              echo "Esperado exatamente um APK para $abi; encontrados: ${#apks[@]}"
+              printf '%s\\n' "${apks[@]}"
               exit 1
             fi
+            if [ "$bits" = "32bit" ]; then destination="$GITHUB_WORKSPACE/dist/android-32bit/LunarHavenX-Android-32bit-debug.apk";
+            else destination="$GITHUB_WORKSPACE/dist/android-64bit/LunarHavenX-Android-64bit-debug.apk"; fi
+            cp "${apks[0]}" "$destination"
+            sha256sum "$destination"
+            ls -lh "$destination"
           done
-      - name: Publicar APK debug para teste
+      - name: Publicar APK Android 32 bits
         uses: actions/upload-artifact@v4
         with:
-          name: LunarHavenX-Android-debug
-          path: LunarHavenX-1.0.0/launcher-android/upstream/ZalithLauncher/build/outputs/apk/debug/*.apk
+          name: LunarHavenX-Android-32-bit-ARMv7
+          path: dist/android-32bit/LunarHavenX-Android-32bit-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publicar APK Android 64 bits
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunarHavenX-Android-64-bit-ARM64
+          path: dist/android-64bit/LunarHavenX-Android-64bit-debug.apk
           if-no-files-found: error
           retention-days: 14
