@@ -33,6 +33,12 @@ public final class AccountStore {
             a.bedrockGamertag = Json.str(m, "bedrockGamertag");
             a.lunarHavenXId = Json.str(m, "lunarHavenXId");
             if (a.name == null || a.uuid == null) return null;
+            // Versões anteriores gravavam tokens em texto simples. Não os reutilize:
+            // apague o arquivo legado e exija novo login em memória.
+            if (!a.isOffline()) {
+                Files.deleteIfExists(file);
+                return null;
+            }
             if (!a.isOffline() && (a.accessToken == null || a.accessToken.isEmpty())) return null;
             if (a.isMicrosoft() && (a.msRefreshToken == null || a.msRefreshToken.isEmpty())) return null;
             return a;
@@ -42,6 +48,13 @@ public final class AccountStore {
     }
 
     public void save(Account a) throws IOException {
+        if (a == null) throw new IOException("Conta ausente.");
+        if (!a.isOffline()) {
+            // Sem DPAPI/Windows Credential Manager (ou cofre nativo equivalente),
+            // tokens de provedores online nunca devem ser persistidos em JSON.
+            Files.deleteIfExists(file);
+            return;
+        }
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("type", a.type == null ? Account.MICROSOFT : a.type);
         m.put("name", a.name);
