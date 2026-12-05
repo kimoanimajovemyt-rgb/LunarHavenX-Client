@@ -171,7 +171,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.lunarhavenx.android.LunarHavenXPackageImporter
 import com.movtery.zalithlauncher.game.path.getGameHome
-import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
