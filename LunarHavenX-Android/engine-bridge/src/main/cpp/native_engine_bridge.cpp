@@ -1,5 +1,8 @@
 #include <jni.h>
 #include <dlfcn.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include <mutex>
 #include <string>
 
 #if defined(__aarch64__)
@@ -13,6 +16,11 @@
 #else
 #define LHX_ABI "unknown"
 #endif
+
+namespace {
+std::mutex g_surface_mutex;
+ANativeWindow *g_surface = nullptr;
+}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeBridgeVersion(JNIEnv *env, jclass) {
@@ -35,4 +43,45 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasJvmBootstrap(JNIEnv *, j
     void *entry = dlsym(handle, "Java_com_oracle_dalvik_VMLauncher_launchJVM");
     dlclose(handle);
     return entry != nullptr ? JNI_TRUE : JNI_FALSE;
+}
+
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeAttachSurface(
+        JNIEnv *env, jclass, jobject surface) {
+    if (surface == nullptr) return JNI_FALSE;
+    ANativeWindow *next = ANativeWindow_fromSurface(env, surface);
+    if (next == nullptr) return JNI_FALSE;
+
+    ANativeWindow *previous = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(g_surface_mutex);
+        previous = g_surface;
+        g_surface = next;
+    }
+    if (previous != nullptr) ANativeWindow_release(previous);
+    return JNI_TRUE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeDetachSurface(JNIEnv *, jclass) {
+    ANativeWindow *previous = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(g_surface_mutex);
+        previous = g_surface;
+        g_surface = nullptr;
+    }
+    if (previous != nullptr) ANativeWindow_release(previous);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeSurfaceWidth(JNIEnv *, jclass) {
+    std::lock_guard<std::mutex> lock(g_surface_mutex);
+    return g_surface != nullptr ? ANativeWindow_getWidth(g_surface) : 0;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeSurfaceHeight(JNIEnv *, jclass) {
+    std::lock_guard<std::mutex> lock(g_surface_mutex);
+    return g_surface != nullptr ? ANativeWindow_getHeight(g_surface) : 0;
 }
