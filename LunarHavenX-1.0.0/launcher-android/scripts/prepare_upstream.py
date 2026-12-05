@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import sys
+import shutil
 
 if len(sys.argv) != 2:
     raise SystemExit("Uso: prepare_upstream.py <caminho-do-submodulo>")
@@ -227,5 +228,55 @@ topbar_anchor = """            TopBar(
 if screen.count(topbar_anchor) != 1:
     raise SystemExit("Ponto do cabeçalho principal mudou; revisão manual necessária")
 screen = screen.replace(topbar_anchor, brand_banner + topbar_anchor, 1)
+# Reuse the exact original LunarHavenX PC icon and banner assets on Android.
+# The source artwork is generated for this project (not copied from the upstream launcher).
+desktop_assets = root.parent.parent / "launcher-desktop" / "src/main/resources/assets"
+icon_source = desktop_assets / "icon.png"
+banner_source = desktop_assets / "launcher_bg.jpg"
+if not icon_source.is_file() or not banner_source.is_file():
+    raise SystemExit("Arte do PC ausente: icon.png ou launcher_bg.jpg")
+res = root / "ZalithLauncher" / "src/main/res"
+drawable = res / "drawable-nodpi"
+drawable.mkdir(parents=True, exist_ok=True)
+shutil.copy2(icon_source, drawable / "lhx_icon.png")
+shutil.copy2(banner_source, drawable / "lhx_banner.jpg")
+adaptive = res / "mipmap-anydpi-v26"
+adaptive.mkdir(parents=True, exist_ok=True)
+(adaptive / "ic_launcher.xml").write_text(
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+    '    <background><color android:color="#080D28"/></background>\\n'
+    '    <foreground><inset android:drawable="@drawable/lhx_icon" android:inset="12%"/></foreground>\\n'
+    '</adaptive-icon>\\n',
+    encoding="utf-8",
+)
+(adaptive / "ic_launcher_round.xml").write_text(
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+    '    <background><color android:color="#080D28"/></background>\\n'
+    '    <foreground><inset android:drawable="@drawable/lhx_icon" android:inset="12%"/></foreground>\\n'
+    '</adaptive-icon>\\n',
+    encoding="utf-8",
+)
+# The banner is part of the same Compose header used on Android.
+screen = main_screen.read_text(encoding="utf-8")
+screen = screen.replace(
+    'import androidx.compose.ui.graphics.Color',
+    'import androidx.compose.ui.graphics.Color\\nimport androidx.compose.ui.res.painterResource\\nimport androidx.compose.ui.layout.ContentScale',
+    1,
+)
+banner_anchor = '            Surface(\\n                modifier = Modifier\\n                    .fillMaxWidth()\\n                    .padding(horizontal = 12.dp, vertical = 6.dp),'
+if screen.count(banner_anchor) != 1:
+    raise SystemExit("Cabeçalho LunarHavenX não encontrado para inserir banner oficial")
+banner_widget = '''            Image(
+                painter = painterResource(id = R.drawable.lhx_banner),
+                contentDescription = "Banner LunarHavenX Client",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                contentScale = ContentScale.Crop
+            )
+'''
+screen = screen.replace(banner_anchor, banner_widget + banner_anchor, 1)
+main_screen.write_text(screen, encoding="utf-8")
 main_screen.write_text(screen, encoding="utf-8")
 print("Preparação Android concluída: marca aplicada, assinatura upstream removida, sem chaves de release.")
