@@ -62,6 +62,7 @@ project(':tests') {
 
     dependencies {
         implementation project(':launcher-core')
+        implementation project(':client-core')
     }
 
     tasks.register('coreTest', JavaExec) {
