@@ -45,7 +45,7 @@ A matriz abaixo é um plano de implementação e validação, não uma declaraç
 | 1.20.4 | Moderna | Adaptador planejado |
 | 1.16.5 | Intermediária | Adaptador planejado |
 | 1.12.2 | Legada | Adaptador planejado |
-| 1.8.9 | PvP clássico | Prioridade alta; adaptador planejado |
+| 1.8.9 | PvP clássico | Runtime/renderer/editor em implementação; compilação e teste no JAR oficial pendentes |
 
 Outras versões release podem ser adicionadas depois de validar o pipeline de runtime e as APIs correspondentes. Snapshots, betas e alphas não herdam automaticamente compatibilidade.
 
@@ -81,7 +81,7 @@ Lunar Client, Badlion Client e CMPACK são referências de categorias de recurso
 
 - Núcleo compartilhado possui métricas, registro de módulos, configurações persistentes e contratos neutros de adaptadores por versão.
 - Integração de referência 1.21.1 contém coleta inicial de FPS, ping, CPS e teclas; o workflow Fabric reportou compilação bem-sucedida no commit `4751347`.
-- Persistência de posições individuais por widget e editor com seleção/arraste de widget foram adicionados; a validação dentro do jogo ainda está pendente.
+- 1.8.9: renderer conectado ao layout, widgets de identificação/FPS/CPS, editor arrastável via Ctrl direito, escala e opacidade por atalhos, persistência automática; build e validação em jogo pendentes.
 - 1.8.9, 1.12.2, 1.16.5 e 1.20.4 ainda não possuem adaptadores verificados neste projeto.
 - O protótipo Fabric é ferramenta de desenvolvimento; a distribuição final deve integrar a camada LHX ao runtime próprio, sem exigir mod separado.
 
