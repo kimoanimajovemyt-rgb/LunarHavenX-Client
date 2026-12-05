@@ -34,7 +34,7 @@ Exibir as skins legítimas dos jogadores independentemente de o servidor estar n
 ## O que falta antes de anunciar suporte universal
 
 - Hospedar e proteger o backend LunarHavenX em domínio HTTPS.
-- Implementar e testar a API Yggdrasil/authlib-injector e assinatura de propriedades de perfil.
+- Completar e testar todos os endpoints Yggdrasil/authlib-injector e a rotação de tokens.
 - Implementar um plugin de servidor opcional para redes offline que queiram aceitar contas LunarHavenX.
 - Testar com servidores reais em modo online, Ely.by e offline, em cada versão suportada.
 - Documentar para administradores que a integração é opcional e exige configuração do servidor.
@@ -44,7 +44,7 @@ Exibir as skins legítimas dos jogadores independentemente de o servidor estar n
 - Microsoft: o launcher já usa o fluxo de autenticação Microsoft existente; skins oficiais devem funcionar nos servidores que aceitam essa sessão.
 - Ely.by: o launcher desktop prepara o authlib-injector; isso não garante que servidores oficiais aceitem a identidade Ely.by.
 - Offline: identidade local, sem skin autenticada garantida.
-- LunarHavenX: conta própria e serviço de skins ainda não estão implementados.
+- LunarHavenX: cadastro/login e backend Yggdrasil de desenvolvimento foram adicionados, mas ainda precisam de hospedagem, hardening e testes de integração. Plugin para servidores offline ainda não implementado.
 - A instalação de cliente atualmente cobre o módulo Forge 1.8.9; o módulo Fabric 1.21.1 ainda é separado.
 
 Não compartilhe senhas, tokens de sessão ou arquivos de conta ao pedir suporte.
