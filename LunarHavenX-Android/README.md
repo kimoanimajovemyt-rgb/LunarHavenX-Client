@@ -35,6 +35,8 @@ O botão de iniciar jogo permanece indisponível até que o motor seja integrado
 
 O perfil Java Mobile já tem uma tela de configuração no aplicativo, com prévia e salvamento local. O desenho funcional, estado e critérios de aceitação estão em [`docs/ANDROID-PERFIL-BEDROCK-MOBILE.md`](../docs/ANDROID-PERFIL-BEDROCK-MOBILE.md). Apesar do nome histórico do documento, o perfil é Java-only: nenhuma ponte Bedrock será incluída.
 
+O perfil também adota requisitos de interação observados nas notas oficiais Bedrock 27.0.20 (2 dez. 2026): liberar botões em UP/CANCEL e ao ocultar HUD/perder foco, resposta contínua dos sliders, entrada Use sem atraso artificial herdado e separação visual entre cooldown de uso e cooldown de ataque quando os dados Java estiverem disponíveis. Isso não remove cooldowns do jogo. A fundação MobileTouchInputState já rastreia ponteiros e limpa ações ao ocultar o HUD, mas ainda não está ligada aos controles jogáveis.
+
 O perfil não altera alcance, hitboxes, velocidade, knockback, cooldowns, dano, temporização de ataques, pacotes de combate ou validação anticheat. A referência ao Bedrock é limitada à ergonomia dos controles e da HUD.
 
 ## Compilação
