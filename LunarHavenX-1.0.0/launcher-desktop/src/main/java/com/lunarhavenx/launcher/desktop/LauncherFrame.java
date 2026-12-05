@@ -5,7 +5,10 @@ import com.lunarhavenx.launcher.core.LauncherConfig;
 import com.lunarhavenx.launcher.core.Platform;
 import com.lunarhavenx.launcher.core.auth.Account;
 import com.lunarhavenx.launcher.core.auth.AccountStore;
+import com.lunarhavenx.launcher.core.auth.ElyByAuth;
+import com.lunarhavenx.launcher.core.auth.OfflineAuth;
 import com.lunarhavenx.launcher.core.auth.MicrosoftAuth;
+import com.lunarhavenx.launcher.core.auth.LunarHavenXAuth;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
@@ -114,10 +117,11 @@ public final class LauncherFrame extends JFrame {
     private void refreshAccountLabel() {
         if (account == null) {
             accountLabel.setText("Não conectado");
-            loginButton.setText("ENTRAR COM MICROSOFT");
+            loginButton.setText("ADICIONAR CONTA");
         } else {
-            accountLabel.setText("Jogador: " + account.name);
-            loginButton.setText("SAIR DA CONTA");
+            String provider = account.isOffline() ? "Offline" : (account.isElyBy() ? "Ely.by" : (account.isLunarHavenX() ? "LunarHavenX" : "Microsoft"));
+            accountLabel.setText("Jogador: " + account.name + " (" + provider + ")");
+            loginButton.setText("TROCAR / SAIR DA CONTA");
         }
     }
 
@@ -128,9 +132,87 @@ public final class LauncherFrame extends JFrame {
             refreshAccountLabel();
             return;
         }
+        String[] providers = {"Microsoft", "Offline (nome local)", "Ely.by", "Conta própria LunarHavenX"};
+        String provider = (String) JOptionPane.showInputDialog(this,
+                "Escolha como deseja entrar no LunarHavenX:",
+                "Adicionar conta", JOptionPane.QUESTION_MESSAGE, null, providers, providers[0]);
+        if (provider == null) return;
+        if (provider.startsWith("Offline")) {
+            String username = JOptionPane.showInputDialog(this, "Nome de jogador (3 a 16 caracteres):", "Conta offline", JOptionPane.QUESTION_MESSAGE);
+            if (username == null) return;
+            try {
+                account = OfflineAuth.login(username);
+                store.save(account);
+                log("Sessão offline criada para " + account.name + ". Servidores online-mode não aceitam esse tipo de conta.");
+                refreshAccountLabel();
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Conta offline", JOptionPane.WARNING_MESSAGE);
+            }
+            return;
+        }
+        if (provider.equals("Ely.by")) {
+            startElyLogin();
+            return;
+        }
+        if (provider.startsWith("Conta própria")) {
+            startLunarHavenXLogin();
+            return;
+        }
+        startMicrosoftLogin();
+    }
+
+    private void startLunarHavenXLogin() {
+        Object[] actions = {"Entrar", "Criar conta", "Cancelar"};
+        int action = JOptionPane.showOptionDialog(this, "O que deseja fazer com sua conta LunarHavenX?", "Conta LunarHavenX",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, actions, actions[0]);
+        if (action < 0 || action == 2) return;
+        final boolean createAccount = action == 1;
+        JTextField api = new JTextField(System.getenv().getOrDefault("LHX_API_ROOT", "http://localhost:8787/api/yggdrasil/"), 30);
+        JTextField user = new JTextField(22);
+        JTextField email = new JTextField(22);
+        JPasswordField pass = new JPasswordField(22);
+        java.util.List<Object> fieldList = new java.util.ArrayList<>();
+        fieldList.add("Endereço da API de contas (HTTPS em produção):"); fieldList.add(api);
+        fieldList.add("Nome de usuário:"); fieldList.add(user);
+        if (createAccount) { fieldList.add("E-mail:"); fieldList.add(email); }
+        fieldList.add("Senha (mínimo 12 caracteres):"); fieldList.add(pass);
+        Object[] fields = fieldList.toArray();
+        int result = JOptionPane.showConfirmDialog(this, fields, "Entrar com conta LunarHavenX", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) return;
+        final char[] password = pass.getPassword();
+        if (password.length == 0) {
+            JOptionPane.showMessageDialog(this, "Informe sua senha.", "Conta LunarHavenX", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        loginButton.setEnabled(false);
+        new Thread(() -> {
+            try {
+                LunarHavenXAuth service = new LunarHavenXAuth();
+                if (createAccount) {
+                    service.register(api.getText(), user.getText(), email.getText(), password);
+                    log("Cadastro LunarHavenX concluído. Entrando na conta…");
+                }
+                Account acc = service.login(api.getText(), user.getText(), password);
+                store.save(acc);
+                account = acc;
+                log("Login LunarHavenX concluído como " + acc.name + ". Provedor: " + acc.authServer);
+            } catch (Exception e) {
+                log("Login LunarHavenX falhou: " + e.getMessage());
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Conta LunarHavenX", JOptionPane.WARNING_MESSAGE));
+            } finally {
+                java.util.Arrays.fill(password, (char) 0);
+                SwingUtilities.invokeLater(() -> {
+                    loginButton.setEnabled(true);
+                    refreshAccountLabel();
+                });
+            }
+        }, "lunarhavenx-login").start();
+    }
+
+    private void startMicrosoftLogin() {
         if (!auth().isConfigured()) {
             String id = JOptionPane.showInputDialog(this,
-                    "Informe o Application (client) ID do seu app Azure aprovado pela Mojang.\n"
+                    "Informe o Application (client) ID do seu app Azure aprovado pela Mojang.\\n"
                             + "Veja docs/AUTENTICACAO.md. (Também pode usar a variável LHX_MS_CLIENT_ID.)",
                     "Application ID da Microsoft", JOptionPane.QUESTION_MESSAGE);
             if (id == null || id.trim().isEmpty()) return;
@@ -149,10 +231,10 @@ public final class LauncherFrame extends JFrame {
                 Account acc = a.completeLogin(dc, cancelled::get);
                 store.save(acc);
                 account = acc;
-                log("Login concluído como " + acc.name);
+                log("Login Microsoft concluído como " + acc.name);
             } catch (Exception e) {
-                log("Login falhou: " + e.getMessage());
-                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Login", JOptionPane.WARNING_MESSAGE));
+                log("Login Microsoft falhou: " + e.getMessage());
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Login Microsoft", JOptionPane.WARNING_MESSAGE));
             } finally {
                 SwingUtilities.invokeLater(() -> {
                     if (dlg[0] != null) dlg[0].dispose();
@@ -161,6 +243,42 @@ public final class LauncherFrame extends JFrame {
                 });
             }
         }, "ms-login").start();
+    }
+
+    private void startElyLogin() {
+        JTextField user = new JTextField(22);
+        JPasswordField pass = new JPasswordField(22);
+        JTextField otp = new JTextField(8);
+        Object[] fields = {
+                "Usuário ou e-mail Ely.by:", user,
+                "Senha (não será salva):", pass,
+                "Código de autenticação em duas etapas (opcional):", otp
+        };
+        int result = JOptionPane.showConfirmDialog(this, fields, "Entrar com Ely.by", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) return;
+        final char[] password = pass.getPassword();
+        if (password.length == 0) {
+            JOptionPane.showMessageDialog(this, "Informe sua senha Ely.by.", "Login Ely.by", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        loginButton.setEnabled(false);
+        new Thread(() -> {
+            try {
+                Account acc = new ElyByAuth().login(user.getText(), password, otp.getText());
+                store.save(acc);
+                account = acc;
+                log("Login Ely.by concluído como " + acc.name + ". A senha não foi armazenada.");
+            } catch (Exception e) {
+                log("Login Ely.by falhou: " + e.getMessage());
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, e.getMessage(), "Login Ely.by", JOptionPane.WARNING_MESSAGE));
+            } finally {
+                java.util.Arrays.fill(password, (char) 0);
+                SwingUtilities.invokeLater(() -> {
+                    loginButton.setEnabled(true);
+                    refreshAccountLabel();
+                });
+            }
+        }, "elyby-login").start();
     }
 
     private JDialog showCodeDialog(MicrosoftAuth.DeviceCode dc, AtomicBoolean cancelled) {
@@ -189,7 +307,7 @@ public final class LauncherFrame extends JFrame {
     // ---------------------------------------------------------------- jogar
     private void onPlay() {
         if (account == null) {
-            JOptionPane.showMessageDialog(this, "Entre com sua conta Microsoft primeiro.", "Conta necessária", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Adicione uma conta Microsoft, Ely.by, LunarHavenX ou Offline antes de jogar.", "Conta necessária", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         config.useForge = versionBox.getSelectedIndex() == 0;
@@ -200,7 +318,7 @@ public final class LauncherFrame extends JFrame {
             try {
                 if (!account.accessValid()) {
                     setStatus("Renovando sessão…", -1);
-                    account = auth().refresh(account);
+                    account = account.isLunarHavenX() ? new LunarHavenXAuth().refresh(account) : auth().refresh(account);
                     store.save(account);
                 }
                 Process p = new LaunchService(root, config).prepareAndLaunch(account, this::setStatus, this::log);

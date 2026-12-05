@@ -24,6 +24,8 @@ public final class LaunchEngine {
         public Path java;
         public Path gameDir;
         public Path nativesDir;
+        public Path authlibInjector;
+        public String authlibInjectorServer;
         public Account account;
         public int ramMb = 2048;
         public String extraJvmArgs = "";
@@ -36,11 +38,11 @@ public final class LaunchEngine {
         Map<String, String> v = new LinkedHashMap<>();
         v.put("auth_player_name", o.account.name);
         v.put("auth_uuid", o.account.uuid);
-        v.put("auth_access_token", o.account.accessToken);
-        v.put("auth_session", "token:" + o.account.accessToken + ":" + o.account.uuid);
+        v.put("auth_access_token", o.account.accessToken == null ? "0" : o.account.accessToken);
+        v.put("auth_session", "token:" + (o.account.accessToken == null ? "0" : o.account.accessToken) + ":" + o.account.uuid);
         v.put("auth_xuid", "0");
         v.put("clientid", "");
-        v.put("user_type", "msa");
+        v.put("user_type", o.account.isOffline() ? "legacy" : (o.account.isElyBy() ? "mojang" : "msa"));
         v.put("user_properties", "{}");
         v.put("version_name", o.versionId);
         v.put("version_type", "release");
@@ -65,6 +67,7 @@ public final class LaunchEngine {
         cmd.add("-Xmx" + o.ramMb + "M");
         cmd.add("-Xms" + Math.min(512, o.ramMb) + "M");
         cmd.add("-XX:+UseG1GC");
+        if (o.authlibInjector != null) cmd.add("-javaagent:" + o.authlibInjector.toAbsolutePath() + "=" + (o.authlibInjectorServer == null ? "ely.by" : o.authlibInjectorServer));
         if (o.extraJvmArgs != null && !o.extraJvmArgs.trim().isEmpty()) {
             for (String t : o.extraJvmArgs.trim().split("\\s+")) cmd.add(t);
         }
@@ -75,7 +78,6 @@ public final class LaunchEngine {
             cmd.add(Json.str(r.json, "mainClass"));
             expand(Json.list(args.get("game")), v, o.features, cmd);
         } else {
-            // formato antigo (1.8.9): minecraftArguments é uma string única
             cmd.add("-Djava.library.path=" + v.get("natives_directory"));
             cmd.add("-Dminecraft.launcher.brand=" + BRAND);
             cmd.add("-Dminecraft.launcher.version=" + LAUNCHER_VERSION);
@@ -110,7 +112,6 @@ public final class LaunchEngine {
         return out;
     }
 
-    /** Remove tokens da linha de comando antes de logar. */
     public static String redact(List<String> cmd, Account a) {
         StringBuilder b = new StringBuilder();
         for (String s : cmd) {

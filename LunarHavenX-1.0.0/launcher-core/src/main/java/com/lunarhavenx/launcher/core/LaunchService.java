@@ -1,6 +1,7 @@
 package com.lunarhavenx.launcher.core;
 
 import com.lunarhavenx.launcher.core.auth.Account;
+import com.lunarhavenx.launcher.core.auth.ElyByAuth;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -10,7 +11,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Orquestra: Java 8 → versão → Forge → bibliotecas → assets → mod LunarHavenX → processo do jogo. */
+/** Orquestra runtime Java, versão, carregador, bibliotecas, assets e início do jogo. */
 public final class LaunchService {
     private final Path root;
     private final LauncherConfig config;
@@ -42,12 +43,16 @@ public final class LaunchService {
         LaunchEngine.Options o = new LaunchEngine.Options();
         o.java = java; o.gameDir = game; o.nativesDir = natives; o.account = account;
         o.ramMb = config.ramMb; o.extraJvmArgs = config.extraJvmArgs; o.assets = assets; o.versionId = versionId;
+        if (account.isElyBy() || account.isLunarHavenX()) {
+            p.update("Preparando autenticação " + (account.isElyBy() ? "Ely.by" : "LunarHavenX") + "…", -1);
+            o.authlibInjector = new ElyByAuth().ensureInjector(root);
+            o.authlibInjectorServer = account.isElyBy() ? "ely.by" : account.authServer;
+        }
         List<String> cmd = LaunchEngine.buildCommand(r, o);
         p.update("Iniciando Minecraft…", 1.0);
         return LaunchEngine.launch(cmd, game, account, log);
     }
 
-    /** Procura o JAR do mod em ./client, ao lado do launcher ou em LHX_CLIENT_DIR e copia para mods/. */
     void installClientMod(Path modsDir, Consumer<String> log) throws IOException {
         List<Path> dirs = new java.util.ArrayList<>();
         String env = System.getenv("LHX_CLIENT_DIR");

@@ -9,11 +9,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Guarda apenas tokens (nunca senha). O refresh token é uma credencial: o arquivo recebe
- * permissão 600 em sistemas POSIX. No Windows ele fica no perfil do usuário (APPDATA);
- * migrar para o Windows Credential Manager/DPAPI está no plano de evolução.
- */
+/** Guarda tokens e identidades vinculadas; nunca guarda senhas. */
 public final class AccountStore {
     private final Path file;
 
@@ -23,13 +19,22 @@ public final class AccountStore {
         try {
             if (!Files.exists(file)) return null;
             Map<String, Object> m = Json.obj(Json.parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8)));
-            if (m == null || m.get("msRefreshToken") == null) return null;
+            if (m == null) return null;
             Account a = new Account();
+            a.type = m.get("type") == null ? Account.MICROSOFT : Json.str(m, "type");
             a.name = Json.str(m, "name");
             a.uuid = Json.str(m, "uuid");
             a.accessToken = Json.str(m, "accessToken");
             a.accessExpiresAt = Json.num(m, 0, "accessExpiresAt");
             a.msRefreshToken = Json.str(m, "msRefreshToken");
+            a.clientToken = Json.str(m, "clientToken");
+            a.authServer = Json.str(m, "authServer");
+            a.xboxXuid = Json.str(m, "xboxXuid");
+            a.bedrockGamertag = Json.str(m, "bedrockGamertag");
+            a.lunarHavenXId = Json.str(m, "lunarHavenXId");
+            if (a.name == null || a.uuid == null) return null;
+            if (!a.isOffline() && (a.accessToken == null || a.accessToken.isEmpty())) return null;
+            if (a.isMicrosoft() && (a.msRefreshToken == null || a.msRefreshToken.isEmpty())) return null;
             return a;
         } catch (Exception e) {
             return null;
@@ -38,11 +43,17 @@ public final class AccountStore {
 
     public void save(Account a) throws IOException {
         Map<String, Object> m = new LinkedHashMap<>();
+        m.put("type", a.type == null ? Account.MICROSOFT : a.type);
         m.put("name", a.name);
         m.put("uuid", a.uuid);
         m.put("accessToken", a.accessToken);
         m.put("accessExpiresAt", a.accessExpiresAt);
         m.put("msRefreshToken", a.msRefreshToken);
+        m.put("clientToken", a.clientToken);
+        m.put("authServer", a.authServer);
+        m.put("xboxXuid", a.xboxXuid);
+        m.put("bedrockGamertag", a.bedrockGamertag);
+        m.put("lunarHavenXId", a.lunarHavenXId);
         Files.createDirectories(file.getParent());
         Files.write(file, Json.write(m).getBytes(StandardCharsets.UTF_8));
         try { Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------")); } catch (Exception ignored) { }

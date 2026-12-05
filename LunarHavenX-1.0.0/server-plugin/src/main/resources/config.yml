@@ -1,0 +1,15 @@
+# URL raiz da API Yggdrasil LunarHavenX. Use HTTPS em produção.
+api-root: "https://accounts.example.com/api/yggdrasil/"
+
+# Tempo máximo para digitar a senha no chat privado interceptado (segundos).
+login-timeout-seconds: 60
+
+# Mensagens em português brasileiro.
+messages:
+  login-required: "&ePara jogar, autentique sua conta LunarHavenX: &f/lhx login <usuario>"
+  password-prompt: "&eDigite sua senha LunarHavenX na próxima mensagem. Ela será interceptada pelo plugin e não será exibida no chat público."
+  login-success: "&aConta LunarHavenX autenticada. Bom jogo!"
+  login-failed: "&cNão foi possível autenticar. Confira usuário e senha e tente novamente."
+  timeout: "&cTempo esgotado. Use /lhx login <usuario> para tentar novamente."
+  already-authenticated: "&aSua conta já está autenticada nesta sessão."
+  cancelled: "&eAutenticação cancelada."
