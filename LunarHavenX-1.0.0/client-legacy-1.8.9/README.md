@@ -1,32 +1,32 @@
-# LunarHavenX — bridge legado 1.8.9
+# LunarHavenX — runtime legado 1.8.9
 
-Este módulo é a primeira peça de compatibilidade para a geração Java 8 do Minecraft 1.8.9.
-
-## Por que é isolado?
-
-O Client Core moderno utiliza recursos de linguagem e bytecode mais recentes. O processo legado pode precisar executar com Java 8, então este módulo não depende do Client Core e compila com `--release 8`.
+Este módulo é o adaptador Java 8 do LunarHavenX para Minecraft 1.8.9. Ele é empacotado pelo launcher e usa LaunchWrapper/ASM como mecanismo interno de inicialização e transformação; o jogador não precisa instalar Forge separadamente.
 
 ## Componentes
 
-- `LegacyPvpSnapshot`: modelo imutável com FPS, ping, CPS, teclas, coordenadas, vida, armadura, efeitos e tempo de sessão.
-- `LegacyBridgeCodec`: protocolo binário local com assinatura e versão, validação de dados e limites de tamanho.
-- `LegacyBridgeChannel`: framing por stdin/stdout do processo filho, com comprimento prefixado, limite de frame e rejeição de cabeçalho truncado.
+- `LunarHavenXTweaker`: registra o transformer próprio no LaunchWrapper.
+- `LegacyBootstrapTransformer`: injeta o bootstrap no `Main.main`, a renderização no fim de `GuiIngame.renderGameOverlay(float)` e a contagem nos métodos vanilla de clique.
+- `LegacyHudRenderer`: HUD local de FPS e CPS, com alternância por Right Shift. Usa reflexão sobre os nomes obfuscados mapeados para 1.8.9 e não compila contra classes Minecraft.
+- `LegacyClientBootstrap`: inicialização idempotente e encaminhamento dos eventos reais de clique.
+- `LegacyPvpSnapshot`, `LegacyBridgeCodec` e `LegacyBridgeChannel`: contrato de métricas e framing local Java 8 para futura comunicação com o launcher.
 
-## Estado
+## Estado técnico
 
-- [x] Estrutura de módulo isolado.
-- [x] Compilação de bytecode Java 8 configurada.
-- [x] Snapshot neutro de métricas PvP.
-- [x] Codec versionado e validação de pacotes.
-- [x] Framing por streams locais e validação de frames.
-- [x] Testes offline adicionados ao projeto.
-- [ ] Conectar os streams ao processo real do jogo/runtime.
-- [ ] Coleta de métricas a partir da sessão real 1.8.9.
-- [ ] Renderização HUD e editor no jogo.
-- [ ] Testes de instalação e multiplayer.
+- [x] Módulo isolado com bytecode Java 8.
+- [x] Entrada própria pelo LaunchWrapper, sem Forge instalado pelo jogador.
+- [x] Hook de inicialização no ponto de entrada vanilla.
+- [x] Hook de renderização no overlay do Minecraft 1.8.9.
+- [x] Hooks de clique esquerdo/direito para cálculo local de CPS.
+- [x] HUD inicial com FPS e CPS; Right Shift alterna a exibição.
+- [x] Testes ASM verificam a injeção dos três pontos de integração.
+- [ ] Validar os nomes/descritores contra o JAR oficial obtido pelo launcher em execução limpa.
+- [ ] Executar o cliente em jogo real e verificar renderização em diferentes resoluções.
+- [ ] Adicionar editor visual, coordenadas, ping, teclas e demais widgets.
+- [ ] Integrar o canal de métricas ao processo launcher/runtime.
+- [ ] Testar single-player, multiplayer e encerramento/reabertura.
 
-Este módulo ainda não é um cliente 1.8.9 jogável e não deve ser apresentado como tal. O protocolo define a fronteira de compatibilidade; a integração com o jogo e com o runtime próprio vem na próxima etapa.
+**Importante:** os testes atuais usam classes de bytecode artificiais e validam a forma das injeções. Eles não substituem um teste com o JAR oficial 1.8.9. Por isso, o adaptador ainda não deve ser anunciado como versão jogável/suportada.
 
-## Segurança
+## Segurança e fair play
 
-O protocolo foi desenhado para transporte local iniciado pelo launcher. Não abre portas de rede, não transporta tokens de conta e não contém recursos de automação de combate ou evasão de anticheat.
+A captura de CPS apenas observa os métodos de clique chamados pelo próprio jogo. O módulo não gera cliques, não altera alcance, hitboxes, knockback ou mira e não inclui macros, autoclicker, radar oculto ou bypass de anticheat.
