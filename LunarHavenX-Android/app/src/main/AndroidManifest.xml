@@ -24,6 +24,11 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".LunarHavenXSdlActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
+        <activity
             android:name=".MainActivity"
             android:screenOrientation="sensorLandscape"
             android:exported="true">

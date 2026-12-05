@@ -44,6 +44,13 @@ object NativeEngineBridge {
     val hasSdlMain: Boolean
         get() = isLoaded && nativeHasSdlMain()
 
+    /** 0 idle, 1 starting, 2 OpenGL window ready, 3 stopping, 4 stopped, 5 failed. */
+    val sdlHostState: Int
+        get() = if (isLoaded) nativeSdlHostState() else 5
+
+    val sdlHostError: Int
+        get() = if (isLoaded) nativeSdlHostError() else -1
+
     val hasJvmBootstrap: Boolean
         get() = isLoaded && nativeHasJvmBootstrap()
 
@@ -75,6 +82,8 @@ object NativeEngineBridge {
     @JvmStatic private external fun nativeHasSdl3Runtime(): Boolean
     @JvmStatic private external fun nativeHasSdl3EventApi(): Boolean
     @JvmStatic private external fun nativeHasSdlMain(): Boolean
+    @JvmStatic private external fun nativeSdlHostState(): Int
+    @JvmStatic private external fun nativeSdlHostError(): Int
     @JvmStatic private external fun nativeHasJvmBootstrap(): Boolean
     @JvmStatic private external fun nativeAttachSurface(surface: Surface): Boolean
     @JvmStatic private external fun nativeDetachSurface()

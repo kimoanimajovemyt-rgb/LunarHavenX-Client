@@ -1,13 +1,105 @@
 #include <jni.h>
 #include <dlfcn.h>
+#include <android/log.h>
+#include <GLES2/gl2.h>
+#include <atomic>
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
 #include <cstdint>
 #include <mutex>
 
-// SDL_GetVersion is part of SDL3's public C ABI. CMake links the pinned
-// SDL3 shared library for the current Android ABI.
+// SDL 3.4.12 public C ABI declarations for the pinned shared library.
+struct SDL_Window;
+using SDL_GLContext = void *;
 extern "C" int SDL_GetVersion(void);
+extern "C" bool SDL_Init(uint32_t flags);
+extern "C" void SDL_Quit(void);
+extern "C" const char *SDL_GetError(void);
+extern "C" SDL_Window *SDL_CreateWindow(const char *title, int width, int height, uint64_t flags);
+extern "C" void SDL_DestroyWindow(SDL_Window *window);
+extern "C" SDL_GLContext SDL_GL_CreateContext(SDL_Window *window);
+extern "C" bool SDL_GL_MakeCurrent(SDL_Window *window, SDL_GLContext context);
+extern "C" bool SDL_GL_DestroyContext(SDL_GLContext context);
+extern "C" bool SDL_GL_SwapWindow(SDL_Window *window);
+extern "C" bool SDL_GetWindowSizeInPixels(SDL_Window *window, int *width, int *height);
+extern "C" void SDL_PumpEvents(void);
+extern "C" bool SDL_HasEvent(uint32_t type);
+extern "C" void SDL_Delay(uint32_t milliseconds);
+
+namespace {
+constexpr uint32_t kSdlInitVideo = 0x00000020u;
+constexpr uint32_t kSdlEventQuit = 0x00000100u;
+constexpr uint64_t kSdlWindowFullscreen = 0x0000000000000001ULL;
+constexpr uint64_t kSdlWindowOpenGl = 0x0000000000000002ULL;
+constexpr int kHostNotStarted = 0;
+constexpr int kHostStarting = 1;
+constexpr int kHostWindowReady = 2;
+constexpr int kHostStopping = 3;
+constexpr int kHostStopped = 4;
+constexpr int kHostFailed = 5;
+std::atomic<int> g_sdl_host_state{kHostNotStarted};
+std::atomic<int> g_sdl_host_error{0};
+void log_sdl_error(const char *operation) {
+    const char *detail = SDL_GetError();
+    __android_log_print(ANDROID_LOG_ERROR, "LunarHavenXSDL", "%s: %s", operation,
+                        detail != nullptr ? detail : "unknown SDL error");
+}
+}
+
+// SDLActivity calls this on its SDLThread after loading SDL3 and this library.
+extern "C" __attribute__((visibility("default"))) int SDL_main(int, char **) {
+    g_sdl_host_state.store(kHostStarting, std::memory_order_release);
+    g_sdl_host_error.store(0, std::memory_order_release);
+    bool initialized = false;
+    SDL_Window *window = nullptr;
+    SDL_GLContext gl_context = nullptr;
+    int result = -1;
+    if (!SDL_Init(kSdlInitVideo)) {
+        g_sdl_host_error.store(1, std::memory_order_release);
+        log_sdl_error("SDL_Init(SDL_INIT_VIDEO) failed");
+        goto cleanup;
+    }
+    initialized = true;
+    window = SDL_CreateWindow("LunarHavenX SDL3 Host", 0, 0,
+                              kSdlWindowFullscreen | kSdlWindowOpenGl);
+    if (window == nullptr) {
+        g_sdl_host_error.store(2, std::memory_order_release);
+        log_sdl_error("SDL_CreateWindow failed");
+        goto cleanup;
+    }
+    gl_context = SDL_GL_CreateContext(window);
+    if (gl_context == nullptr || !SDL_GL_MakeCurrent(window, gl_context)) {
+        g_sdl_host_error.store(3, std::memory_order_release);
+        log_sdl_error("SDL OpenGL ES context creation failed");
+        goto cleanup;
+    }
+    g_sdl_host_state.store(kHostWindowReady, std::memory_order_release);
+    result = 0;
+    while (true) {
+        SDL_PumpEvents();
+        if (SDL_HasEvent(kSdlEventQuit)) break;
+        int width = 0;
+        int height = 0;
+        if (SDL_GetWindowSizeInPixels(window, &width, &height) && width > 0 && height > 0) {
+            glViewport(0, 0, width, height);
+            glClearColor(0.025f, 0.045f, 0.12f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            if (!SDL_GL_SwapWindow(window)) {
+                SDL_Delay(16);
+                continue;
+            }
+        }
+        SDL_Delay(16);
+    }
+    g_sdl_host_state.store(kHostStopping, std::memory_order_release);
+cleanup:
+    if (gl_context != nullptr) SDL_GL_DestroyContext(gl_context);
+    if (window != nullptr) SDL_DestroyWindow(window);
+    if (initialized) SDL_Quit();
+    g_sdl_host_state.store(g_sdl_host_error.load(std::memory_order_acquire) == 0 ? kHostStopped : kHostFailed,
+                           std::memory_order_release);
+    return result;
+}
 
 #if defined(__aarch64__)
 #define LHX_ABI "arm64-v8a"
@@ -80,6 +172,14 @@ Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasSdlMain(JNIEnv *, jclass
     return available ? JNI_TRUE : JNI_FALSE;
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeSdlHostState(JNIEnv *, jclass) {
+    return g_sdl_host_state.load(std::memory_order_acquire);
+}
+extern "C" JNIEXPORT jint JNICALL
+Java_com_lunarhavenx_engine_NativeEngineBridge_nativeSdlHostError(JNIEnv *, jclass) {
+    return g_sdl_host_error.load(std::memory_order_acquire);
+}
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_lunarhavenx_engine_NativeEngineBridge_nativeHasJvmBootstrap(JNIEnv *, jclass) {
     // Verify that the pinned Amethyst native library and its dependencies

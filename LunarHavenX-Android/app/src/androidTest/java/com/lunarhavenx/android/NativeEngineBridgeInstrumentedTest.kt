@@ -1,6 +1,8 @@
 package com.lunarhavenx.android
 
 import android.os.Build
+import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.lunarhavenx.engine.NativeEngineBridge
 import org.junit.Assert.assertEquals
@@ -45,6 +47,29 @@ class NativeEngineBridgeInstrumentedTest {
     fun nativeSdlMainEntryPointRemainsAbsentUntilEngineBootstrapIsImplemented() {
         assertTrue(NativeEngineBridge.isLoaded)
         assertFalse("SDL_main must not be reported until a real SDL host entry point exists", NativeEngineBridge.hasSdlMain)
+    }
+
+    @Test
+    fun sdlActivityCreatesAnOpenGlWindowAndStopsOnDestroy() {
+        assertTrue(NativeEngineBridge.isLoaded)
+        assertTrue("SDL_main entry point is missing", NativeEngineBridge.hasSdlMain)
+        val scenario = ActivityScenario.launch(LunarHavenXSdlActivity::class.java)
+        try {
+            val deadline = SystemClock.uptimeMillis() + 15_000L
+            while (NativeEngineBridge.sdlHostState != 2 && NativeEngineBridge.sdlHostState != 5 &&
+                SystemClock.uptimeMillis() < deadline) {
+                SystemClock.sleep(50L)
+            }
+            assertEquals("SDL host did not create an OpenGL window", 2, NativeEngineBridge.sdlHostState)
+        } finally {
+            scenario.close()
+        }
+        val stopDeadline = SystemClock.uptimeMillis() + 10_000L
+        while (NativeEngineBridge.sdlHostState != 4 && NativeEngineBridge.sdlHostState != 5 &&
+            SystemClock.uptimeMillis() < stopDeadline) {
+            SystemClock.sleep(50L)
+        }
+        assertEquals("SDL main loop did not stop cleanly", 4, NativeEngineBridge.sdlHostState)
     }
 
     @Test

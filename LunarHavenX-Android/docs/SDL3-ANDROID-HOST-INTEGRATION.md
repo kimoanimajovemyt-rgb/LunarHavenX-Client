@@ -40,3 +40,15 @@ Este incremento ainda não conecta Sdl3HostController à SDLActivity ou à Activ
 2. Implementar e testar um ponto de entrada nativo SDL_main real, com inicialização SDL e encerramento controlado.
 3. Conectar pausa/retomada e criação/destruição da janela no mesmo thread proprietário do SDL.
 4. Validar EGL/OpenGL e o encerramento limpo antes de encaminhar eventos e integrar LWJGL/JVM.
+
+
+## Incremento 0.6.0 — SDL3 Android host e janela OpenGL ES
+
+- Adicionada `LunarHavenXSdlActivity`, derivada da `SDLActivity` oficial, com a ordem `SDL3` → `lunarhavenx_engine`; a segunda biblioteca fornece `SDL_main`.
+- Implementado `SDL_main`: inicializa SDL3 com vídeo, cria janela fullscreen OpenGL, cria e torna corrente o contexto, bombeia eventos e encerra ao receber `SDL_EVENT_QUIT`.
+- O host desenha uma tela de diagnóstico simples com OpenGL ES para validar contexto e troca de buffers; ainda não é o renderer do Minecraft/LWJGL.
+- Estados nativos e códigos de erro permitem ao teste confirmar inicialização e encerramento.
+- Activity registrada como interna. O launcher ainda não a abre automaticamente e o gate do Minecraft continua bloqueado até runtime/JVM, client JAR e renderer estarem integrados.
+- Teste instrumentado abre a Activity no emulador, espera a janela OpenGL e verifica encerramento limpo.
+
+Este host SDL real ainda não inicia Minecraft nem substitui a integração final do controlador `Sdl3HostController`.
