@@ -30,6 +30,14 @@ public final class ClientSettingsStore {
         String color = p.getProperty("hud.accent", "#D92735");
         try { settings.setAccentColor(color); } catch (IllegalArgumentException ignored) { }
         for (String key : p.stringPropertyNames()) {
+            if (key.startsWith("widget.")) {
+                String id = key.substring("widget.".length());
+                String[] xy = p.getProperty(key, "0,0").split(",", 2);
+                if (xy.length == 2) {
+                    try { settings.setWidgetPosition(id, Integer.parseInt(xy[0]), Integer.parseInt(xy[1])); }
+                    catch (IllegalArgumentException ignored) { }
+                }
+            }
             if (key.startsWith("module.")) {
                 String id = key.substring("module.".length());
                 try { settings.setModuleEnabled(id, Boolean.parseBoolean(p.getProperty(key))); }
@@ -51,6 +59,10 @@ public final class ClientSettingsStore {
         p.setProperty("hud.accent", settings.getAccentColor());
         for (Map.Entry<String, Boolean> entry : settings.getModuleStates().entrySet()) {
             p.setProperty("module." + entry.getKey(), Boolean.toString(entry.getValue()));
+        }
+        for (Map.Entry<String, HudWidgetPosition> entry : settings.getWidgetPositions().entrySet()) {
+            HudWidgetPosition position = entry.getValue();
+            p.setProperty("widget." + entry.getKey(), position.x() + "," + position.y());
         }
         Path temp = Files.createTempFile(parent, "client-", ".tmp");
         boolean moved = false;
