@@ -5,6 +5,7 @@ import com.lunarhavenx.legacy.LegacyBridgeCodec;
 import com.lunarhavenx.legacy.LegacyBridgeChannel;
 import com.lunarhavenx.legacy.LegacyHudLayout;
 import com.lunarhavenx.legacy.LegacyHudLayoutStore;
+import com.lunarhavenx.legacy.LegacyHudEditorController;
 import com.lunarhavenx.legacy.LegacyBootstrapTransformer;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
@@ -384,6 +385,19 @@ public class CoreTests {
         try { legacyLayout.setPosition("../config", 1, 1); }
         catch (IllegalArgumentException expected) { invalidWidgetRejected = true; }
         check(invalidWidgetRejected, "ID de widget inválido rejeitado");
+        LegacyHudEditorController editor = new LegacyHudEditorController();
+        check(editor.beginDrag(legacyLayout, "fps", 30, 42, 50, 10),
+                "editor seleciona widget pelo clique");
+        check(editor.isDragging() && "fps".equals(editor.getDraggingWidget()),
+                "editor mantém o widget selecionado");
+        check(editor.dragTo(legacyLayout, 1000, 1000, 320, 180, 50, 10),
+                "editor move widget durante o arrasto");
+        eq(legacyLayout.getPosition("fps", 0, 0).getX(), 270,
+                "arrasto limita posição horizontal à tela");
+        eq(legacyLayout.getPosition("fps", 0, 0).getY(), 170,
+                "arrasto limita posição vertical à tela");
+        editor.endDrag();
+        check(!editor.isDragging(), "editor encerra arrasto ao soltar");
 
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
