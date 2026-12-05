@@ -53,3 +53,14 @@ Não usar natives Linux desktop no Android. A resolução de bibliotecas deve se
 ## Estado desta etapa
 
 **Auditoria de arquitetura concluída; portabilidade ainda não integrada.** A ponte JNI própria e o host MinecraftGameSurfaceView são preparação, não um renderer. A etapa atual não adiciona AARs ou bibliotecas nativas do Amethyst ao APK e não habilita JOGAR. O próximo incremento de código deve ser o módulo SDL host e os testes de ciclo de vida/eventos, após fechar a proveniência/licença do submódulo SDL.
+
+
+## Verificação adicional da fonte SDL no commit fixado
+
+Na revisão do commit `9423d6054115767b56de7ed0b83ed18fc1eba3c2`, o arquivo `.gitmodules` declara os caminhos `app_pojavlauncher/src/main/jni/SDL` e `app_pojavlauncher/src/main/jni/sdl2-compat`, mas esses caminhos não foram resolvidos como conteúdo acessível na árvore consultada desse commit. Portanto, ainda não há um SHA de gitlink verificável para fixar e reproduzir a compilação SDL a partir desse snapshot.
+
+**Decisão:** não criar um submódulo SDL com branch móvel, não presumir o SHA do SDL e não adicionar dependências AAR de origem incerta. Antes de escrever o adaptador nativo, obter um commit SDL verificável, confirmar que ele corresponde às alterações esperadas pelo LWJGL modificado e registrar a licença/commit em um manifesto de dependências. Se a árvore upstream permanecer inconsistente, selecionar um snapshot SDL compatível de forma explícita e documentar o desvio.
+
+## Verificação do CI antes da próxima alteração de código
+
+A execução `47569853175` (commit `5746e9bbfb1b64d08e5f0e7fb37897caba7af50f`) foi consultada enquanto ainda estava `pending`; a API de jobs retornou uma lista vazia nesse momento. Nenhuma aprovação de compilação deve ser inferida desse estado. A próxima alteração de código deve ocorrer após o workflow iniciar e seus jobs fornecerem resultados verificáveis.
