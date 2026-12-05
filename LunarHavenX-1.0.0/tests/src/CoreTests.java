@@ -360,6 +360,29 @@ public class CoreTests {
         eq(clickHooks, 2, "transformer captura cliques esquerdo e direito sem automatizá-los");
 
 
+        System.out.println("HUD legado 1.8.9 / layout e persistência");
+        LegacyHudLayout legacyLayout = new LegacyHudLayout();
+        legacyLayout.setScale(180);
+        legacyLayout.setOpacity(5);
+        legacyLayout.setPosition("fps", 24, 36);
+        eq(legacyLayout.getScale(), 150, "escala HUD legado limitada");
+        eq(legacyLayout.getOpacity(), 10, "opacidade HUD legado limitada");
+        eq(legacyLayout.getPosition("fps", 8, 8).getX(), 24, "posição individual X");
+        eq(legacyLayout.getPosition("cps", 8, 20).getY(), 20, "posição padrão de widget ausente");
+        LegacyHudLayoutStore legacyStore = new LegacyHudLayoutStore(tmp.resolve("legacy-game"));
+        legacyStore.save(legacyLayout);
+        LegacyHudLayout legacyLoaded = legacyStore.load();
+        eq(legacyLoaded.getPosition("fps", 0, 0).getY(), 36, "posição de widget persistida");
+        eq(legacyLoaded.getScale(), 150, "escala legado persistida");
+        eq(legacyLoaded.getOpacity(), 10, "opacidade legado persistida");
+        legacyLoaded.setEnabled(false);
+        legacyStore.save(legacyLoaded);
+        check(!legacyStore.load().isEnabled(), "HUD legado ativado/desativado persistido");
+        boolean invalidWidgetRejected = false;
+        try { legacyLayout.setPosition("../config", 1, 1); }
+        catch (IllegalArgumentException expected) { invalidWidgetRejected = true; }
+        check(invalidWidgetRejected, "ID de widget inválido rejeitado");
+
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
         c.ramMb = 4096; c.msClientId = "abc"; c.minecraftVersion = "1.21.1"; c.save();
