@@ -10,6 +10,7 @@ O Client Core moderno utiliza recursos de linguagem e bytecode mais recentes. O 
 
 - `LegacyPvpSnapshot`: modelo imutável com FPS, ping, CPS, teclas, coordenadas, vida, armadura, efeitos e tempo de sessão.
 - `LegacyBridgeCodec`: protocolo binário local com assinatura e versão, validação de dados e limites de tamanho.
+- `LegacyBridgeChannel`: framing por stdin/stdout do processo filho, com comprimento prefixado, limite de frame e rejeição de cabeçalho truncado.
 
 ## Estado
 
@@ -17,8 +18,9 @@ O Client Core moderno utiliza recursos de linguagem e bytecode mais recentes. O 
 - [x] Compilação de bytecode Java 8 configurada.
 - [x] Snapshot neutro de métricas PvP.
 - [x] Codec versionado e validação de pacotes.
+- [x] Framing por streams locais e validação de frames.
 - [x] Testes offline adicionados ao projeto.
-- [ ] Transporte local entre launcher/runtime e bridge.
+- [ ] Conectar os streams ao processo real do jogo/runtime.
 - [ ] Coleta de métricas a partir da sessão real 1.8.9.
 - [ ] Renderização HUD e editor no jogo.
 - [ ] Testes de instalação e multiplayer.
