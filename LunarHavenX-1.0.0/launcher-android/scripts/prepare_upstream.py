@@ -46,10 +46,10 @@ compile_sdk_37 = """    compileSdk {
 """
 if text.count(compile_sdk_37) != 1:
     raise SystemExit("Configuração compileSdk 37 mudou; revisão manual necessária")
-text = text.replace(compile_sdk_37, """    compileSdk {
-        version = release(36)
-    }
-""", 1)
+# Preserve the upstream compileSdk 37.2: current AndroidX dependencies
+# declare a minimum compile API of 37. Downgrading to 36 makes Gradle fail.
+# targetSdk and minSdk remain untouched.
+text = text.replace(compile_sdk_37, compile_sdk_37, 1)
 for key in ("defaultStorePassword", "defaultKeyPassword"):
     pattern = rf"(?m)^val {key} = .*\n"
     text, count = re.subn(pattern, "", text)
