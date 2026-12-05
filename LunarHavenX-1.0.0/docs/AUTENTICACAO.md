@@ -49,6 +49,8 @@ Consulte [SKINS_COMPATIBILIDADE.md](SKINS_COMPATIBILIDADE.md) para a matriz de c
 
 ## Armazenamento local
 
-Por segurança, o arquivo `account.json` persiste somente perfis offline (nome e UUID). Contas Microsoft, Ely.by e LunarHavenX permanecem apenas em memória durante a execução; ao fechar o launcher, será necessário autenticar novamente. Ao carregar um arquivo antigo que contenha tokens online em texto simples, o launcher o descarta.
+- **Windows:** perfis offline ficam em `account.json`; sessões Microsoft, Ely.by e LunarHavenX são protegidas com DPAPI no escopo do usuário atual e ficam em `account.dpapi`. Somente o mesmo usuário Windows pode recuperá-las. Ao trocar de conta Windows ou reinstalar o sistema sem migrar as chaves DPAPI, será necessário autenticar novamente.
+- **Linux/macOS e Android:** até a integração do cofre nativo de cada plataforma, sessões online ficam somente em memória e exigem novo login ao reabrir o launcher. Não existe fallback de criptografia caseira.
+- Arquivos antigos com tokens online em texto simples são descartados. Não grave tokens em logs, issues, arquivos de configuração ou backups comuns.
 
-O armazenamento protegido de sessões online ainda precisa ser implementado por plataforma (Windows DPAPI/Windows Credential Manager; Android Keystore). Não grave tokens em logs, issues, arquivos de configuração ou backups comuns. O armazenamento atual mantém uma conta ativa por vez; um gerenciador com múltiplas contas salvas é uma melhoria separada.
+O Android ainda precisa integrar o armazenamento com Android Keystore; essa proteção não é fornecida pela implementação desktop DPAPI. O armazenamento mantém uma conta ativa por vez; um gerenciador com múltiplas contas salvas é uma melhoria separada.
