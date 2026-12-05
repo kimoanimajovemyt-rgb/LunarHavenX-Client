@@ -13,6 +13,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.FrameNode;
 
 /**
  * Hooks versionados para o bytecode vanilla 1.8.9:
@@ -131,6 +132,8 @@ public final class LegacyBootstrapTransformer implements IClassTransformer {
         hook.add(new JumpInsnNode(Opcodes.IFEQ, allowVanillaClick));
         hook.add(new InsnNode(Opcodes.RETURN));
         hook.add(allowVanillaClick);
+        // O alvo usa o mesmo estado de locals da entrada do método (this).
+        hook.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
         hook.add(new InsnNode(left ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
         hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, BOOTSTRAP,
                 "onMouseClick", "(Z)V", false));
