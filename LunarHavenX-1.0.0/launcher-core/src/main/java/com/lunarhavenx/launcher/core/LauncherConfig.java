@@ -12,10 +12,9 @@ public final class LauncherConfig {
     public int ramMb = 2048;
     public String javaPath = "";
     public String msClientId = "";
-    public boolean useForge = true;
+    public String minecraftVersion = "1.8.9";
     public String extraJvmArgs = "";
     public String performanceProfile = "BALANCED";
-
     private final Path file;
 
     public LauncherConfig(Path root) { this.file = root.resolve("launcher.json"); }
@@ -30,13 +29,13 @@ public final class LauncherConfig {
                     if (c.ramMb < 512) c.ramMb = 512;
                     c.javaPath = m.get("javaPath") == null ? "" : Json.str(m, "javaPath");
                     c.msClientId = m.get("msClientId") == null ? "" : Json.str(m, "msClientId");
-                    c.useForge = !Boolean.FALSE.equals(m.get("useForge"));
+                    c.minecraftVersion = m.get("minecraftVersion") == null ? "1.8.9" : Json.str(m, "minecraftVersion");
                     c.extraJvmArgs = m.get("extraJvmArgs") == null ? "" : Json.str(m, "extraJvmArgs");
                     c.performanceProfile = m.get("performanceProfile") == null ? "BALANCED" : Json.str(m, "performanceProfile");
                     if (!c.performanceProfile.equals("BALANCED") && !c.performanceProfile.equals("LOW_MEMORY") && !c.performanceProfile.equals("COMPATIBILITY")) c.performanceProfile = "BALANCED";
                 }
             }
-        } catch (Exception ignored) { /* mantém padrões */ }
+        } catch (Exception ignored) { }
         String env = System.getenv("LHX_MS_CLIENT_ID");
         if (env != null && !env.trim().isEmpty()) c.msClientId = env.trim();
         return c;
@@ -47,7 +46,7 @@ public final class LauncherConfig {
         m.put("ramMb", ramMb);
         m.put("javaPath", javaPath);
         m.put("msClientId", msClientId);
-        m.put("useForge", useForge);
+        m.put("minecraftVersion", minecraftVersion);
         m.put("extraJvmArgs", extraJvmArgs);
         m.put("performanceProfile", performanceProfile);
         Files.createDirectories(file.getParent());
