@@ -9,6 +9,8 @@ public final class ClientSettings {
     private boolean hudEnabled = true;
     private int hudScale = 100;
     private int hudOpacity = 78;
+    private int hudX = 8;
+    private int hudY = 8;
     private String accentColor = "#D92735";
     private final Map<String, Boolean> moduleStates = new LinkedHashMap<>();
 
@@ -20,6 +22,12 @@ public final class ClientSettings {
 
     public synchronized int getHudOpacity() { return hudOpacity; }
     public synchronized void setHudOpacity(int opacity) { hudOpacity = clamp(opacity, 10, 100); }
+
+    public synchronized int getHudX() { return hudX; }
+    public synchronized void setHudX(int x) { hudX = clamp(x, 0, 8192); }
+
+    public synchronized int getHudY() { return hudY; }
+    public synchronized void setHudY(int y) { hudY = clamp(y, 0, 8192); }
 
     public synchronized String getAccentColor() { return accentColor; }
     public synchronized void setAccentColor(String color) {
