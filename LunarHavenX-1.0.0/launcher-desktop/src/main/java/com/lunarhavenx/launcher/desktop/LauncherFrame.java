@@ -93,12 +93,13 @@ public final class LauncherFrame extends JFrame {
             Path snapshot = null;
             try {
                 snapshot = java.nio.file.Files.createTempDirectory("lhxpack-export-");
+                final Path exportSnapshot = snapshot;
                 java.nio.file.Files.walkFileTree(instance, new java.nio.file.SimpleFileVisitor<Path>() {
                     @Override
                     public java.nio.file.FileVisitResult preVisitDirectory(
                             Path directory, java.nio.file.attribute.BasicFileAttributes attrs) throws IOException {
                         if (attrs.isSymbolicLink()) return java.nio.file.FileVisitResult.SKIP_SUBTREE;
-                        java.nio.file.Files.createDirectories(snapshot.resolve(instance.relativize(directory)));
+                        java.nio.file.Files.createDirectories(exportSnapshot.resolve(instance.relativize(directory)));
                         return java.nio.file.FileVisitResult.CONTINUE;
                     }
 
