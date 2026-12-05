@@ -3,8 +3,8 @@
   "id": "lunarhavenx",
   "version": "${version}",
   "name": "LunarHavenX Client",
-  "description": "Cliente LunarHavenX para Minecraft Java 1.21.1 com módulos próprios.",
-  "authors": ["LunarHavenX"],
+  "description": "Cliente PvP independente em desenvolvimento. Criado por um brasileiro.",
+  "authors": ["LunarHavenX", "Criado por um brasileiro"],
   "contact": {
     "sources": "https://github.com/kimoanimajovemyt-rgb/LunarHavenX-Client"
   },
