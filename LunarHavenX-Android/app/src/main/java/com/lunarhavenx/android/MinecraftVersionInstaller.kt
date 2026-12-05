@@ -67,7 +67,7 @@ internal class MinecraftVersionInstaller(
             requireAllowedUrl(client.getString("url")),
             clientJar,
             client.optString("sha1").takeIf { it.isNotBlank() },
-            client.optLong("size", MAX_FILE_BYTES).coerceAtMost(MAX_FILE_BYTES)
+            client.optLong("size", -1L).coerceAtMost(MAX_FILE_BYTES)
         )
 
         val librariesDirectory = File(gameDirectory, "libraries")
@@ -83,7 +83,7 @@ internal class MinecraftVersionInstaller(
                     requireAllowedUrl(artifact.getString("url")),
                     safeChild(librariesDirectory, relativePath),
                     artifact.optString("sha1").takeIf { it.isNotBlank() },
-                    artifact.optLong("size", MAX_FILE_BYTES).coerceAtMost(MAX_FILE_BYTES)
+                    artifact.optLong("size", -1L).coerceAtMost(MAX_FILE_BYTES)
                 )
                 // Classifier natives in Mojang's desktop metadata are deliberately not installed:
                 // Linux x86 natives are not Android ARM64 binaries.
@@ -98,7 +98,7 @@ internal class MinecraftVersionInstaller(
             requireAllowedUrl(assetIndex.getString("url")),
             assetIndexFile,
             assetIndex.optString("sha1").takeIf { it.isNotBlank() },
-            assetIndex.optLong("size", MAX_FILE_BYTES).coerceAtMost(MAX_FILE_BYTES)
+            assetIndex.optLong("size", -1L).coerceAtMost(MAX_FILE_BYTES)
         )
 
         // Download metadata, client, libraries and the asset index first.
@@ -120,7 +120,7 @@ internal class MinecraftVersionInstaller(
                 "https://resources.download.minecraft.net/${hash.substring(0, 2)}/$hash",
                 objectFile,
                 hash,
-                item.optLong("size", MAX_FILE_BYTES).coerceAtMost(MAX_FILE_BYTES)
+                item.optLong("size", -1L).coerceAtMost(MAX_FILE_BYTES)
             )
         }
         downloadTasks(assetTasks, onProgress)
@@ -316,6 +316,8 @@ internal class MinecraftVersionInstaller(
         private val ALLOWED_HOSTS = setOf(
             "piston-meta.mojang.com",
             "piston-data.mojang.com",
+            "launcher.mojang.com",
+            "launchermeta.mojang.com",
             "libraries.minecraft.net",
             "resources.download.minecraft.net"
         )
