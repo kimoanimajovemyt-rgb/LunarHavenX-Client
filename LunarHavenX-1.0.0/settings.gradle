@@ -1,3 +1,3 @@
 rootProject.name = 'LunarHavenX'
 
-include 'launcher-core', 'client-core', 'launcher-desktop', 'tests', 'server-auth', 'server-plugin'
+include 'launcher-core', 'client-core', 'launcher-desktop', 'client-legacy-1.8.9', 'tests', 'server-auth', 'server-plugin'
