@@ -59,8 +59,10 @@ public final class LegacyHudRenderer {
 
     public static void render(Object gui, float partialTicks) {
         if (gui == null) return;
-        long now = System.nanoTime() / 1000000L;
+        long frameNowNs = System.nanoTime();
+        long now = frameNowNs / 1000000L;
         updateFps(now);
+        FRAME_STABILITY.record(frameNowNs);
         try {
             pollKeys();
             int left;
