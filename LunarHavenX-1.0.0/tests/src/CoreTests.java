@@ -177,6 +177,14 @@ public class CoreTests {
         } catch (IllegalArgumentException e) { invalidVersionRejected = true; }
         check(invalidVersionRejected, "versão Minecraft malformada rejeitada");
 
+        VersionAdapterContext adapterContext = new VersionAdapterContext(new PvpMetrics(), new ClientSettings());
+        check(adapterContext.metrics() != null && adapterContext.settings() != null,
+                "contexto fornece métricas e configurações ao adaptador");
+        boolean nullContextRejected = false;
+        try { new VersionAdapterContext(null, new ClientSettings()); }
+        catch (NullPointerException e) { nullContextRejected = true; }
+        check(nullContextRejected, "contexto rejeita dependências nulas");
+
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
         c.ramMb = 4096; c.msClientId = "abc"; c.minecraftVersion = "1.21.1"; c.save();
