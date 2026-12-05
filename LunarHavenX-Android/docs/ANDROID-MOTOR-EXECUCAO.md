@@ -77,3 +77,16 @@ A branch `dev/launcher` agora contém `JavaRuntimeManager.kt` e testes unitário
 - Validar a presença do executável e os campos `JAVA_VERSION` e `OS_ARCH` do arquivo `release`.
 
 **Limite desta entrega:** isto é detecção e validação local, não um runtime instalado. Ainda não há download, extração segura, verificação SHA-256 do pacote, teste de execução da JVM no Android nem teste físico ARM64. O marco A continua pendente até um runtime ARM64 real passar por um teste Java mínimo no aparelho.
+
+## Implementação parcial — instalador de runtime Android
+
+A branch `dev/launcher` agora contém `JavaRuntimePackageInstaller.kt` e testes unitários de segurança do pacote. A implementação:
+
+- Aceita somente pacotes ZIP com SHA-256 obrigatório.
+- Restringe downloads a HTTPS e hosts aprovados para assets do GitHub, incluindo validação manual de redirecionamentos.
+- Limita o tamanho do download e o total extraído.
+- Bloqueia caminhos absolutos e tentativas de ZIP Slip.
+- Extrai em diretório temporário privado e valida `release`, `bin/java`, versão Java e arquitetura antes de substituir uma instalação anterior.
+- Mantém os runtimes dentro do armazenamento privado do aplicativo.
+
+**O que ainda não está habilitado:** não existe ainda um catálogo oficial/curado de pacotes ARM64 com URLs, versões e hashes SHA-256 verificados. Por isso, nenhum runtime é baixado automaticamente e nenhum endereço/hash foi inventado. Também falta testar a execução real da JVM no Android. O marco A continua pendente até esse teste passar em aparelho ARM64.
