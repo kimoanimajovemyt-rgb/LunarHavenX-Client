@@ -1,0 +1,67 @@
+# LunarHavenX Android — plano do motor Java
+
+Status: **planejamento técnico; ainda não integrado**.
+
+Este documento define a integração do motor de Minecraft Java no aplicativo Android independente LunarHavenX. A interface atual não deve anunciar que consegue iniciar o jogo até que as etapas abaixo estejam implementadas e testadas.
+
+## Referências técnicas
+
+- PojavLauncher / TeamPojavLauncher: https://github.com/TeamPojavLauncher/PojavLauncher
+- Zalith Launcher 2: https://github.com/ZalithLauncher/ZalithLauncher2
+- Amethyst (sucessor indicado pelo projeto PojavLauncher original): https://github.com/AngelAuraMC/Amethyst-Android
+
+Usaremos esses projetos como referências de arquitetura e componentes de código aberto, não como autorização para copiar arquivos sem auditoria. Antes de portar qualquer arquivo, registrar repositório de origem, commit/tag, caminho, licença, copyright e alterações locais. Preservar avisos e disponibilizar o código-fonte correspondente quando a licença exigir. A licença varia por componente: não presumir que todo o conjunto usa a mesma licença.
+
+## Arquitetura alvo
+
+1. **LHX Runtime Manager**
+   - Detectar ABI Android (prioridade inicial: arm64-v8a).
+   - Selecionar runtime Java compatível com a versão do Minecraft.
+   - Baixar sob demanda; não empacotar todos os JREs dentro do APK.
+   - Verificar integridade por hash, extrair com segurança e manter cache por versão.
+2. **LHX Game Installer**
+   - Ler o manifesto oficial de versões.
+   - Instalar JSON da versão, client JAR, libraries, assets e natives necessários.
+   - Respeitar regras de download e bibliotecas nativas por SO/arquitetura.
+   - Não redistribuir JARs, assets ou bibliotecas proprietárias do Minecraft no APK.
+3. **LHX Launch Service**
+   - Montar classpath, argumentos JVM e argumentos do jogo a partir dos metadados instalados.
+   - Executar em serviço Android apropriado, registrar stdout/stderr e tratar cancelamento/saída.
+   - Usar autenticação oficial OAuth Microsoft para contas Microsoft; nunca solicitar senha Microsoft diretamente.
+4. **LHX Graphics Bridge**
+   - Integrar LWJGL/GLFW adaptado ao Android e um renderizador compatível.
+   - Isolar renderizadores por interface para permitir testes e substituição.
+   - Não declarar suporte a uma GPU/renderizador sem teste real.
+5. **LHX Input Layer**
+   - Controles touch configuráveis, teclado, mouse e gamepad.
+   - Ajuste de escala, sensibilidade e mapeamentos sem alterar arquivos do jogo.
+
+## Plano de otimização
+
+- APK enxuto: motor, JREs e componentes gráficos pesados são baixados quando necessários, com consentimento e indicação de tamanho.
+- Primeiro alvo de execução: Android ARM64 (arm64-v8a); ARMv7 só após verificar suporte de todos os binários nativos. x86/x86_64 não devem ser anunciados como suportados só porque o Gradle gera splits.
+- Instâncias isoladas: cada versão mantém suas libraries, natives, configurações e cache.
+- Download resiliente: retomada, limite de concorrência configurável, validação de hash e limpeza de temporários.
+- Memória: valor inicial conservador e ajustável, respeitando memória disponível e limites do Android; não prometer um valor fixo para todos os aparelhos.
+- Gráficos: resolução interna configurável, limite de FPS, distância de renderização inicial conservadora e seleção de renderizador somente entre opções compatíveis.
+- Energia/temperatura: evitar tarefas persistentes desnecessárias, permitir pausar downloads e avisar que desempenho pode cair por aquecimento.
+- Diagnóstico: relatório local sem tokens, senhas ou dados pessoais.
+
+## Marcos de entrega
+
+- [ ] A. Runtime ARM64 instalado e validado com teste Java mínimo.
+- [ ] B. Instalador baixa uma versão vanilla de fontes oficiais e valida todos os arquivos.
+- [ ] C. Processo de jogo monta argumentos e inicia uma versão de teste sem interface gráfica, apenas para validar o runtime.
+- [ ] D. Superfície gráfica Android/LWJGL abre e encerra sem travar o app.
+- [ ] E. Minecraft vanilla inicia em aparelho físico ARM64.
+- [ ] F. Login oficial, controles touch e multiplayer são testados.
+- [ ] G. Testes de estabilidade, consumo de RAM, FPS, temperatura e bateria em aparelhos reais.
+- [ ] H. Builds release, SBOM/avisos de licença e documentação de terceiros revisados.
+
+## Critérios de aceite
+
+Não marcar o motor como pronto por uma compilação Gradle isolada. A versão só será considerada jogável depois de instalar uma versão limpa, iniciar Minecraft vanilla em dispositivo físico suportado, abrir um mundo local, sair corretamente e repetir o teste após reiniciar o aplicativo.
+
+## Estado atual
+
+O módulo Android existente é uma interface Kotlin/Compose com consulta de versões. Ainda não contém runtime Java, integração gráfica Android/LWJGL, instalador completo, autenticação Microsoft funcional ou processo de execução do jogo. Portanto, o botão de iniciar deve continuar desativado até os marcos correspondentes serem concluídos.
