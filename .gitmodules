@@ -1,1 +1,5 @@
-# The standalone LunarHavenX Android app does not use external launcher submodules.
+# The Android game engine is pinned to an audited upstream commit.
+# CI intentionally does not initialize it until its source/license/build review is complete.
+[submodule "LunarHavenX-Android/vendor/amethyst-android"]
+    path = LunarHavenX-Android/vendor/amethyst-android
+    url = https://github.com/AngelAuraMC/Amethyst-Android.git
