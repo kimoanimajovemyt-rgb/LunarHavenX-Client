@@ -34,6 +34,7 @@ public final class LauncherFrame extends JFrame {
     private final JLabel accountLabel = label("", 14, false);
     private final GlowButton loginButton = new GlowButton("ENTRAR COM MICROSOFT", false);
     private final JComboBox<String> versionBox = new JComboBox<>(new String[]{"1.8.9 + Forge + LunarHavenX Client", "1.8.9 Vanilla (sem mod)"});
+    private final JComboBox<String> profileBox = new JComboBox<>(new String[]{"Padrão (equilibrado)", "Baixo consumo (até 2 GB)", "Compatibilidade (Winlator / GameHub)"});
     private final JSlider ramSlider = new JSlider(2, 16, Math.max(2, Math.min(16, config.ramMb / 512)));
     private final JLabel ramLabel = label("", 13, false);
     private final GlowButton playButton = new GlowButton("JOGAR", true);
@@ -79,25 +80,36 @@ public final class LauncherFrame extends JFrame {
         versionBox.setSelectedIndex(config.useForge ? 0 : 1);
         add(versionBox);
 
-        add(sectionTitle("MEMÓRIA (RAM)", 304));
-        ramSlider.setBounds(48, 328, 308, 34);
+        add(sectionTitle("PERFIL DE DESEMPENHO", 298));
+        profileBox.setBounds(52, 320, 300, 30);
+        profileBox.setSelectedIndex("LOW_MEMORY".equals(config.performanceProfile) ? 1 : ("COMPATIBILITY".equals(config.performanceProfile) ? 2 : 0));
+        profileBox.addActionListener(e -> {
+            config.performanceProfile = profileBox.getSelectedIndex() == 1 ? "LOW_MEMORY" : (profileBox.getSelectedIndex() == 2 ? "COMPATIBILITY" : "BALANCED");
+            if ("LOW_MEMORY".equals(config.performanceProfile)) ramSlider.setValue(Math.min(ramSlider.getValue(), 4));
+            if ("COMPATIBILITY".equals(config.performanceProfile)) ramSlider.setValue(Math.min(ramSlider.getValue(), 6));
+            updateRamLabel();
+        });
+        add(profileBox);
+
+        add(sectionTitle("MEMÓRIA (RAM)", 360));
+        ramSlider.setBounds(48, 384, 308, 34);
         ramSlider.setOpaque(false);
         ramSlider.addChangeListener(e -> updateRamLabel());
         add(ramSlider);
-        ramLabel.setBounds(52, 360, 300, 20);
+        ramLabel.setBounds(52, 416, 300, 20);
         add(ramLabel);
         updateRamLabel();
 
-        playButton.setBounds(52, 410, 300, 60);
+        playButton.setBounds(52, 452, 300, 60);
         playButton.addActionListener(e -> onPlay());
         add(playButton);
 
-        bar.setBounds(52, 490, 300, 14);
+        bar.setBounds(52, 526, 300, 14);
         bar.setForeground(CYAN);
         bar.setBackground(new Color(20, 28, 60));
         bar.setBorderPainted(false);
         add(bar);
-        status.setBounds(52, 510, 300, 20);
+        status.setBounds(52, 546, 300, 20);
         add(status);
 
         log.setEditable(false);
@@ -312,6 +324,7 @@ public final class LauncherFrame extends JFrame {
         }
         config.useForge = versionBox.getSelectedIndex() == 0;
         config.ramMb = ramSlider.getValue() * 512;
+        config.performanceProfile = profileBox.getSelectedIndex() == 1 ? "LOW_MEMORY" : (profileBox.getSelectedIndex() == 2 ? "COMPATIBILITY" : "BALANCED");
         try { config.save(); } catch (IOException ignored) { }
         playButton.setEnabled(false);
         new Thread(() -> {
