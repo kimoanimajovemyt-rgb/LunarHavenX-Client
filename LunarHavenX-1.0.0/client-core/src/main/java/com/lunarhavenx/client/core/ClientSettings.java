@@ -13,6 +13,7 @@ public final class ClientSettings {
     private int hudY = 8;
     private String accentColor = "#D92735";
     private final Map<String, Boolean> moduleStates = new LinkedHashMap<>();
+    private final Map<String, HudWidgetPosition> widgetPositions = new LinkedHashMap<>();
 
     public synchronized boolean isHudEnabled() { return hudEnabled; }
     public synchronized void setHudEnabled(boolean enabled) { hudEnabled = enabled; }
@@ -43,6 +44,18 @@ public final class ClientSettings {
 
     public synchronized boolean isModuleEnabled(HudModule module) {
         return moduleStates.getOrDefault(validId(module.id()), module.enabledByDefault());
+    }
+
+    public synchronized void setWidgetPosition(String id, int x, int y) {
+        widgetPositions.put(validId(id), new HudWidgetPosition(x, y));
+    }
+
+    public synchronized HudWidgetPosition getWidgetPosition(String id, int defaultX, int defaultY) {
+        return widgetPositions.getOrDefault(validId(id), new HudWidgetPosition(defaultX, defaultY));
+    }
+
+    public synchronized Map<String, HudWidgetPosition> getWidgetPositions() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(widgetPositions));
     }
 
     public synchronized Map<String, Boolean> getModuleStates() {
