@@ -1,0 +1,3 @@
+# Copy the public Application (client) ID from Microsoft Entra
+# Put the actual value in ~/.gradle/gradle.properties, not in this tracked example.
+MICROSOFT_CLIENT_ID=00000000-0000-0000-0000-000000000000
