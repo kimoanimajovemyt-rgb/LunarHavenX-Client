@@ -1,0 +1,85 @@
+name: Release LunarHavenX Client for Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão da prévia (ex.: 1.0.0-preview.1)"
+        required: true
+        default: "1.0.0-preview.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Windows EXE and publish
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Baixar código estável da branch de desenvolvimento
+        uses: actions/checkout@v4
+        with:
+          ref: dev/launcher
+
+      - name: Preparar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compilar e testar o launcher
+        working-directory: LunarHavenX-1.0.0
+        shell: cmd
+        run: scripts\build.bat
+
+      - name: Verificar inicialização
+        working-directory: LunarHavenX-1.0.0
+        shell: cmd
+        run: java -jar dist\LunarHavenX-Launcher.jar --version
+
+      - name: Empacotar versão portátil
+        working-directory: LunarHavenX-1.0.0
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path portable | Out-Null
+          jpackage --type app-image --input dist --main-jar LunarHavenX-Launcher.jar --main-class com.lunarhavenx.launcher.desktop.Main --name LunarHavenX --app-version 1.0.0 --icon .\launcher-desktop\src\main\resources\assets\icon.ico --dest portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Instalar WiX Toolset
+        shell: pwsh
+        run: |
+          choco install wixtoolset --no-progress -y
+          $wix = Get-ChildItem "C:\Program Files (x86)" -Directory -Filter "WiX Toolset*" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $wix) { throw "WiX Toolset não foi instalado." }
+          "$($wix.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Gerar e validar instalador EXE
+        working-directory: LunarHavenX-1.0.0
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) { throw "candle.exe não encontrado." }
+          if (-not (Get-Command light.exe -ErrorAction SilentlyContinue)) { throw "light.exe não encontrado." }
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          jpackage --type exe --input dist --main-jar LunarHavenX-Launcher.jar --main-class com.lunarhavenx.launcher.desktop.Main --name LunarHavenX --app-version 1.0.0 --vendor LunarHavenX --icon .\launcher-desktop\src\main\resources\assets\icon.ico --win-menu --win-shortcut --win-dir-chooser --dest release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Get-ChildItem release -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "O instalador EXE não foi gerado." }
+
+      - name: Organizar arquivos e checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          $exe = Get-ChildItem LunarHavenX-1.0.0/release -Filter *.exe | Select-Object -First 1
+          Copy-Item $exe.FullName release-assets/LunarHavenX-Client-Windows-Setup.exe
+          Compress-Archive -Path LunarHavenX-1.0.0/portable/LunarHavenX -DestinationPath release-assets/LunarHavenX-Client-Windows-Portable.zip -Force
+          Get-FileHash release-assets/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([System.IO.Path]::GetFileName($_.Path))" } | Set-Content release-assets/SHA256SUMS.txt
+
+      - name: Publicar GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}"
+          $tag = "windows-v$version"
+          gh release create $tag release-assets/* --repo $env:GITHUB_REPOSITORY --title "LunarHavenX Client $version — Windows" --prerelease --generate-notes --notes "Primeira prévia do LunarHavenX Client para Windows. Inclui instalador EXE, pacote portátil e SHA256SUMS. Esta é uma versão Preview; teste instalação, inicialização e login. A integração completa com Bedrock e Horizon ainda está em desenvolvimento."
