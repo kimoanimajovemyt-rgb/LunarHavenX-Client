@@ -18,7 +18,7 @@ jobs:
   build-android:
     name: Build standalone Android debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout sem submódulos externos
         uses: actions/checkout@v4
@@ -40,6 +40,17 @@ jobs:
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
+      - name: Testar Android Keystore em emulador API 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          working-directory: LunarHavenX-Android
+          script: gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
       - name: Gerar Signature Hash MSAL a partir do APK assinado
         shell: bash
         run: |
@@ -74,6 +85,16 @@ jobs:
         with:
           name: LunarHavenX-Android-Unit-Test-Reports
           path: LunarHavenX-Android/app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Publicar relatórios dos testes instrumentados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunarHavenX-Android-Instrumented-Test-Reports
+          path: |
+            LunarHavenX-Android/app/build/outputs/androidTest-results/connected/**/*.xml
+            LunarHavenX-Android/app/build/reports/androidTests/connected/**
           if-no-files-found: warn
           retention-days: 14
       - name: Verificar APKs por arquitetura
