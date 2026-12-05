@@ -1,5 +1,7 @@
 import com.lunarhavenx.launcher.core.*;
-import com.lunarhavenx.launcher.core.auth.Account;\nimport com.lunarhavenx.launcher.core.auth.OfflineAuth;\nimport com.lunarhavenx.launcher.core.auth.AccountStore;
+import com.lunarhavenx.launcher.core.auth.Account;
+import com.lunarhavenx.launcher.core.auth.OfflineAuth;
+import com.lunarhavenx.launcher.core.auth.AccountStore;
 import java.nio.file.*;
 import java.util.*;
 
