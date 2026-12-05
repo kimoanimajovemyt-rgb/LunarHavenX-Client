@@ -119,6 +119,41 @@ public class CoreTests {
         check(loadedOffline != null && loadedOffline.isOffline(), "persistência da conta offline");
         eq(loadedOffline.name, "LunarTeste", "nome offline persistido");
 
+        System.out.println("Pacote portátil .lhxpack");
+        Path exportRoot = tmp.resolve("export-instance");
+        Files.createDirectories(exportRoot.resolve("mods"));
+        Files.write(exportRoot.resolve("mods/example.jar"), "mod-de-teste".getBytes("UTF-8"));
+        Files.write(exportRoot.resolve("options.txt"), "guiScale:2".getBytes("UTF-8"));
+        Files.write(exportRoot.resolve("accounts.json"), "{token:nao-exportar}".getBytes("UTF-8"));
+        java.io.ByteArrayOutputStream packageBytes = new java.io.ByteArrayOutputStream();
+        PortableInstancePackage.InstanceInfo packageInfo = new PortableInstancePackage.InstanceInfo(
+                "teste-fabric", "Instalação de teste", "1.21.1", "fabric", "0.16.9", "lunarhavenx-pc");
+        PortableInstancePackage.exportPackage(exportRoot, packageInfo, packageBytes);
+        Path importedRoot = tmp.resolve("imported");
+        PortableInstancePackage.ImportResult imported = PortableInstancePackage.importPackage(
+                new java.io.ByteArrayInputStream(packageBytes.toByteArray()), importedRoot);
+        eq(imported.instance.id, "teste-fabric", "manifesto mantém ID");
+        eq(imported.instance.minecraftVersion, "1.21.1", "manifesto mantém versão");
+        check(Files.exists(imported.directory.resolve("mods/example.jar")), "mod importado");
+        check(Files.exists(imported.directory.resolve("options.txt")), "configurações importadas");
+        check(!Files.exists(imported.directory.resolve("accounts.json")), "credenciais não são exportadas");
+        boolean duplicateRejected = false;
+        try {
+            PortableInstancePackage.importPackage(new java.io.ByteArrayInputStream(packageBytes.toByteArray()), importedRoot);
+        } catch (java.io.IOException e) { duplicateRejected = true; }
+        check(duplicateRejected, "não sobrescreve instalação existente");
+        java.io.ByteArrayOutputStream malicious = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(malicious)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("../escape.txt"));
+            zip.write("nope".getBytes("UTF-8"));
+            zip.closeEntry();
+        }
+        boolean traversalRejected = false;
+        try {
+            PortableInstancePackage.importPackage(new java.io.ByteArrayInputStream(malicious.toByteArray()), tmp.resolve("malicious"));
+        } catch (java.io.IOException e) { traversalRejected = true; }
+        check(traversalRejected, "rejeita path traversal no ZIP");
+
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
         c.ramMb = 4096; c.msClientId = "abc"; c.minecraftVersion = "1.21.1"; c.save();
