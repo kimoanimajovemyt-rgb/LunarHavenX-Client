@@ -40,15 +40,16 @@ jobs:
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
         run: gradle --no-daemon --stacktrace :app:assembleDebug
-      - name: Verificar APK
+      - name: Verificar APKs por arquitetura
         run: |
-          test -s LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
-          sha256sum LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publicar APK debug
+          find LunarHavenX-Android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f -print
+          test "$(find LunarHavenX-Android/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | wc -l)" -ge 5
+          sha256sum LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
+          ls -lh LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
+      - name: Publicar APKs debug
         uses: actions/upload-artifact@v4
         with:
-          name: LunarHavenX-Android-Standalone-debug
-          path: LunarHavenX-Android/app/build/outputs/apk/debug/app-debug.apk
+          name: LunarHavenX-Android-ABI-Variants
+          path: LunarHavenX-Android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
