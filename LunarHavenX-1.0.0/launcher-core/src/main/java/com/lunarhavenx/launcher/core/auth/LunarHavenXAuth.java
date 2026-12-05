@@ -57,6 +57,24 @@ public final class LunarHavenXAuth {
         if (!response.ok()) throw new IOException(errorMessage(response.body, response.code));
     }
 
+
+    /** Envia uma skin PNG validada para a conta LunarHavenX autenticada. */
+    public void uploadSkin(Account account, byte[] png) throws IOException {
+        if (account == null || !account.isLunarHavenX() || account.accessToken == null || account.authServer == null) {
+            throw new IOException("Entre em uma conta LunarHavenX antes de enviar uma skin.");
+        }
+        if (png == null || png.length == 0 || png.length > 1_000_000) {
+            throw new IOException("A skin deve ter até 1 MB.");
+        }
+        Map<String,Object> request = new LinkedHashMap<>();
+        request.put("skinBase64", java.util.Base64.getEncoder().encodeToString(png));
+        URI root = URI.create(normalizeRoot(account.authServer));
+        String origin = root.getScheme() + "://" + root.getAuthority();
+        Http.Response response = Http.post(origin + "/account/skin", "application/json",
+                Json.write(request), Http.bearer(account.accessToken));
+        if (!response.ok()) throw new IOException(errorMessage(response.body, response.code));
+    }
+
     public Account refresh(Account account) throws IOException {
         if (account == null || !account.isLunarHavenX() || account.authServer == null) throw new IOException("Sessão LunarHavenX inválida.");
         Map<String,Object> request = new LinkedHashMap<>();
