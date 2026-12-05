@@ -45,6 +45,14 @@ A opção aparece como em desenvolvimento e não aceita credenciais enquanto o s
 
 O repositório ainda não contém backend implantado nem domínio/API oficial. Por isso, a opção não finge criar contas ou validar senhas. O serviço deve ser desenvolvido e hospedado separadamente antes de ativar o botão.
 
+## Skins em servidores brasileiros e internacionais
+
+A compatibilidade de skins depende da autenticação e da configuração do servidor, não do país onde ele está hospedado. Contas Microsoft usam os perfis oficiais; Ely.by exige que o servidor aceite esse provedor; contas offline não têm skin autenticada garantida. Contas próprias LunarHavenX só poderão ser reconhecidas por servidores que confiem no futuro serviço de sessão e, quando necessário, instalem a integração de servidor.
+
+**Não é possível garantir que qualquer servidor público aceite qualquer provedor de conta.** O launcher não falsificará UUIDs, assinaturas ou sessões para contornar a autenticação do servidor.
+
+Consulte [SKINS_COMPATIBILIDADE.md](SKINS_COMPATIBILIDADE.md) para a matriz de compatibilidade, arquitetura necessária e etapas pendentes.
+
 ## Armazenamento local
 
 `%APPDATA%\\.lunarhavenx\\account.json` guarda nome, UUID, tipo de conta e tokens necessários; nunca grava senhas. Em sistemas POSIX o arquivo recebe permissão 600. No Windows ainda falta integração com DPAPI/Windows Credential Manager. Até essa melhoria, proteja a conta do usuário do sistema operacional e não compartilhe esse arquivo.
