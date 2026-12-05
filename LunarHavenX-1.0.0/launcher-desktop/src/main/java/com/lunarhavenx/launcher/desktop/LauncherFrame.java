@@ -378,7 +378,7 @@ public final class LauncherFrame extends JFrame {
                     || (image.getWidth() == 64 && image.getHeight() == 32))) {
                 throw new IOException("A skin deve ter 64x64 ou 64x32 pixels.");
             }
-            Image scaled = image.getScaledInstance(128, 128, Image.SCALE_NEAREST);
+            Image scaled = image.getScaledInstance(128, 128, Image.SCALE_REPLICATE);
             JLabel preview = new JLabel(new ImageIcon(scaled));
             preview.setText("Prévia da textura PNG");
             preview.setHorizontalTextPosition(SwingConstants.CENTER);
