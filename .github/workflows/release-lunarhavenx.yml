@@ -26,7 +26,7 @@ jobs:
       - name: Baixar APK Android
         uses: actions/download-artifact@v4
         with:
-          name: LunarHavenX-Android-debug
+          name: LunarHavenX-Android-ABI-Variants
           path: release-assets/android
       - name: Baixar pacote Windows
         uses: actions/download-artifact@v4
@@ -61,7 +61,7 @@ jobs:
             - Windows: instalador EXE gerado com jpackage/WiX.
             - Teste login, instalação, inicialização e compatibilidade no seu dispositivo antes de uso regular.
 
-            O suporte a Bedrock e Horizon continua sujeito às integrações específicas de cada edição.
+            Este pacote é uma prévia do cliente Minecraft Java. O motor Java para Android ainda está em desenvolvimento; o APK atual não inicia o jogo.
           files: |
             release-assets/LunarHavenX-Android-*.apk
             release-assets/windows/**/*.exe
