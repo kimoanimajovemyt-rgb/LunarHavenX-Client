@@ -38,9 +38,9 @@ jobs:
           test -n "$exe" || { echo "Instalador EXE não encontrado"; exit 1; }
           mkdir -p release
           cp "$exe" release/LunarHavenX-Client-Windows-Setup.exe
-          if [ -d "package/LunarHavenX" ]; then
-            cd package
-            zip -qr ../release/LunarHavenX-Client-Windows-Portable.zip LunarHavenX
+          if [ -d "package/portable/LunarHavenX" ]; then
+            cd package/portable
+            zip -qr ../../release/LunarHavenX-Client-Windows-Portable.zip LunarHavenX
           fi
           sha256sum release/* > release/SHA256SUMS.txt
           ls -lh release
