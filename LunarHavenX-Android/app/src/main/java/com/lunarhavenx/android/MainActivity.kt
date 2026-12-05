@@ -28,6 +28,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -121,6 +122,7 @@ private fun LunarHavenXApp() {
                         versions, selectedVersion, loading, error,
                         onSelect = { selectedVersion = it; selectedTab = "Início" }
                     )
+                    "Contas" -> AccountsScreen()
                     "Configurações" -> MemorySettingsScreen()
                     else -> InfoPanel(
                         "✦  SOBRE O LUNARHAVENX",
@@ -326,6 +328,43 @@ private fun VersionsScreen(
             Text(version, color = Color.White, fontWeight = FontWeight.SemiBold)
             Text(if (version == selectedVersion) "SELECIONADA" else "ESCOLHER", color = Cyan, fontSize = 10.sp)
         }
+    }
+}
+
+@Composable
+private fun AccountsScreen() {
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("lhx_profile", Context.MODE_PRIVATE) }
+    var username by remember { mutableStateOf(preferences.getString("offline_username", "") ?: "") }
+    var savedUsername by remember { mutableStateOf(preferences.getString("offline_username", null)) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("CONTAS LUNARHAVENX", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text("Gerencie os perfis deste dispositivo. As credenciais nunca devem ser compartilhadas entre launchers.", color = Muted, fontSize = 12.sp)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Line), colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("PERFIL OFFLINE", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Para testes locais ou servidores que permitem autenticação offline. Não concede acesso a servidores que exigem conta autenticada.", color = Muted, fontSize = 11.sp)
+                OutlinedTextField(value = username, onValueChange = { value -> username = value.take(16).filter { ch -> ch.isLetterOrDigit() || ch == '_' } }, label = { Text("Nome do jogador") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    val clean = username.trim()
+                    if (clean.length in 3..16) {
+                        preferences.edit().putString("offline_username", clean).apply()
+                        savedUsername = clean
+                        message = "Perfil offline salvo neste dispositivo."
+                    } else { message = "Use um nome de 3 a 16 letras, números ou sublinhados." }
+                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("Salvar perfil offline") }
+                savedUsername?.let { name ->
+                    Text("Perfil salvo: $name", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Button(onClick = { preferences.edit().remove("offline_username").apply(); savedUsername = null; username = ""; message = "Perfil offline removido." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelLight)) { Text("Remover perfil") }
+                }
+                message?.let { Text(it, color = Cyan, fontSize = 11.sp) }
+            }
+        }
+        InfoPanel("CONTA MICROSOFT", "O login oficial requer OAuth com aplicativo registrado, validação Xbox Live e entitlement do Minecraft. A integração ainda não está ativa; não insira sua senha Microsoft nesta tela.")
+        InfoPanel("CONTA ELY.BY", "A integração Yggdrasil precisa do endpoint oficial e de validação de sessão. Ainda não está ativa; nunca compartilhe senha ou token aqui.")
+        InfoPanel("CONTA LUNARHAVENX", "O login próprio exige um backend seguro, cadastro, recuperação de conta e emissão de sessões. O serviço ainda precisa ser criado.")
     }
 }
 
