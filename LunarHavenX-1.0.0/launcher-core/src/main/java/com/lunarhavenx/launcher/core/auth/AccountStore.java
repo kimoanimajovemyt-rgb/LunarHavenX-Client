@@ -159,15 +159,15 @@ public final class AccountStore {
             try (java.io.OutputStream stdin = process.getOutputStream()) {
                 stdin.write(encoded.getBytes(StandardCharsets.US_ASCII));
             }
+            if (!process.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                throw new IOException("Tempo limite ao acessar o cofre protegido do Windows.");
+            }
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             try (java.io.InputStream stdout = process.getInputStream()) {
                 byte[] buffer = new byte[4096];
                 int count;
                 while ((count = stdout.read(buffer)) != -1) output.write(buffer, 0, count);
-            }
-            if (!process.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                throw new IOException("Tempo limite ao acessar o cofre protegido do Windows.");
             }
             String result = new String(output.toByteArray(), StandardCharsets.US_ASCII).trim();
             if (process.exitValue() != 0 || result.isEmpty()) {
