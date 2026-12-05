@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "LunarHavenX-Android"
 include(":app")
+include(":engine-bridge")
