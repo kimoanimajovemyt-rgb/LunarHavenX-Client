@@ -179,7 +179,7 @@ import java.io.File
 """
 if screen.count(kotlin_import_anchor) != 1:
     raise SystemExit("Import-base do MainScreen não encontrado; revisão manual necessária")
-screen = screen.replace(kotlin_import_anchor, kotlin_import_anchor + "\\n" + kotlin_imports, 1)
+screen = screen.replace(kotlin_import_anchor, kotlin_import_anchor + chr(10) + kotlin_imports, 1)
 
 callback_marker = "    //监控当前是否有任务正在进行\n"
 callback = """    val context = LocalContext.current
