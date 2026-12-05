@@ -6,9 +6,12 @@ Entregar um launcher Android com experiência LunarHavenX própria e, em paralel
 ## Estado atual verificado
 - A aplicação Android ainda é derivada do Zalith Launcher 2.8.2 e usa seu runtime Java/LWJGL e motor de controles.
 - A personalização local injeta marca na tela principal e um preset touch.
-- O esquema inicial `lhxpack-1.0.schema.json` já existe, mas ainda não há importador funcional conectado à interface.
-- O launcher desktop e o Android ainda não compartilham um módulo de domínio compilado.
-- Portanto, esta especificação não declara a nova interface nem o importador como implementados.
+- O Android já injeta um botão de importação `.lhxpack` na tela principal, usando o Storage Access Framework (SAF).
+- O importador Kotlin valida manifesto, caminhos relativos, tamanho, SHA-256 e duplicatas; extrai em staging e recusa sobrescritas antes de mesclar os arquivos no diretório de jogo ativo.
+- Após a extração, o app chama `VersionsManager.refresh` para atualizar o catálogo de versões.
+- O exportador desktop inclui a pasta de dados da instância e o JSON/JAR vanilla selecionado; bibliotecas e runtimes serão baixados/validados pelo Android conforme necessário.
+- A implementação Android é um bridge Kotlin independente; ela ainda não consome diretamente o módulo Java `launcher-core`.
+- A integração foi enviada para CI, mas só será considerada compilada após o workflow Android terminar com sucesso e os APKs ARMv7/ARM64 serem publicados.
 
 ## Trilha A — Launcher Android próprio
 1. Criar modelos de domínio para instalação, versão, loader, conta e estado de compatibilidade.
@@ -18,12 +21,12 @@ Entregar um launcher Android com experiência LunarHavenX própria e, em paralel
 5. Garantir que a tela de seleção leia o mesmo repositório usado pelo importador.
 
 ## Trilha B — Importador PC → Android
-1. Definir exportador desktop e leitor Android para `.lhxpack`.
-2. Aceitar arquivos escolhidos pelo Storage Access Framework (SAF), sem exigir acesso amplo ao armazenamento.
-3. Validar manifesto, tamanho total, SHA-256, versão Minecraft, loader e arquivos antes de extrair.
-4. Extrair em diretório temporário; bloquear caminhos absolutos, traversal, symlinks e colisões; confirmar a importação atomicamente.
+1. Exportador desktop e leitor Android para `.lhxpack` implementados; manter testes de compatibilidade do manifesto.
+2. Arquivos escolhidos pelo Storage Access Framework (SAF), sem exigir acesso amplo ao armazenamento — implementado.
+3. Validação do manifesto, tamanho total, SHA-256, caminhos e metadados antes de extrair — implementada; compatibilidade de loader ainda limitada.
+4. Extração em diretório temporário, bloqueio de caminhos inseguros e colisões, sem sobrescrever arquivos — implementado.
 5. Exibir relatório de itens importados, ausentes e incompatíveis.
-6. Registrar a instalação no repositório compartilhado da Trilha A.
+6. Mesclar dados no diretório de jogo ativo e atualizar `VersionsManager` — implementação inicial; catálogo único e importação de múltiplas instâncias continuam pendentes.
 
 ## Compatibilidade por origem
 - LunarHavenX PC: formato oficial `.lhxpack` e exportador próprio.
