@@ -166,6 +166,7 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
             EngineBlocker.SDL3_RUNTIME_MISSING -> "Biblioteca nativa SDL3 não encontrada"
             EngineBlocker.SDL3_EVENT_API_MISSING -> "API de eventos SDL3 indisponível"
             EngineBlocker.SDL3_ANDROID_GLUE_MISSING -> "SDL3 Android Java glue ainda não empacotado"
+            EngineBlocker.SDL3_HOST_NOT_INTEGRATED -> "Ciclo de vida SDL3 e janela nativa ainda não integrados"
             EngineBlocker.CLIENT_JAR_MISSING -> "Client JAR da versão ausente"
             EngineBlocker.JAVA_RUNTIME_MISSING -> "Runtime Java ainda não validado"
         }
