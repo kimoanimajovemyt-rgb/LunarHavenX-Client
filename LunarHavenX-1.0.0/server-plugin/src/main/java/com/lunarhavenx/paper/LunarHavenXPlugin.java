@@ -42,11 +42,15 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
     private final Map<UUID, PendingLogin> pending = new ConcurrentHashMap<>();
     private final Set<UUID> authenticating = ConcurrentHashMap.newKeySet();
     private final Set<UUID> authenticated = ConcurrentHashMap.newKeySet();
+    private LunarIdentityManager identityManager;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
+        identityManager = new LunarIdentityManager(this);
+        getServer().getPluginManager().registerEvents(identityManager, this);
+        identityManager.registerChannels();
         getLogger().info("LunarHavenX Paper ativado. Configure api-root em config.yml.");
     }
 
@@ -55,6 +59,7 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
         pending.clear();
         authenticating.clear();
         authenticated.clear();
+        if (identityManager != null) identityManager.unregisterChannels();
     }
 
     @Override
@@ -67,6 +72,18 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
             player.sendMessage(color(authenticated.contains(player.getUniqueId())
                     ? "&aSua conta está autenticada nesta sessão."
                     : "&eSua conta ainda não foi autenticada."));
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("identity") && args.length == 2 && identityManager != null) {
+            if (args[1].equalsIgnoreCase("off")) {
+                identityManager.setVisible(player, false);
+                player.sendMessage(color("&eSua identificação de client foi ocultada no TAB."));
+            } else if (args[1].equalsIgnoreCase("on")) {
+                identityManager.setVisible(player, true);
+                player.sendMessage(color("&aSua identificação de client voltou a aparecer no TAB."));
+            } else {
+                player.sendMessage(color("&eUso: /lhx identity <on|off>"));
+            }
             return true;
         }
         if (args[0].equalsIgnoreCase("cancel")) {
@@ -100,7 +117,7 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
             }, timeout * 20L);
             return true;
         }
-        player.sendMessage(color("&eUso: /lhx login <usuario>, /lhx status ou /lhx cancel"));
+        player.sendMessage(color("&eUso: /lhx login <usuario>, /lhx status, /lhx cancel ou /lhx identity <on|off>"));
         return true;
     }
 
@@ -179,6 +196,7 @@ public final class LunarHavenXPlugin extends JavaPlugin implements Listener {
             if (authenticatedResult && player.getName().equalsIgnoreCase(username)) {
                 authenticated.add(playerId);
                 player.sendMessage(color("&aConta LunarHavenX autenticada. Bom jogo!"));
+                if (identityManager != null) identityManager.applySkin(player, username);
             } else {
                 player.sendMessage(color("&cNão foi possível autenticar. Confira usuário e senha e tente novamente."));
                 getLogger().fine("Autenticação recusada para " + username + ": " + failureReason);
