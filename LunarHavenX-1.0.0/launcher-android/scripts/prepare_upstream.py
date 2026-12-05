@@ -46,9 +46,8 @@ compile_sdk_37 = """    compileSdk {
 """
 if text.count(compile_sdk_37) != 1:
     raise SystemExit("Configuração compileSdk 37 mudou; revisão manual necessária")
-# SDK Manager in GitHub Actions does not currently publish platforms;android-37.
-# Use the available stable API 36 for CI until API 37.2 is generally available.
-# Keep targetSdk and minSdk unchanged.
+# Use API 37.0 (the published SDK platform package) to satisfy AndroidX AAR metadata.
+# targetSdk and minSdk remain unchanged; this only raises compileSdk.
 compile_sdk_36 = """    compileSdk = 36
 """
 text = text.replace(compile_sdk_37, compile_sdk_36, 1)
