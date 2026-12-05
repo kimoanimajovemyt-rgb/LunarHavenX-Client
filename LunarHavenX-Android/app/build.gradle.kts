@@ -16,6 +16,18 @@ android {
         versionName = "0.1.0-dev"
     }
 
+    // Gera APKs específicos por arquitetura, além de um APK universal.
+    // ARM é usado pela maioria dos celulares; x86/x86_64 atende emuladores
+    // e dispositivos Android com processadores Intel/AMD compatíveis.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
