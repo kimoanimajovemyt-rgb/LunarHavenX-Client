@@ -127,6 +127,21 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
     var installedMinecraft by remember(selectedVersion) {
         mutableStateOf(File(context.filesDir, "minecraft/versions/$selectedVersion/$selectedVersion.jar").isFile)
     }
+    val selectedJavaMajor = JavaRuntimeManager.requiredJavaMajor(selectedVersion)
+    val deviceAbi = JavaRuntimeManager.deviceAbi()
+    var installingRuntime by remember { mutableStateOf(false) }
+    var runtimeMessage by remember { mutableStateOf<String?>(null) }
+    var runtimeReady by remember(selectedVersion, deviceAbi) {
+        mutableStateOf(
+            deviceAbi?.let { abi ->
+                JavaRuntimeManager.inspect(
+                    JavaRuntimeManager.runtimeHome(context, abi, selectedJavaMajor),
+                    abi,
+                    selectedJavaMajor
+                ).installed
+            } ?: false
+        )
+    }
 
     LaunchedEffect(Unit) {
         gamepadInput.refreshConnectedDevices()
@@ -164,6 +179,40 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
                         installingMinecraft = installingMinecraft,
                         installProgress = installProgress,
                         installMessage = installMessage,
+                        selectedJavaMajor = selectedJavaMajor,
+                        runtimeReady = runtimeReady,
+                        installingRuntime = installingRuntime,
+                        runtimeMessage = runtimeMessage,
+                        onInstallRuntime = {
+                            if (!installingRuntime) {
+                                installingRuntime = true
+                                runtimeMessage = null
+                                installScope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        val abi = JavaRuntimeManager.deviceAbi()
+                                        val spec = abi?.let { AndroidRuntimeCatalog.find(it, selectedJavaMajor) }
+                                        if (spec == null) {
+                                            JavaRuntimePackageInstaller.InstallResult.Failure(
+                                                "Não há pacote Java $selectedJavaMajor validado para a ABI deste aparelho."
+                                            )
+                                        } else {
+                                            JavaRuntimePackageInstaller(context).install(spec)
+                                        }
+                                    }
+                                    when (result) {
+                                        is JavaRuntimePackageInstaller.InstallResult.Success -> {
+                                            runtimeReady = true
+                                            runtimeMessage = "Java ${result.runtime.javaVersion} instalado e validado para ${result.runtime.abi}."
+                                        }
+                                        is JavaRuntimePackageInstaller.InstallResult.Failure -> {
+                                            runtimeReady = false
+                                            runtimeMessage = result.reason
+                                        }
+                                    }
+                                    installingRuntime = false
+                                }
+                            }
+                        },
                         onInstall = {
                             if (!installingMinecraft) {
                                 installingMinecraft = true
@@ -262,6 +311,11 @@ private fun HomeScreen(
     installingMinecraft: Boolean,
     installProgress: MinecraftVersionInstaller.Progress?,
     installMessage: String?,
+    selectedJavaMajor: Int,
+    runtimeReady: Boolean,
+    installingRuntime: Boolean,
+    runtimeMessage: String?,
+    onInstallRuntime: () -> Unit,
     onInstall: () -> Unit,
     onVersions: () -> Unit,
     onAccounts: () -> Unit
@@ -370,14 +424,31 @@ private fun HomeScreen(
             ) {
                 Text(if (installingMinecraft) "Instalando arquivos..." else if (installedMinecraft) "Verificar / reinstalar arquivos" else "Instalar Minecraft $selectedVersion")
             }
+            Divider(color = Line)
+            Text("RUNTIME JAVA $selectedJavaMajor • ${deviceAbi ?: "ABI não suportada"}", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(
+                if (runtimeReady) "Runtime Java instalado e metadados validados."
+                else "O runtime Java necessário ainda não está instalado.",
+                color = Muted, fontSize = 11.sp
+            )
+            if (installingRuntime) CircularProgressIndicator(color = Cyan)
+            runtimeMessage?.let { Text(it, color = if (runtimeReady) Cyan else Color(0xFFFFC078), fontSize = 10.sp) }
+            Button(
+                onClick = onInstallRuntime,
+                enabled = !installingRuntime && !runtimeReady,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = PanelLight, disabledContainerColor = PanelLight)
+            ) {
+                Text(if (installingRuntime) "Preparando Java..." else if (runtimeReady) "Java pronto" else "Instalar runtime Java $selectedJavaMajor")
+            }
             Button(
                 onClick = {},
                 enabled = false,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(disabledContainerColor = PanelLight)
-            ) { Text("JOGAR — motor Android ainda em integração") }
+            ) { Text("JOGAR — motor gráfico ainda não integrado") }
             Text(
-                "A instalação baixa arquivos oficiais e bibliotecas Java comuns. O jogo ainda não pode iniciar: faltam as bibliotecas nativas Android/LWJGL e o serviço de execução gráfica.",
+                "Os arquivos do jogo e o Java são etapas preparatórias. Para abrir a partida ainda precisamos integrar o motor Android baseado em LWJGL, suas bibliotecas nativas e a superfície gráfica. O botão Jogar fica bloqueado até essa etapa passar nos testes.",
                 color = Color(0xFFFFD18B), fontSize = 10.sp
             )
         }
