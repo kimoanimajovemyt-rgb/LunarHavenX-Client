@@ -39,7 +39,13 @@ jobs:
           packages: "emulator platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1"
       - name: Compilar APK debug independente
         working-directory: LunarHavenX-Android
-        run: gradle --no-daemon --stacktrace :engine-bridge:testDebugUnitTest :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
+        run: gradle --no-daemon --stacktrace :engine-bridge:testDebugUnitTest :engine-bridge:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug
+      - name: Verificar biblioteca JNI própria por ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          find LunarHavenX-Android/engine-bridge/build -type f -name 'liblunarhavenx_engine.so' -print
+          test "$(find LunarHavenX-Android/engine-bridge/build -type f -name 'liblunarhavenx_engine.so' | wc -l)" -ge 4
       - name: Habilitar KVM ou preparar fallback TCG
         shell: bash
         run: |
@@ -103,6 +109,7 @@ jobs:
         with:
           name: LunarHavenX-Android-Unit-Test-Reports
           path: LunarHavenX-Android/app/build/test-results/testDebugUnitTest/*.xml
+            LunarHavenX-Android/engine-bridge/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
           retention-days: 14
       - name: Publicar relatórios dos testes instrumentados
