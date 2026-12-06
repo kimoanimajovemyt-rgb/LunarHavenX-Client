@@ -42,6 +42,12 @@ A revisão do commit upstream `9423d6054115767b56de7ed0b83ed18fc1eba3c2` encontr
 
 O AAR foi inspecionado como ZIP no commit upstream fixado. Ele contém bibliotecas nativas SDL3 e SDL2-compat para `arm64-v8a`, `armeabi-v7a`, `x86` e `x86_64`, além dos arquivos de licença zlib em `assets/licenses/`. O `classes.jar` tem apenas 22 bytes (sem classes Java úteis) e não há pacote Prefab. Portanto, ele fornece os binários nativos, não o host Android Java. O binário não é versionado diretamente no repositório: `scripts/download-pinned-sdl-aar.sh` baixa o arquivo do commit imutável, valida tamanho, Git blob SHA e integridade ZIP, e o coloca em `app/libs/SDL-release.aar` (caminho ignorado pelo Git). O módulo app declara o AAR como dependência local; seus assets de licença são empacotados junto ao aplicativo.
 
+## Segurança da aplicação de perfis gráficos na thread do Minecraft
+
+O módulo de cliente 1.8.9 também encaminha a aplicação dos perfis para a thread principal do Minecraft usando `Minecraft.isCallingFromMinecraftThread()` e `Minecraft.addScheduledTask(...)`. A leitura e escrita de `GameSettings`, assim como `saveOptions()`, ocorrem somente dentro dessa tarefa. Chamadas feitas pela interface Android ou por tarefas auxiliares apenas agendam a operação; elas não modificam opções gráficas diretamente.
+
+Essa proteção está no módulo Forge/1.8.9 compatível com Android. Ela ainda não é executada pelo APK independente: o aplicativo Android não possui o bootstrap JVM, o renderer LWJGL 2 nem o motor Minecraft conectado à sua superfície. Quando essa integração real for concluída, o adaptador do APK deverá encaminhar os pedidos ao mesmo loop/thread do cliente e só então habilitar a aplicação automática dentro do jogo.
+
 ## Contrato de eventos Android criado
 
 Foi adicionado `MinecraftEngineEventSink`, um contrato independente de SDL, e `MinecraftGameSurfaceView` agora pode encaminhar:

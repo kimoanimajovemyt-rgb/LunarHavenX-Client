@@ -13,8 +13,8 @@ import net.minecraft.client.settings.GameSettings;
 public final class LunarPerformanceManager {
    private static final LunarPerformanceManager INSTANCE = new LunarPerformanceManager();
    private final File file;
-   private LunarPerformanceManager.Profile profile = LunarPerformanceManager.Profile.BALANCEADO;
-   private boolean hasSavedProfile;
+   private volatile LunarPerformanceManager.Profile profile = LunarPerformanceManager.Profile.BALANCEADO;
+   private volatile boolean hasSavedProfile;
 
    private LunarPerformanceManager() {
       this.file = new File(Minecraft.getMinecraft().mcDataDir, "config/lunarhavenx/performance.properties");
@@ -63,9 +63,34 @@ public final class LunarPerformanceManager {
       return LunarMobileTuner.frameLimit(this.profile.name());
    }
 
+   /**
+    * Agenda qualquer alteração de GameSettings na thread principal do Minecraft.
+    * Chamadas originadas pela UI Android ou por tarefas auxiliares nunca acessam
+    * GameSettings diretamente.
+    */
    public void apply() {
-      GameSettings settings = Minecraft.getMinecraft().gameSettings;
-      switch(this.profile) {
+      final Minecraft minecraft = Minecraft.getMinecraft();
+      if(minecraft.isCallingFromMinecraftThread()) {
+         this.applyOnMinecraftThread(minecraft);
+      } else {
+         minecraft.addScheduledTask(new Runnable() {
+            @Override
+            public void run() {
+               LunarPerformanceManager.this.applyOnMinecraftThread(minecraft);
+            }
+         });
+      }
+   }
+
+   private void applyOnMinecraftThread(Minecraft minecraft) {
+      if(!minecraft.isCallingFromMinecraftThread()) {
+         System.err.println("[LunarHavenX] Aplicação de perfil recusada fora da thread principal do Minecraft.");
+         return;
+      }
+
+      GameSettings settings = minecraft.gameSettings;
+      LunarPerformanceManager.Profile selectedProfile = this.profile;
+      switch(selectedProfile) {
       case BATATA:
          settings.renderDistanceChunks = 2;
          settings.particleSetting = 2;
@@ -151,6 +176,7 @@ public final class LunarPerformanceManager {
          settings.limitFramerate = this.getMobileFrameLimit();
       }
 
+      // Persiste as opções somente depois das alterações na thread do jogo.
       settings.saveOptions();
    }
 
