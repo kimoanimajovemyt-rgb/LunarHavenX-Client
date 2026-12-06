@@ -101,6 +101,63 @@ public class CoreTests {
         eq(fakeGraphics.ambientOcclusion, 2, "restaura oclusão ambiente");
         eq(graphicsAdapter.restoreOriginal(fakeGraphics), 0, "restauração repetida não altera configurações");
 
+        System.out.println("Controlador gráfico no thread do jogo");
+        final class ThreadCheckedSettings implements com.lunarhavenx.legacy.LegacyPerformanceSettingsAdapter.SettingsAccess {
+            int renderDistance = 12, clouds = 2, particles = 0, ambientOcclusion = 2;
+            boolean fancyGraphics = true;
+            Thread mutationThread;
+            private void changed() { mutationThread = Thread.currentThread(); }
+            public int getRenderDistanceChunks() { return renderDistance; }
+            public void setRenderDistanceChunks(int value) { changed(); renderDistance = value; }
+            public boolean isFancyGraphics() { return fancyGraphics; }
+            public void setFancyGraphics(boolean value) { changed(); fancyGraphics = value; }
+            public int getClouds() { return clouds; }
+            public void setClouds(int value) { changed(); clouds = value; }
+            public int getParticleSetting() { return particles; }
+            public void setParticleSetting(int value) { changed(); particles = value; }
+            public int getAmbientOcclusion() { return ambientOcclusion; }
+            public void setAmbientOcclusion(int value) { changed(); ambientOcclusion = value; }
+        }
+        ThreadCheckedSettings threadSettings = new ThreadCheckedSettings();
+        com.lunarhavenx.legacy.LegacyPerformanceController controller =
+                new com.lunarhavenx.legacy.LegacyPerformanceController();
+        controller.setSettingsResolver(new com.lunarhavenx.legacy.LegacyPerformanceController.SettingsResolver() {
+            public com.lunarhavenx.legacy.LegacyPerformanceSettingsAdapter.SettingsAccess resolve(Object game) {
+                return threadSettings;
+            }
+        });
+        controller.request(com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS);
+        final java.util.concurrent.atomic.AtomicReference<Throwable> requestError =
+                new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        Thread requester = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    controller.request(com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS);
+                } catch (Throwable error) { requestError.set(error); }
+            }
+        }, "background-settings-request");
+        requester.start();
+        requester.join();
+        check(requestError.get() == null, "solicitação pode vir de thread auxiliar");
+        eq(controller.processOnGameThread(new Object()),
+                com.lunarhavenx.legacy.LegacyPerformanceController.ProcessResult.APPLIED,
+                "aplica ajustes somente ao processar no thread do jogo");
+        check(threadSettings.mutationThread == Thread.currentThread(),
+                "todas as mutações ocorrem no thread que processa o quadro");
+        eq(controller.processOnGameThread(new Object()),
+                com.lunarhavenx.legacy.LegacyPerformanceController.ProcessResult.IDLE,
+                "não repete aplicação sem nova solicitação");
+        threadSettings.clouds = 2;
+        controller.request(com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL);
+        eq(controller.processOnGameThread(new Object()),
+                com.lunarhavenx.legacy.LegacyPerformanceController.ProcessResult.RESTORED,
+                "restaura opções ao retornar ao estado normal");
+        eq(threadSettings.clouds, 2, "preserva mudança manual feita durante o modo econômico");
+        eq(threadSettings.renderDistance, 12, "restaura distância original no thread do jogo");
+        eq(controller.processOnGameThread(new Object()),
+                com.lunarhavenx.legacy.LegacyPerformanceController.ProcessResult.IDLE,
+                "não repete restauração sem nova solicitação");
+
         System.out.println("Json");
         Object j = Json.parse("{\"a\":[1,2.5,true,null,\"x\\n\\u00e9\"],\"b\":{\"c\":\"d\"}}");
         eq(Json.str(j, "b", "c"), "d", "path aninhado");

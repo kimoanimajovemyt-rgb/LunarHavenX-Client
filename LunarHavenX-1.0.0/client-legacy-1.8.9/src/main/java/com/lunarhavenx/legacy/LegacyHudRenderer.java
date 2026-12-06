@@ -9,6 +9,7 @@ public final class LegacyHudRenderer {
     private static final long WINDOW_MS = 1000L;
     private static final FrameStability FRAME_STABILITY = new FrameStability();
     private static final AdaptivePerformanceAdvisor ADAPTIVE_ADVISOR = new AdaptivePerformanceAdvisor();
+    private static final LegacyPerformanceController PERFORMANCE_CONTROLLER = new LegacyPerformanceController();
     private static final java.util.Deque<Long> LEFT = new java.util.ArrayDeque<Long>();
     private static final java.util.Deque<Long> RIGHT = new java.util.ArrayDeque<Long>();
     private static final LegacyHudLayout LAYOUT = new LegacyHudLayout();
@@ -79,6 +80,8 @@ public final class LegacyHudRenderer {
             }
             Object minecraft = getMinecraft(gui.getClass().getClassLoader());
             if (minecraft == null) return;
+            PERFORMANCE_CONTROLLER.request(adaptiveRecommendation);
+            PERFORMANCE_CONTROLLER.processOnGameThread(minecraft);
             Object font = getField(minecraft, "k");
             if (font == null) return;
             int width = scaledDimension(minecraft, true);
@@ -363,4 +366,5 @@ public final class LegacyHudRenderer {
     public static boolean isEnabled() { return enabled; }
     public static int getFps() { return fps; }
     public static boolean isEditorOpen() { return editorOpen; }
+    public static LegacyPerformanceController getPerformanceController() { return PERFORMANCE_CONTROLLER; }
 }
