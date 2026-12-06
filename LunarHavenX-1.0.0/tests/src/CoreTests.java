@@ -51,10 +51,13 @@ public class CoreTests {
                 "recomenda economia após degradação sustentada");
         eq(advisor.update(78000000000L, 60, 180L, 2),
                 com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS,
-                "aguarda estabilidade para recuperar");
-        eq(advisor.update(79000000000L, 60, 180L, 2),
+                "inicia a janela de estabilidade para recuperar");
+        eq(advisor.update(92000000000L, 60, 180L, 2),
+                com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.REDUCE_VISUALS,
+                "não recupera antes dos 15 segundos estáveis");
+        eq(advisor.update(93000000000L, 60, 180L, 2),
                 com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL,
-                "retorna ao normal após estabilidade prolongada");
+                "retorna ao normal após 15 segundos de estabilidade");
 
         System.out.println("Json");
         Object j = Json.parse("{\"a\":[1,2.5,true,null,\"x\\n\\u00e9\"],\"b\":{\"c\":\"d\"}}");
