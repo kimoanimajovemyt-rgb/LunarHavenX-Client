@@ -45,3 +45,10 @@ Nenhum `Sdl3EventTarget` concreto é instalado ainda. O botão JOGAR deve perman
 ## Critério de conclusão
 
 A etapa só será considerada concluída quando o SDL receber a superfície Android e os eventos reais em dispositivo físico, sobreviver a pause/resume e destruir os recursos sem vazamento. Compilar o adapter Kotlin ou empacotar `libSDL3.so` não é evidência suficiente.
+
+
+## Host SDL3 Windows independente
+
+O cliente Windows possui seu próprio host nativo em `LunarHavenX-Windows/native-host`, compilado separadamente do host Android. Ele usa SDL 3.4.12 no commit upstream fixado `f87239e71e42da91ca317a12eefb82cfbf3393eb`, inicializa vídeo, abre uma janela fullscreen com contexto OpenGL desktop, processa eventos, troca buffers e encerra liberando contexto, janela e SDL. O modo `--self-test` valida as transições de estado e o ciclo SDL sem depender de uma sessão gráfica.
+
+Os dois hosts compartilham o objetivo de inicialização e diagnóstico, mas não compartilham binários: Android usa SDL3 + OpenGL ES em `LunarHavenXSdlActivity`; Windows usa SDL3 + OpenGL desktop no executável próprio. Nenhum dos dois deve ser confundido com o renderer LWJGL2 do Minecraft. A tela azul de diagnóstico confirma apenas o caminho SDL/OpenGL e a troca de buffers.

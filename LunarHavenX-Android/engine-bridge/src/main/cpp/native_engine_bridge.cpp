@@ -19,6 +19,7 @@ extern "C" SDL_Window *SDL_CreateWindow(const char *title, int width, int height
 extern "C" void SDL_DestroyWindow(SDL_Window *window);
 extern "C" SDL_GLContext SDL_GL_CreateContext(SDL_Window *window);
 extern "C" bool SDL_GL_MakeCurrent(SDL_Window *window, SDL_GLContext context);
+extern "C" bool SDL_GL_SetAttribute(int attr, int value);
 extern "C" bool SDL_GL_DestroyContext(SDL_GLContext context);
 extern "C" bool SDL_GL_SwapWindow(SDL_Window *window);
 extern "C" bool SDL_GetWindowSizeInPixels(SDL_Window *window, int *width, int *height);
@@ -31,6 +32,10 @@ constexpr uint32_t kSdlInitVideo = 0x00000020u;
 constexpr uint32_t kSdlEventQuit = 0x00000100u;
 constexpr uint64_t kSdlWindowFullscreen = 0x0000000000000001ULL;
 constexpr uint64_t kSdlWindowOpenGl = 0x0000000000000002ULL;
+constexpr int kSdlGlContextMajorVersion = 17;
+constexpr int kSdlGlContextMinorVersion = 18;
+constexpr int kSdlGlContextProfileMask = 20;
+constexpr int kSdlGlContextProfileEs = 4;
 constexpr int kHostNotStarted = 0;
 constexpr int kHostStarting = 1;
 constexpr int kHostWindowReady = 2;
@@ -60,6 +65,13 @@ extern "C" __attribute__((visibility("default"))) int SDL_main(int, char **) {
         goto cleanup;
     }
     initialized = true;
+    if (!SDL_GL_SetAttribute(kSdlGlContextProfileMask, kSdlGlContextProfileEs) ||
+        !SDL_GL_SetAttribute(kSdlGlContextMajorVersion, 2) ||
+        !SDL_GL_SetAttribute(kSdlGlContextMinorVersion, 0)) {
+        g_sdl_host_error.store(3, std::memory_order_release);
+        log_sdl_error("SDL OpenGL ES 2.0 attributes could not be configured");
+        goto cleanup;
+    }
     window = SDL_CreateWindow("LunarHavenX SDL3 Host", 0, 0,
                               kSdlWindowFullscreen | kSdlWindowOpenGl);
     if (window == nullptr) {
@@ -69,7 +81,7 @@ extern "C" __attribute__((visibility("default"))) int SDL_main(int, char **) {
     }
     gl_context = SDL_GL_CreateContext(window);
     if (gl_context == nullptr || !SDL_GL_MakeCurrent(window, gl_context)) {
-        g_sdl_host_error.store(3, std::memory_order_release);
+        g_sdl_host_error.store(4, std::memory_order_release);
         log_sdl_error("SDL OpenGL ES context creation failed");
         goto cleanup;
     }

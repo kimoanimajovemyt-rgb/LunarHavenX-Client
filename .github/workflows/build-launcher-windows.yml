@@ -40,7 +40,7 @@ jobs:
         shell: cmd
         run: java -jar dist\LunarHavenX-Launcher.jar --version
 
-      - name: Empacotar aplicação portátil para Windows
+      - name: Compilar host nativo SDL3 para Windows\n        shell: pwsh\n        run: |\n          cmake -S LunarHavenX-Windows/native-host -B LunarHavenX-Windows/native-host/build -A x64\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          cmake --build LunarHavenX-Windows/native-host/build --config Release --parallel\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          ctest --test-dir LunarHavenX-Windows/native-host/build -C Release --output-on-failure\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          New-Item -ItemType Directory -Force -Path LunarHavenX-1.0.0/dist/native-host | Out-Null\n          Copy-Item LunarHavenX-Windows/native-host/build/Release/LunarHavenX-SDLHost.exe LunarHavenX-1.0.0/dist/native-host/\n\n      - name: Empacotar aplicação portátil para Windows
         working-directory: LunarHavenX-1.0.0
         shell: pwsh
         run: |
