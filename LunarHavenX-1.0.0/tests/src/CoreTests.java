@@ -59,6 +59,48 @@ public class CoreTests {
                 com.lunarhavenx.legacy.AdaptivePerformanceAdvisor.Recommendation.NORMAL,
                 "retorna ao normal após 15 segundos de estabilidade");
 
+        System.out.println("Adaptador seguro de configurações gráficas");
+        final class FakeGraphicsSettings implements com.lunarhavenx.legacy.LegacyPerformanceSettingsAdapter.SettingsAccess {
+            int renderDistance = 12;
+            boolean fancyGraphics = true;
+            int clouds = 2;
+            int particles = 0;
+            int ambientOcclusion = 2;
+            public int getRenderDistanceChunks() { return renderDistance; }
+            public void setRenderDistanceChunks(int value) { renderDistance = value; }
+            public boolean isFancyGraphics() { return fancyGraphics; }
+            public void setFancyGraphics(boolean value) { fancyGraphics = value; }
+            public int getClouds() { return clouds; }
+            public void setClouds(int value) { clouds = value; }
+            public int getParticleSetting() { return particles; }
+            public void setParticleSetting(int value) { particles = value; }
+            public int getAmbientOcclusion() { return ambientOcclusion; }
+            public void setAmbientOcclusion(int value) { ambientOcclusion = value; }
+        }
+        FakeGraphicsSettings fakeGraphics = new FakeGraphicsSettings();
+        com.lunarhavenx.legacy.LegacyPerformanceSettingsAdapter graphicsAdapter =
+                new com.lunarhavenx.legacy.LegacyPerformanceSettingsAdapter();
+        eq(graphicsAdapter.applyReduction(fakeGraphics),
+                com.lunarhavenx.legacy.LegacyPerformanceSettingsAdapter.ApplyResult.APPLIED,
+                "aplica redução visual uma única vez");
+        eq(fakeGraphics.renderDistance, 6, "reduz distância de renderização");
+        check(!fakeGraphics.fancyGraphics, "desativa gráficos sofisticados");
+        eq(fakeGraphics.clouds, 0, "desativa nuvens");
+        eq(fakeGraphics.particles, 1, "reduz partículas sem forçar o mínimo");
+        eq(fakeGraphics.ambientOcclusion, 0, "desativa oclusão ambiente");
+        eq(graphicsAdapter.applyReduction(fakeGraphics),
+                com.lunarhavenx.legacy.LegacyPerformanceSettingsAdapter.ApplyResult.ALREADY_ACTIVE,
+                "não reaplica ajustes a cada quadro");
+        fakeGraphics.clouds = 2; // alteração manual do jogador durante o modo econômico
+        eq(graphicsAdapter.restoreOriginal(fakeGraphics), 4,
+                "restaura somente as quatro opções ainda controladas pelo adaptador");
+        eq(fakeGraphics.renderDistance, 12, "restaura distância original");
+        check(fakeGraphics.fancyGraphics, "restaura gráficos sofisticados");
+        eq(fakeGraphics.clouds, 2, "preserva a alteração manual de nuvens");
+        eq(fakeGraphics.particles, 0, "restaura partículas originais");
+        eq(fakeGraphics.ambientOcclusion, 2, "restaura oclusão ambiente");
+        eq(graphicsAdapter.restoreOriginal(fakeGraphics), 0, "restauração repetida não altera configurações");
+
         System.out.println("Json");
         Object j = Json.parse("{\"a\":[1,2.5,true,null,\"x\\n\\u00e9\"],\"b\":{\"c\":\"d\"}}");
         eq(Json.str(j, "b", "c"), "d", "path aninhado");
