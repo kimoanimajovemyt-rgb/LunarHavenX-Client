@@ -19,4 +19,7 @@ O objetivo informado pelo proprietário é continuar o LunarHavenX como launcher
 
 ## Atualização — cliente sem Forge (dezembro/2026)
 - Decisão do dono: cliente independente, **sem Forge**. Marco 1 implementado: `LunarHavenX-1.0.0/client-standalone/` + `StandaloneInstaller`; modo padrão do launcher (`standalone=true`). 43 testes offline passam, mais os testes do tweaker em `scripts/build-standalone.sh`.
-- **Nada disso foi executado com o Minecraft real.** O workflow `smoke-test-launch.yml` agora testa o fluxo sem Forge. Suposições a confirmar no log: `ClientBrandRetriever` não ofuscada no 1.8.9; `Launch` devolve --version/--gameDir/--assetsDir via tweaker; URLs do launchwrapper 1.12 e asm-all 5.0.3.
+- **Verificado no CI (run 49159204830, branch `claude/standalone-client`):** Minecraft 1.8.9 inicia SEM Forge pelo LaunchWrapper com o tweaker LunarHavenX, a marca "lunarhavenx" é aplicada (F3/crash report), o jogo chega a criar o atlas de texturas (contexto OpenGL ok) e fica vivo 30 s sem crash. Rodou em Linux com Xvnc e Mesa por software, conta de teste offline, sem som (OpenAL ausente no runner).
+- **Não verificado:** Windows/macOS, login Microsoft real, entrada em servidor, desempenho. Ainda não há menu/HUD/módulos no cliente sem Forge (estão só no mod Forge legado); isso é o Marco 2.
+- Observação de CI: o LWJGL 2.9.4 quebra no Xvfb (XRandR sem taxa de atualização); o workflow usa Xvnc.
+- A branch remota `dev/launcher` tem trabalho Android/Windows independente (Amethyst, SDL3) que NÃO foi mesclado aqui; o overlay do Zalith foi deixado de fora de propósito.
