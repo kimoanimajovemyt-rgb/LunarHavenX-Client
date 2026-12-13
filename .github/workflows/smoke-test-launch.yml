@@ -45,7 +45,19 @@ jobs:
 
       - name: Iniciar o jogo (teste de fumaça)
         working-directory: LunarHavenX-1.0.0
-        run: xvfb-run -a -s "-screen 0 1280x720x24" java -jar dist/LunarHavenX-Launcher.jar --smoke-test
+        # O LWJGL 2.9.4 quebra em alguns Xvfb por causa do XRandR (ArrayIndexOutOfBounds em LinuxDisplay):
+        # tenta algumas configurações da tela virtual até uma funcionar.
+        run: |
+          ok=0
+          for extra in "-extension RANDR" "+extension RANDR" "-extension XFree86-VidModeExtension" ""; do
+            echo "::group::Xvfb com: '$extra'"
+            if xvfb-run -a -s "-screen 0 1280x720x24 $extra" java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then
+              ok=1
+            fi
+            echo "::endgroup::"
+            if [ "$ok" = 1 ]; then echo "Passou com Xvfb: '$extra'"; break; fi
+          done
+          [ "$ok" = 1 ]
 
       - name: Publicar logs do jogo
         if: always()
