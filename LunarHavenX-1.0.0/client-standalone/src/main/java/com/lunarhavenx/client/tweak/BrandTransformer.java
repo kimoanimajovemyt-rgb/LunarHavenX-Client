@@ -36,7 +36,8 @@ public final class BrandTransformer implements IClassTransformer {
     static byte[] patch(byte[] bytes) {
         ClassNode type = new ClassNode();
         new ClassReader(bytes).accept(type, 0);
-        for (MethodNode method : type.methods) {
+        for (Object entry : type.methods) { // ASM 5: lista sem tipo
+            MethodNode method = (MethodNode) entry;
             if ("getClientModName".equals(method.name) && "()Ljava/lang/String;".equals(method.desc)) {
                 InsnList body = new InsnList();
                 body.add(new LdcInsnNode(BRAND));
