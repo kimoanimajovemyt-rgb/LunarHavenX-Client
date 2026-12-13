@@ -30,7 +30,7 @@ public final class LauncherFrame extends JFrame {
 
     private final JLabel accountLabel = label("", 14, false);
     private final GlowButton loginButton = new GlowButton("ENTRAR COM MICROSOFT", false);
-    private final JComboBox<String> versionBox = new JComboBox<>(new String[]{"1.8.9 + Forge + LunarHavenX Client", "1.8.9 Vanilla (sem mod)"});
+    private final JComboBox<String> versionBox = new JComboBox<>(new String[]{"LunarHavenX Client 1.8.9", "1.8.9 Vanilla (sem cliente)"});
     private final JSlider ramSlider = new JSlider(2, 16, Math.max(2, Math.min(16, config.ramMb / 512)));
     private final JLabel ramLabel = label("", 13, false);
     private final GlowButton playButton = new GlowButton("JOGAR", true);
@@ -73,7 +73,7 @@ public final class LauncherFrame extends JFrame {
 
         add(sectionTitle("VERSÃO", 232));
         versionBox.setBounds(52, 256, 300, 30);
-        versionBox.setSelectedIndex(config.useForge ? 0 : 1);
+        versionBox.setSelectedIndex(config.standalone ? 0 : 1);
         add(versionBox);
 
         add(sectionTitle("MEMÓRIA (RAM)", 304));
@@ -192,7 +192,8 @@ public final class LauncherFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "Entre com sua conta Microsoft primeiro.", "Conta necessária", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        config.useForge = versionBox.getSelectedIndex() == 0;
+        config.standalone = versionBox.getSelectedIndex() == 0;
+        config.useForge = false;
         config.ramMb = ramSlider.getValue() * 512;
         try { config.save(); } catch (IOException ignored) { }
         playButton.setEnabled(false);

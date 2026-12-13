@@ -11,6 +11,10 @@ public final class Main {
             System.out.println("LunarHavenX Launcher 1.0.0");
             return;
         }
+        if (args.length > 0 && args[0].equals("--smoke-test")) {
+            System.exit(SmokeTest.run());
+            return;
+        }
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) { }
         SwingUtilities.invokeLater(() -> new LauncherFrame().setVisible(true));
     }

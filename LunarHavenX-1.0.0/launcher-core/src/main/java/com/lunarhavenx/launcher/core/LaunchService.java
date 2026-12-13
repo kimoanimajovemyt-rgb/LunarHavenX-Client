@@ -26,7 +26,16 @@ public final class LaunchService {
 
         vm.ensureVanillaJson(ForgeInstaller.MC, p);
         String versionId = ForgeInstaller.MC;
-        if (config.useForge) versionId = ForgeInstaller.ensureInstalled(root, p);
+        if (config.standalone) {
+            Path clientJar = findClientJar("LunarHavenX-Standalone-*.jar");
+            if (clientJar == null) {
+                throw new IOException("JAR do cliente LunarHavenX (LunarHavenX-Standalone-*.jar) não encontrado na pasta 'client'.");
+            }
+            log.accept("Cliente: " + clientJar.getFileName());
+            versionId = StandaloneInstaller.ensureInstalled(root, clientJar, p);
+        } else if (config.useForge) {
+            versionId = ForgeInstaller.ensureInstalled(root, p);
+        }
 
         VersionManager.Resolved r = vm.resolve(vm.loadMerged(versionId), new java.util.HashSet<String>());
         vm.ensureClientJar(r, p);
@@ -36,8 +45,11 @@ public final class LaunchService {
         VersionManager.AssetInfo assets = vm.ensureAssets(r.json, p);
 
         Path game = instanceDir();
-        Files.createDirectories(game.resolve("mods"));
-        if (config.useForge) installClientMod(game.resolve("mods"), log);
+        Files.createDirectories(game);
+        if (!config.standalone && config.useForge) {
+            Files.createDirectories(game.resolve("mods"));
+            installClientMod(game.resolve("mods"), log);
+        }
 
         LaunchEngine.Options o = new LaunchEngine.Options();
         o.java = java; o.gameDir = game; o.nativesDir = natives; o.account = account;
@@ -47,8 +59,8 @@ public final class LaunchService {
         return LaunchEngine.launch(cmd, game, account, log);
     }
 
-    /** Procura o JAR do mod em ./client, ao lado do launcher ou em LHX_CLIENT_DIR e copia para mods/. */
-    void installClientMod(Path modsDir, Consumer<String> log) throws IOException {
+    /** Procura um JAR em LHX_CLIENT_DIR, ./client ou ao lado do launcher; devolve o de nome mais alto. */
+    static Path findClientJar(String glob) throws IOException {
         List<Path> dirs = new java.util.ArrayList<>();
         String env = System.getenv("LHX_CLIENT_DIR");
         if (env != null) dirs.add(Paths.get(env));
@@ -62,11 +74,17 @@ public final class LaunchService {
         Path found = null;
         for (Path d : dirs) {
             if (!Files.isDirectory(d)) continue;
-            try (DirectoryStream<Path> ds = Files.newDirectoryStream(d, "LunarHavenX-Client-*.jar")) {
+            try (DirectoryStream<Path> ds = Files.newDirectoryStream(d, glob)) {
                 for (Path j : ds) if (found == null || j.getFileName().toString().compareTo(found.getFileName().toString()) > 0) found = j;
             }
             if (found != null) break;
         }
+        return found;
+    }
+
+    /** Copia o JAR do mod Forge (modo legado) para mods/. */
+    void installClientMod(Path modsDir, Consumer<String> log) throws IOException {
+        Path found = findClientJar("LunarHavenX-Client-*.jar");
         if (found == null) { log.accept("AVISO: JAR do cliente LunarHavenX não encontrado (pasta 'client'); iniciando sem o mod."); return; }
         try (DirectoryStream<Path> old = Files.newDirectoryStream(modsDir, "LunarHavenX-Client-*.jar")) {
             for (Path o : old) Files.deleteIfExists(o);

@@ -96,11 +96,49 @@ public class CoreTests {
         eq(cmd.get(cmd.indexOf("--username") + 1), "Teste", "placeholder auth_player_name");
         check(!LaunchEngine.redact(cmd, acc).contains("SEGREDO123"), "token removido do log");
 
+        System.out.println("Cliente sem Forge (standalone)");
+        eq(StandaloneInstaller.versionFromJarName("LunarHavenX-Standalone-0.6.0-alpha.jar"), "0.6.0-alpha", "versão a partir do nome do JAR");
+        boolean badName = false;
+        try { StandaloneInstaller.versionFromJarName("outro.jar"); } catch (IllegalArgumentException e) { badName = true; }
+        check(badName, "rejeita nome de JAR inesperado");
+        Map<String, Object> sj = StandaloneInstaller.buildVersionJson("--username ${auth_player_name} --version ${version_name}", "0.6.0-alpha");
+        Path sdir = tmp.resolve("versions/" + StandaloneInstaller.VERSION_ID);
+        Files.createDirectories(sdir);
+        Files.write(sdir.resolve(StandaloneInstaller.VERSION_ID + ".json"), Json.write(sj).getBytes("UTF-8"));
+        Path cjar = tmp.resolve("libraries/com/lunarhavenx/client/0.6.0-alpha/client-0.6.0-alpha.jar");
+        Files.createDirectories(cjar.getParent());
+        Files.write(cjar, new byte[]{1});
+        Map<String, Object> smerged = vm.loadMerged(StandaloneInstaller.VERSION_ID);
+        eq(Json.str(smerged, "_jarId"), "1.8.9", "usa o JAR do Minecraft 1.8.9");
+        VersionManager.Resolved sr = vm.resolve(smerged, new HashSet<String>());
+        boolean hasLw = false, hasClient = false, hasForge = false;
+        for (VersionManager.Lib l : sr.classpath) {
+            if (l.name.startsWith("net.minecraft:launchwrapper:")) hasLw = true;
+            if (l.name.equals("com.lunarhavenx:client:0.6.0-alpha")) hasClient = true;
+            if (l.name.toLowerCase().contains("forge")) hasForge = true;
+        }
+        check(hasLw && hasClient, "classpath tem launchwrapper e o cliente");
+        check(!hasForge, "classpath sem Forge");
+        VersionManager.Lib clientLib = null;
+        for (VersionManager.Lib l : sr.classpath) if (l.name.equals("com.lunarhavenx:client:0.6.0-alpha")) clientLib = l;
+        eq(clientLib.file, cjar, "JAR do cliente em libraries/");
+        check(clientLib.sha1 == null, "cliente local: sem SHA-1 exigido");
+        o.versionId = StandaloneInstaller.VERSION_ID;
+        List<String> scmd = LaunchEngine.buildCommand(sr, o);
+        check(scmd.contains("net.minecraft.launchwrapper.Launch"), "inicia pelo LaunchWrapper");
+        int tc = scmd.indexOf("--tweakClass");
+        check(tc > 0 && StandaloneInstaller.TWEAK_CLASS.equals(scmd.get(tc + 1)), "--tweakClass aponta para o tweaker do cliente");
+        check(!scmd.toString().contains("FMLTweaker"), "comando sem FMLTweaker");
+        eq(scmd.get(scmd.indexOf("--version") + 1), "LunarHavenX-1.8.9", "version_name = id da versão");
+
         System.out.println("Config");
         LauncherConfig c = new LauncherConfig(tmp);
         c.ramMb = 4096; c.msClientId = "abc"; c.save();
         LauncherConfig c2 = LauncherConfig.load(tmp);
         eq(c2.ramMb, 4096, "config persiste RAM");
+        check(c2.standalone, "modo standalone é o padrão");
+        c2.standalone = false; c2.save();
+        check(!LauncherConfig.load(tmp).standalone, "standalone persiste");
 
         System.out.println("\n" + passed + " ok, " + failures + " falhas");
         System.exit(failures == 0 ? 0 : 1);
