@@ -1,0 +1,28 @@
+name: Sonda de mapeamentos (temporario)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/mappings-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar e inspecionar
+        run: |
+          mkdir p && cd p
+          curl -fsSL -o srg.zip https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp/1.8.9/mcp-1.8.9-srg.zip && unzip -l srg.zip
+          curl -fsSL -o stable.zip https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp_stable/22-1.8.9/mcp_stable-22-1.8.9.zip && unzip -l stable.zip
+          unzip -o -q srg.zip && unzip -o -q stable.zip
+          for f in joined.srg client.srg; do [ -f $f ] && { echo "== $f $(wc -l < $f) linhas"; head -3 $f; grep -m3 '^MD:' $f; grep -m3 '^FD:' $f; grep -m2 "net/minecraft/client/Minecraft " $f; grep -m1 "ClientBrandRetriever" $f; }; done
+          for f in methods.csv fields.csv; do echo "== $f $(wc -l < $f) linhas"; head -3 $f; done
+          grep -m3 "runTick\|func_71407_l" methods.csv || true
+          curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json -o m.json
+          python3 - <<'PY'
+          import json,urllib.request
+          m=json.load(open('m.json'))
+          u=[v['url'] for v in m['versions'] if v['id']=='1.8.9'][0]
+          j=json.load(urllib.request.urlopen(u))
+          print(j['downloads']['client'])
+          PY
