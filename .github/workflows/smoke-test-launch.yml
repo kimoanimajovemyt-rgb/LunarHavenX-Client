@@ -41,22 +41,25 @@ jobs:
       - name: Dependências gráficas (OpenGL por software + X virtual)
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 libxrandr2 libxcursor1 libxxf86vm1 libxi6
+          sudo apt-get install -y xvfb tigervnc-standalone-server x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libopenal1 libxrandr2 libxcursor1 libxxf86vm1 libxi6
 
       - name: Iniciar o jogo (teste de fumaça)
         working-directory: LunarHavenX-1.0.0
-        # O LWJGL 2.9.4 quebra em alguns Xvfb por causa do XRandR (ArrayIndexOutOfBounds em LinuxDisplay):
-        # tenta algumas configurações da tela virtual até uma funcionar.
+        # O LWJGL 2.9.4 quebra no Xvfb (XRandR sem taxa de atualização: ArrayIndexOutOfBounds em LinuxDisplay).
+        # Tenta primeiro o Xvnc, que informa os modos de vídeo corretamente, e depois o Xvfb.
         run: |
           ok=0
-          for extra in "-extension RANDR" "+extension RANDR" "-extension XFree86-VidModeExtension" ""; do
-            echo "::group::Xvfb com: '$extra'"
-            if xvfb-run -a -s "-screen 0 1280x720x24 $extra" java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then
-              ok=1
-            fi
+          Xvnc :99 -geometry 1280x720 -depth 24 -SecurityTypes None -ac > xvnc.log 2>&1 &
+          XPID=$!
+          sleep 4
+          echo "::group::xrandr no Xvnc"; DISPLAY=:99 xrandr -q || true; echo "::endgroup::"
+          if DISPLAY=:99 java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then ok=1; echo "Passou com Xvnc"; fi
+          kill $XPID 2>/dev/null || true
+          if [ "$ok" != 1 ]; then
+            echo "::group::Tentando Xvfb"
+            if xvfb-run -a -s "-screen 0 1280x720x24" java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then ok=1; fi
             echo "::endgroup::"
-            if [ "$ok" = 1 ]; then echo "Passou com Xvfb: '$extra'"; break; fi
-          done
+          fi
           [ "$ok" = 1 ]
 
       - name: Publicar logs do jogo
