@@ -15,7 +15,10 @@ LIBS=build/standalone-libs
 OUT=build/standalone-classes
 DEV=build/dev
 mkdir -p "$LIBS" "$OUT" "$DEV" dist/client
-fetch() { [ -s "$LIBS/$2" ] || curl -fsSL --retry 3 -o "$LIBS/$2" "$1"; }
+fetch() {
+  [ -s "$LIBS/$2" ] && return 0
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 4 -o "$LIBS/$2" "$1" || { echo "ERRO: não foi possível baixar $1" >&2; return 1; }
+}
 MVN=https://repo1.maven.org/maven2
 FORGE_MVN=https://maven.minecraftforge.net
 fetch https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar launchwrapper-1.12.jar
