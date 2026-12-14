@@ -1,0 +1,81 @@
+name: Teste de inicialização do Minecraft com o cliente LunarHavenX (sem Forge)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, dev/launcher, "claude/**"]
+    paths:
+      - "LunarHavenX-1.0.0/launcher-core/**"
+      - "LunarHavenX-1.0.0/launcher-desktop/**"
+      - "LunarHavenX-1.0.0/client-standalone/**"
+      - "LunarHavenX-1.0.0/scripts/**"
+      - ".github/workflows/smoke-test-launch.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Baixar e iniciar 1.8.9 + LunarHavenX, sem Forge (Linux, tela virtual)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LHX_HOME: ${{ github.workspace }}/lhx-data
+      LHX_CLIENT_DIR: ${{ github.workspace }}/LunarHavenX-1.0.0/dist/client
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LHX_SELFTEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compilar launcher e rodar testes do núcleo
+        working-directory: LunarHavenX-1.0.0
+        run: bash scripts/build.sh
+
+      - name: Compilar o cliente sem Forge (tweaker) e rodar seus testes
+        working-directory: LunarHavenX-1.0.0
+        run: bash scripts/build-standalone.sh
+
+      - name: Dependências gráficas (OpenGL por software + X virtual)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb tigervnc-standalone-server x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libopenal1 libxrandr2 libxcursor1 libxxf86vm1 libxi6 imagemagick
+
+      - name: Iniciar o jogo (teste de fumaça)
+        working-directory: LunarHavenX-1.0.0
+        # O LWJGL 2.9.4 quebra no Xvfb (XRandR sem taxa de atualização: ArrayIndexOutOfBounds em LinuxDisplay).
+        # Tenta primeiro o Xvnc, que informa os modos de vídeo corretamente, e depois o Xvfb.
+        run: |
+          ok=0
+          Xvnc :99 -geometry 1280x720 -depth 24 -SecurityTypes None -ac > xvnc.log 2>&1 &
+          XPID=$!
+          sleep 4
+          echo "::group::xrandr no Xvnc"; DISPLAY=:99 xrandr -q || true; echo "::endgroup::"
+          # capturas da tela virtual a cada 5 s, para ver o menu/HUD de verdade
+          mkdir -p shots
+          ( for i in $(seq 1 90); do sleep 5; DISPLAY=:99 import -window root "shots/tela-$i.png" 2>/dev/null || true; done ) &
+          if DISPLAY=:99 java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then ok=1; echo "Passou com Xvnc"; fi
+          kill $XPID 2>/dev/null || true
+          if [ "$ok" != 1 ]; then
+            echo "::group::Tentando Xvfb"
+            if xvfb-run -a -s "-screen 0 1280x720x24" java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then ok=1; fi
+            echo "::endgroup::"
+          fi
+          [ "$ok" = 1 ]
+
+      - name: Publicar logs do jogo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-inicializacao
+          path: |
+            LunarHavenX-1.0.0/shots/
+            lhx-data/instances/default/logs/
+            lhx-data/instances/default/crash-reports/
+            lhx-data/instances/default/config/
+            lhx-data/versions/LunarHavenX-1.8.9/LunarHavenX-1.8.9.json
+          if-no-files-found: warn
+          retention-days: 14

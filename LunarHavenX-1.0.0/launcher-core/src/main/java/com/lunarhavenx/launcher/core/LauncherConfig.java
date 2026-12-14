@@ -12,6 +12,9 @@ public final class LauncherConfig {
     public int ramMb = 2048;
     public String javaPath = "";
     public String msClientId = "";
+    /** Cliente próprio, sem Forge (padrão). */
+    public boolean standalone = true;
+    /** Só vale com standalone=false: true = Forge legado + mod; false = Minecraft puro. */
     public boolean useForge = true;
     public String extraJvmArgs = "";
 
@@ -29,6 +32,7 @@ public final class LauncherConfig {
                     if (c.ramMb < 512) c.ramMb = 512;
                     c.javaPath = m.get("javaPath") == null ? "" : Json.str(m, "javaPath");
                     c.msClientId = m.get("msClientId") == null ? "" : Json.str(m, "msClientId");
+                    c.standalone = !Boolean.FALSE.equals(m.get("standalone"));
                     c.useForge = !Boolean.FALSE.equals(m.get("useForge"));
                     c.extraJvmArgs = m.get("extraJvmArgs") == null ? "" : Json.str(m, "extraJvmArgs");
                 }
@@ -44,6 +48,7 @@ public final class LauncherConfig {
         m.put("ramMb", ramMb);
         m.put("javaPath", javaPath);
         m.put("msClientId", msClientId);
+        m.put("standalone", standalone);
         m.put("useForge", useForge);
         m.put("extraJvmArgs", extraJvmArgs);
         Files.createDirectories(file.getParent());
