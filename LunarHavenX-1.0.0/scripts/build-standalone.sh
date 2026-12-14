@@ -15,19 +15,31 @@ LIBS=build/standalone-libs
 OUT=build/standalone-classes
 DEV=build/dev
 mkdir -p "$LIBS" "$OUT" "$DEV" dist/client
-fetch() {
-  [ -s "$LIBS/$2" ] && return 0
-  curl -fsSL --retry 5 --retry-all-errors --retry-delay 4 -o "$LIBS/$2" "$1" || { echo "ERRO: não foi possível baixar $1" >&2; return 1; }
-}
-MVN=https://repo1.maven.org/maven2
 FORGE_MVN=https://maven.minecraftforge.net
-fetch https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar launchwrapper-1.12.jar
-fetch $MVN/org/ow2/asm/asm-all/5.0.3/asm-all-5.0.3.jar asm-all-5.0.3.jar
-fetch $MVN/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar asm-9.7.1.jar
-fetch $MVN/org/ow2/asm/asm-commons/9.7.1/asm-commons-9.7.1.jar asm-commons-9.7.1.jar
-fetch $MVN/org/ow2/asm/asm-tree/9.7.1/asm-tree-9.7.1.jar asm-tree-9.7.1.jar
-fetch $FORGE_MVN/de/oceanlabs/mcp/mcp/1.8.9/mcp-1.8.9-srg.zip mcp-srg.zip
-fetch $FORGE_MVN/de/oceanlabs/mcp/mcp_stable/22-1.8.9/mcp_stable-22-1.8.9.zip mcp-stable.zip
+# fetch <arquivo-de-saida> <url> [url-alternativa ...]  (o Maven Central às vezes responde 429/404 para IPs do CI)
+fetch() {
+  local out="$LIBS/$1"; shift
+  [ -s "$out" ] && return 0
+  local url
+  for url in "$@"; do
+    if curl -fsSL --retry 3 --retry-all-errors --retry-delay 4 -o "$out" "$url"; then return 0; fi
+    echo "aviso: falhou $url, tentando o próximo" >&2
+  done
+  rm -f "$out"
+  echo "ERRO: não foi possível baixar $1 (tentei $*)" >&2
+  return 1
+}
+mvn_fetch() { # mvn_fetch <arquivo> <caminho-no-maven>
+  fetch "$1" "https://repo1.maven.org/maven2/$2" "https://repo.maven.apache.org/maven2/$2" \
+        "https://maven-central.storage-download.googleapis.com/maven2/$2"
+}
+fetch launchwrapper-1.12.jar https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar
+mvn_fetch asm-all-5.0.3.jar org/ow2/asm/asm-all/5.0.3/asm-all-5.0.3.jar
+mvn_fetch asm-9.7.1.jar org/ow2/asm/asm/9.7.1/asm-9.7.1.jar
+mvn_fetch asm-commons-9.7.1.jar org/ow2/asm/asm-commons/9.7.1/asm-commons-9.7.1.jar
+mvn_fetch asm-tree-9.7.1.jar org/ow2/asm/asm-tree/9.7.1/asm-tree-9.7.1.jar
+fetch mcp-srg.zip $FORGE_MVN/de/oceanlabs/mcp/mcp/1.8.9/mcp-1.8.9-srg.zip
+fetch mcp-stable.zip $FORGE_MVN/de/oceanlabs/mcp/mcp_stable/22-1.8.9/mcp_stable-22-1.8.9.zip
 
 # 1. tweaker + injetor ------------------------------------------------------------------------
 rm -rf "$OUT"/*
