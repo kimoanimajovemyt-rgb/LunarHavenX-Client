@@ -18,6 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class SmokeTest {
     private SmokeTest() { }
 
+    /** LHX_SELFTEST=1: o cliente dirige o jogo sozinho (telas, mundo, HUD, cliques, recarga de recursos). */
+    static final boolean SELFTEST = "1".equals(System.getenv("LHX_SELFTEST"));
     static final AtomicBoolean forge = new AtomicBoolean();
     static final AtomicBoolean tweaker = new AtomicBoolean();
     static final AtomicBoolean brand = new AtomicBoolean();
@@ -30,6 +32,14 @@ final class SmokeTest {
     static final AtomicBoolean started = new AtomicBoolean();
     static final AtomicBoolean loadingScreen = new AtomicBoolean();
     static final AtomicBoolean tick = new AtomicBoolean();
+    static final AtomicBoolean stMenu = new AtomicBoolean();
+    static final AtomicBoolean stWorld = new AtomicBoolean();
+    static final AtomicBoolean stHud = new AtomicBoolean();
+    static final AtomicBoolean stClicks = new AtomicBoolean();
+    static final AtomicBoolean stKeys = new AtomicBoolean();
+    static final AtomicBoolean stRes = new AtomicBoolean();
+    static final AtomicBoolean stDone = new AtomicBoolean();
+    static final AtomicBoolean stFail = new AtomicBoolean();
     static final AtomicBoolean hookWarn = new AtomicBoolean();
     static final AtomicBoolean missingRes = new AtomicBoolean();
     static final java.util.concurrent.atomic.AtomicInteger hooksInstalled = new java.util.concurrent.atomic.AtomicInteger();
@@ -50,6 +60,16 @@ final class SmokeTest {
         if (l.contains("[lunarhavenx] gancho: tick ativo")) tick.set(true);
         if (l.contains("lunarhavenx") && (l.contains("filenotfound") || l.contains("missing texture") || l.contains("failed to load texture")
                 || l.contains("unable to load"))) missingRes.set(true);
+        if (l.contains("[lunarhavenx] selftest:")) {
+            if (l.contains("falha")) stFail.set(true);
+            if (l.contains("menu principal aberto")) stMenu.set(true);
+            if (l.contains("selftest: no mundo")) stWorld.set(true);
+            if (l.contains("hud desenhado no mundo: true")) stHud.set(true);
+            if (l.contains("cliques contados pelo gancho: ") && !l.endsWith(": 0")) stClicks.set(true);
+            if (l.contains("teclas lunarhavenx na lista de controles: ") && !l.endsWith(": 0")) stKeys.set(true);
+            if (l.contains("depois de recarregar (f3+t): true")) stRes.set(true);
+            if (l.contains("concluído")) stDone.set(true);
+        }
         if (l.contains("setting user:")) user.set(true);
         if (l.contains("lwjgl version")) lwjgl.set(true);
         if (l.contains("---- minecraft crash report ----")) crash.set(true);
@@ -75,12 +95,14 @@ final class SmokeTest {
             p = svc.prepareAndLaunch(a,
                     (text, f) -> System.out.println("[progresso] " + text),
                     line -> { System.out.println(line); scan(line); });
-            long deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(4);
+            long deadline = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(SELFTEST ? 8 : 4);
             Long userAt = null;
             while (System.currentTimeMillis() < deadline) {
                 if (crash.get() || jvmFail.get() || !p.isAlive()) break;
                 if (user.get() && userAt == null) userAt = System.currentTimeMillis();
-                if (userAt != null && System.currentTimeMillis() - userAt > 30_000) break;
+                if (SELFTEST) {
+                    if (stDone.get() || stFail.get()) break;
+                } else if (userAt != null && System.currentTimeMillis() - userAt > 30_000) break;
                 Thread.sleep(500);
             }
             boolean alive = p.isAlive();
@@ -101,7 +123,20 @@ final class SmokeTest {
             System.out.println("Tela LunarHavenX aberta .... " + loadingScreen.get());
             System.out.println("Tick do cliente ativo ...... " + tick.get());
             System.out.println("Recurso próprio faltando (deve ser false) " + missingRes.get());
-            boolean ok = tweaker.get() && user.get() && !forge.get() && !crash.get() && !jvmFail.get() && alive
+            if (SELFTEST) {
+                System.out.println("-- autoteste dentro do jogo --");
+                System.out.println("Menu principal LunarHavenX . " + stMenu.get());
+                System.out.println("Entrou no mundo de teste ... " + stWorld.get());
+                System.out.println("HUD desenhado no mundo ..... " + stHud.get());
+                System.out.println("Cliques contados (CPS) ..... " + stClicks.get());
+                System.out.println("Teclas na lista de controles " + stKeys.get());
+                System.out.println("Recursos após recarregar ... " + stRes.get());
+                System.out.println("Autoteste concluído ........ " + stDone.get());
+                System.out.println("Falha no autoteste (deve ser false) " + stFail.get());
+            }
+            boolean selfOk = !SELFTEST || (stMenu.get() && stWorld.get() && stHud.get() && stClicks.get() && stKeys.get()
+                    && stRes.get() && stDone.get() && !stFail.get());
+            boolean ok = selfOk && tweaker.get() && user.get() && !forge.get() && !crash.get() && !jvmFail.get() && alive
                     && hooksInstalled.get() >= 7 && !hookWarn.get() && resources.get() && started.get()
                     && loadingScreen.get() && tick.get();
             if (ok && !brand.get()) System.out.println("AVISO: a marca não foi aplicada (ClientBrandRetriever pode ser ofuscada).");

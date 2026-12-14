@@ -26,6 +26,9 @@ public final class Hooks {
    private static boolean loadingScreenShown;
    private static boolean tickLogged;
    private static boolean overlayLogged;
+   static volatile boolean overlayDrawn;
+   static volatile int leftClicks;
+   static volatile int rightClicks;
    private static boolean started;
    private static LunarHudOverlay hud;
 
@@ -72,6 +75,9 @@ public final class Hooks {
       try {
          LunarMobileCompatibility.prepareClientTick();
          LunarKeybindManager.get().tick();
+         if(SelfTest.ENABLED) {
+            SelfTest.tick();
+         }
          if(!tickLogged) {
             tickLogged = true;
             log("tick ativo");
@@ -89,6 +95,7 @@ public final class Hooks {
       try {
          Minecraft mc = Minecraft.getMinecraft();
          hud.onRender(new ScaledResolution(mc));
+         overlayDrawn = true;
          if(!overlayLogged) {
             overlayLogged = true;
             log("HUD desenhado");
@@ -129,6 +136,11 @@ public final class Hooks {
    }
 
    private static void click(int button) {
+      if(button == 0) {
+         ++leftClicks;
+      } else {
+         ++rightClicks;
+      }
       if(hud != null) {
          try {
             hud.onClick(button);

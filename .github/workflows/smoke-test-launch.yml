@@ -22,6 +22,7 @@ jobs:
       LHX_HOME: ${{ github.workspace }}/lhx-data
       LHX_CLIENT_DIR: ${{ github.workspace }}/LunarHavenX-1.0.0/dist/client
       LIBGL_ALWAYS_SOFTWARE: "1"
+      LHX_SELFTEST: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -55,7 +56,7 @@ jobs:
           echo "::group::xrandr no Xvnc"; DISPLAY=:99 xrandr -q || true; echo "::endgroup::"
           # capturas da tela virtual a cada 5 s, para ver o menu/HUD de verdade
           mkdir -p shots
-          ( for i in $(seq 1 40); do sleep 5; DISPLAY=:99 import -window root "shots/tela-$i.png" 2>/dev/null || true; done ) &
+          ( for i in $(seq 1 90); do sleep 5; DISPLAY=:99 import -window root "shots/tela-$i.png" 2>/dev/null || true; done ) &
           if DISPLAY=:99 java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then ok=1; echo "Passou com Xvnc"; fi
           kill $XPID 2>/dev/null || true
           if [ "$ok" != 1 ]; then
