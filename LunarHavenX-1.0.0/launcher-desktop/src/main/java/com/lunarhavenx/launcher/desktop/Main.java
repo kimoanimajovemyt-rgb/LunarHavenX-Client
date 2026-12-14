@@ -15,6 +15,10 @@ public final class Main {
             System.exit(SmokeTest.run());
             return;
         }
+        if (args.length > 1 && args[0].equals("--prepare-dev")) {
+            System.exit(DevTools.prepareDev(args[1]));
+            return;
+        }
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) { }
         SwingUtilities.invokeLater(() -> new LauncherFrame().setVisible(true));
     }

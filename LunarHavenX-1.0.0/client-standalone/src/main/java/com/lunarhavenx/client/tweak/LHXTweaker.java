@@ -42,6 +42,7 @@ public final class LHXTweaker implements ITweaker {
         // As classes do cliente são carregadas pelo carregador do sistema, sem passar pelos transformadores.
         classLoader.addClassLoaderExclusion("com.lunarhavenx.client.tweak.");
         classLoader.registerTransformer("com.lunarhavenx.client.tweak.BrandTransformer");
+        classLoader.registerTransformer("com.lunarhavenx.client.tweak.HookTransformer");
         System.out.println("[" + NAME + "] cliente " + VERSION + " ativo (sem Forge).");
     }
 

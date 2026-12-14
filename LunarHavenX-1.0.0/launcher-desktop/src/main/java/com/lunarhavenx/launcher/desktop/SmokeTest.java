@@ -25,6 +25,14 @@ final class SmokeTest {
     static final AtomicBoolean lwjgl = new AtomicBoolean();
     static final AtomicBoolean crash = new AtomicBoolean();
     static final AtomicBoolean jvmFail = new AtomicBoolean();
+    // ganchos do cliente (Marco 2): cada um é impresso pelo cliente/injetor quando dispara
+    static final AtomicBoolean resources = new AtomicBoolean();
+    static final AtomicBoolean started = new AtomicBoolean();
+    static final AtomicBoolean loadingScreen = new AtomicBoolean();
+    static final AtomicBoolean tick = new AtomicBoolean();
+    static final AtomicBoolean hookWarn = new AtomicBoolean();
+    static final AtomicBoolean missingRes = new AtomicBoolean();
+    static final java.util.concurrent.atomic.AtomicInteger hooksInstalled = new java.util.concurrent.atomic.AtomicInteger();
 
     /** Classifica uma linha de saída do jogo (público no pacote para teste). */
     static void scan(String line) {
@@ -34,6 +42,14 @@ final class SmokeTest {
         if (l.contains("forge mod loader") || l.contains("fmltweaker") || l.contains("[fml]")) forge.set(true);
         if (l.contains("[lunarhavenx] cliente") && l.contains("ativo")) tweaker.set(true);
         if (l.contains("[lunarhavenx] marca do cliente aplicada")) brand.set(true);
+        if (l.contains("[lunarhavenx] gancho instalado:")) hooksInstalled.incrementAndGet();
+        if (l.contains("[lunarhavenx] aviso") ) hookWarn.set(true);
+        if (l.contains("[lunarhavenx] gancho: recursos registrados")) resources.set(true);
+        if (l.contains("[lunarhavenx] gancho: jogo iniciado")) started.set(true);
+        if (l.contains("[lunarhavenx] gancho: tela de carregamento")) loadingScreen.set(true);
+        if (l.contains("[lunarhavenx] gancho: tick ativo")) tick.set(true);
+        if (l.contains("lunarhavenx") && (l.contains("filenotfound") || l.contains("missing texture") || l.contains("failed to load texture")
+                || l.contains("unable to load"))) missingRes.set(true);
         if (l.contains("setting user:")) user.set(true);
         if (l.contains("lwjgl version")) lwjgl.set(true);
         if (l.contains("---- minecraft crash report ----")) crash.set(true);
@@ -78,7 +94,16 @@ final class SmokeTest {
             System.out.println("Crash report ............... " + crash.get());
             System.out.println("Falha da JVM ............... " + jvmFail.get());
             System.out.println("Processo ainda vivo ........ " + alive);
-            boolean ok = tweaker.get() && user.get() && !forge.get() && !crash.get() && !jvmFail.get() && alive;
+            System.out.println("Ganchos instalados ......... " + hooksInstalled.get());
+            System.out.println("Avisos do injetor (deve ser false) " + hookWarn.get());
+            System.out.println("Recursos próprios registrados " + resources.get());
+            System.out.println("Cliente iniciou (teclas) ... " + started.get());
+            System.out.println("Tela LunarHavenX aberta .... " + loadingScreen.get());
+            System.out.println("Tick do cliente ativo ...... " + tick.get());
+            System.out.println("Recurso próprio faltando (deve ser false) " + missingRes.get());
+            boolean ok = tweaker.get() && user.get() && !forge.get() && !crash.get() && !jvmFail.get() && alive
+                    && hooksInstalled.get() >= 7 && !hookWarn.get() && resources.get() && started.get()
+                    && loadingScreen.get() && tick.get();
             if (ok && !brand.get()) System.out.println("AVISO: a marca não foi aplicada (ClientBrandRetriever pode ser ofuscada).");
             System.out.println(ok ? "PASSOU" : "FALHOU");
             return ok ? 0 : 1;

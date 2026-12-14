@@ -34,6 +34,40 @@ public final class StandaloneTests {
         return cw.toByteArray();
     }
 
+    /** Gera a classe falsa a/T com run(), open(Object) e o campo f, para testar os ganchos. */
+    private static byte[] fakeTarget() {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "a/T", null, "java/lang/Object", null);
+        cw.visitField(Opcodes.ACC_PUBLIC, "f", "Ljava/lang/Object;", null, null).visitEnd();
+        MethodVisitor c = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        c.visitCode();
+        c.visitVarInsn(Opcodes.ALOAD, 0);
+        c.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        c.visitVarInsn(Opcodes.ALOAD, 0);
+        c.visitLdcInsn("FIELD");
+        c.visitFieldInsn(Opcodes.PUTFIELD, "a/T", "f", "Ljava/lang/Object;");
+        c.visitInsn(Opcodes.RETURN);
+        c.visitMaxs(0, 0);
+        c.visitEnd();
+        MethodVisitor r = cw.visitMethod(Opcodes.ACC_PUBLIC, "run", "()V", null, null);
+        r.visitCode();
+        r.visitLdcInsn("body");
+        r.visitMethodInsn(Opcodes.INVOKESTATIC, "com/lunarhavenx/client/hooks/Hooks", "mark", "(Ljava/lang/String;)V", false);
+        r.visitInsn(Opcodes.RETURN);
+        r.visitMaxs(0, 0);
+        r.visitEnd();
+        MethodVisitor o = cw.visitMethod(Opcodes.ACC_PUBLIC, "open", "(Ljava/lang/Object;)V", null, null);
+        o.visitCode();
+        o.visitVarInsn(Opcodes.ALOAD, 1);
+        o.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/String", "valueOf", "(Ljava/lang/Object;)Ljava/lang/String;", false);
+        o.visitMethodInsn(Opcodes.INVOKESTATIC, "com/lunarhavenx/client/hooks/Hooks", "mark", "(Ljava/lang/String;)V", false);
+        o.visitInsn(Opcodes.RETURN);
+        o.visitMaxs(0, 0);
+        o.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     public static void main(String[] args) throws Exception {
         BrandTransformer t = new BrandTransformer();
 
@@ -47,6 +81,33 @@ public final class StandaloneTests {
         check(t.transform("a.b.C", "a.b.C", other) == other, "outras classes ficam intactas");
         check(t.transform("x", "x", null) == null, "bytes nulos são aceitos");
         check(t.transform("net.minecraft.client.ClientBrandRetriever", null, original) != original, "funciona sem transformedName");
+
+        // --- HookTransformer ---
+        List<String> spec = Arrays.asList(
+            "# comentário",
+            "a/T|run|()V|START|start|()V",
+            "a/T|run|()V|END|end|()V",
+            "a/T|run|()V|START_FIELD|field|(Ljava/lang/Object;)V|f|Ljava/lang/Object;",
+            "a/T|open|(Ljava/lang/Object;)V|ARG1|arg|(Ljava/lang/Object;)Ljava/lang/Object;",
+            "a/T|naoExiste|()V|START|start|()V",
+            "lixo");
+        HookTransformer ht = new HookTransformer(spec);
+        byte[] target = fakeTarget();
+        byte[] hooked = ht.transform("a.T", "a.T", target);
+        check(hooked != target, "HookTransformer reescreve a classe alvo");
+        check(ht.transform("x.Y", "x.Y", other) == other, "HookTransformer ignora outras classes");
+        Class<?> tc = new Loader().define("a.T", hooked);
+        Object inst = tc.getConstructor().newInstance();
+        com.lunarhavenx.client.hooks.Hooks.LOG.clear();
+        tc.getMethod("run").invoke(inst);
+        check(Arrays.asList("field:FIELD", "start", "body", "end").equals(com.lunarhavenx.client.hooks.Hooks.LOG),
+              "ganchos START_FIELD, START, END na ordem certa: " + com.lunarhavenx.client.hooks.Hooks.LOG);
+        com.lunarhavenx.client.hooks.Hooks.LOG.clear();
+        tc.getMethod("open", Object.class).invoke(inst, "original");
+        check(Arrays.asList("arg:original", "trocado").equals(com.lunarhavenx.client.hooks.Hooks.LOG),
+              "gancho ARG1 troca o argumento: " + com.lunarhavenx.client.hooks.Hooks.LOG);
+        check(new HookTransformer(Arrays.asList("a/T|run|()V|START|start|()V")).transform("a.T", "a.T", null) == null,
+              "HookTransformer aceita bytes nulos");
 
         LHXTweaker tw = new LHXTweaker();
         List<String> in = Arrays.asList("--username", "Steve", "--accessToken", "0");
