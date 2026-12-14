@@ -41,7 +41,7 @@ jobs:
       - name: Dependências gráficas (OpenGL por software + X virtual)
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb tigervnc-standalone-server x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libopenal1 libxrandr2 libxcursor1 libxxf86vm1 libxi6
+          sudo apt-get install -y xvfb tigervnc-standalone-server x11-xserver-utils libgl1-mesa-dri libglx-mesa0 libopenal1 libxrandr2 libxcursor1 libxxf86vm1 libxi6 imagemagick
 
       - name: Iniciar o jogo (teste de fumaça)
         working-directory: LunarHavenX-1.0.0
@@ -53,6 +53,9 @@ jobs:
           XPID=$!
           sleep 4
           echo "::group::xrandr no Xvnc"; DISPLAY=:99 xrandr -q || true; echo "::endgroup::"
+          # capturas da tela virtual a cada 5 s, para ver o menu/HUD de verdade
+          mkdir -p shots
+          ( for i in $(seq 1 40); do sleep 5; DISPLAY=:99 import -window root "shots/tela-$i.png" 2>/dev/null || true; done ) &
           if DISPLAY=:99 java -jar dist/LunarHavenX-Launcher.jar --smoke-test; then ok=1; echo "Passou com Xvnc"; fi
           kill $XPID 2>/dev/null || true
           if [ "$ok" != 1 ]; then
@@ -68,6 +71,7 @@ jobs:
         with:
           name: logs-inicializacao
           path: |
+            LunarHavenX-1.0.0/shots/
             lhx-data/instances/default/logs/
             lhx-data/instances/default/crash-reports/
             lhx-data/instances/default/config/
