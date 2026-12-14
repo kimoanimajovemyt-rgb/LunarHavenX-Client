@@ -93,12 +93,19 @@ final class SelfTest {
             break;
          case 2: // cria o mundo de teste
             log("criando mundo plano de teste");
+            // Na tela virtual a janela não tem foco e o jogo abriria o menu de pausa sozinho.
+            mc.gameSettings.pauseOnLostFocus = false;
             mc.launchIntegratedServer("LHXTeste", "LHXTeste", new WorldSettings(12345L, WorldSettings.GameType.CREATIVE, false, false, WorldType.FLAT));
             total = 0;
             step = 3;
             break;
          case 3: // espera entrar no mundo
-            if(mc.thePlayer != null && mc.theWorld != null && mc.currentScreen == null) {
+            if(mc.thePlayer != null && mc.theWorld != null && mc.currentScreen != null && !(mc.currentScreen instanceof GuiLunarMainMenu)) {
+               // menu de pausa ou tela de carregamento do mundo ainda aberta: fecha
+               if(total > 20 * 5) {
+                  mc.displayGuiScreen(null);
+               }
+            } else if(mc.thePlayer != null && mc.theWorld != null && mc.currentScreen == null) {
                log("no mundo");
                wait = 60;
                step = 4;
