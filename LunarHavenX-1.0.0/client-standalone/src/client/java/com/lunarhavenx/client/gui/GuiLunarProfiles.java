@@ -122,7 +122,7 @@ public class GuiLunarProfiles extends GuiScreen {
          GuiTextField field = this.nameFields[i];
          if(field != null) {
             field.mouseClicked(mouseX, mouseY, mouseButton);
-            if(mouseButton == 0 && mouseX >= field.xPosition && mouseX <= field.xPosition + field.width && mouseY >= field.yPosition && mouseY <= field.yPosition + field.height) {
+            if(mouseButton == 0 && mouseX >= field.xPosition && mouseX <= field.xPosition + field.getWidth() + 8 && mouseY >= field.yPosition && mouseY <= field.yPosition + 18) {
                this.selectedSlot = i;
             }
          }

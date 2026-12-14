@@ -52,6 +52,8 @@ public final class McTool {
         final Map<String, String> methM = new HashMap<String, String>();
         /** "donoM.nomeM" -> nome notch */
         final Map<String, String> fieldM = new HashMap<String, String>();
+        /** "donoM.nomeM descM" -> exceções declaradas (joined.exc do MCP; o jogo original não as guarda) */
+        final Map<String, String[]> excM = new HashMap<String, String[]>();
         int conflicts;
 
         static Maps load(File srgZip, File mcpZip) throws IOException {
@@ -81,8 +83,27 @@ public final class McTool {
                     if (m.methM.put(om + "." + mcp + p[4], nn) != null) m.conflicts++;
                 }
             }
+            try {
+                for (String line : readZipLines(srgZip, "joined.exc")) {
+                    int eq = line.indexOf('=');
+                    int par = line.indexOf('(');
+                    if (eq < 0 || par < 0 || par > eq || line.startsWith("#")) continue;
+                    String left = line.substring(0, par);
+                    int dot = left.lastIndexOf('.');
+                    if (dot < 0) continue;
+                    String right = line.substring(eq + 1);
+                    int bar = right.indexOf('|');
+                    String excs = bar < 0 ? right : right.substring(0, bar);
+                    if (excs.isEmpty()) continue;
+                    String sn = left.substring(dot + 1);
+                    String mcp = methodNames.containsKey(sn) ? methodNames.get(sn) : sn;
+                    m.excM.put(left.substring(0, dot) + "." + mcp + line.substring(par, eq), excs.split(","));
+                }
+            } catch (IOException noExc) {
+                System.out.println("[mctool] aviso: joined.exc ausente, 'throws' não serão restaurados");
+            }
             System.out.println("[mctool] mapeamentos: " + m.clsN2M.size() + " classes, " + m.methN.size() + " métodos, "
-                    + m.fieldN.size() + " campos (nomes MCP: " + methodNames.size() + " métodos, " + fieldNames.size() + " campos, conflitos: " + m.conflicts + ")");
+                    + m.fieldN.size() + " campos, " + m.excM.size() + " métodos com exceções (nomes MCP: " + methodNames.size() + " métodos, " + fieldNames.size() + " campos, conflitos: " + m.conflicts + ")");
             if (m.clsN2M.isEmpty() || m.methN.isEmpty()) throw new IOException("joined.srg vazio ou em formato inesperado");
             return m;
         }
@@ -213,10 +234,36 @@ public final class McTool {
         }
     }
 
-    static byte[] remap(byte[] in, Remapper r) {
+    /** Restaura as cláusulas "throws" (o jogo ofuscado não as guarda, mas o javac exige que casem ao sobrescrever). */
+    static final class ExcAdder extends org.objectweb.asm.ClassVisitor {
+        final Map<String, String[]> table;
+        String cls;
+        ExcAdder(org.objectweb.asm.ClassVisitor cv, Map<String, String[]> table) {
+            super(org.objectweb.asm.Opcodes.ASM9, cv);
+            this.table = table;
+        }
+        @Override public void visit(int v, int acc, String name, String sig, String sup, String[] ifs) {
+            cls = name;
+            super.visit(v, acc, name, sig, sup, ifs);
+        }
+        @Override public org.objectweb.asm.MethodVisitor visitMethod(int acc, String name, String desc, String sig, String[] exc) {
+            String[] add = table == null ? null : table.get(cls + "." + name + desc);
+            if (add != null) {
+                java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<String>();
+                if (exc != null) Collections.addAll(all, exc);
+                Collections.addAll(all, add);
+                exc = all.toArray(new String[0]);
+            }
+            return super.visitMethod(acc, name, desc, sig, exc);
+        }
+    }
+
+    static byte[] remap(byte[] in, Remapper r) { return remap(in, r, null); }
+
+    static byte[] remap(byte[] in, Remapper r, Map<String, String[]> exceptions) {
         ClassReader cr = new ClassReader(in);
         ClassWriter cw = new ClassWriter(0);
-        cr.accept(new ClassRemapper(cw, r), 0);
+        cr.accept(new ClassRemapper(exceptions == null ? cw : new ExcAdder(cw, exceptions), r), 0);
         return cw.toByteArray();
     }
 
@@ -234,7 +281,7 @@ public final class McTool {
                 if (!e.getName().endsWith(".class")) continue;
                 byte[] in;
                 try (InputStream is = jf.getInputStream(e)) { in = readAll(is); }
-                byte[] mapped = remap(in, r);
+                byte[] mapped = remap(in, r, m.excM);
                 String internal = e.getName().substring(0, e.getName().length() - 6);
                 String outName = r.map(internal);
                 out.putNextEntry(new ZipEntry(outName + ".class"));
