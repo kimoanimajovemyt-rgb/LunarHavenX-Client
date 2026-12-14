@@ -15,6 +15,10 @@ public final class Main {
             System.exit(SmokeTest.run());
             return;
         }
+        if (args.length > 0 && args[0].equals("--check-install")) {
+            System.exit(DevTools.checkInstall());
+            return;
+        }
         if (args.length > 1 && args[0].equals("--prepare-dev")) {
             System.exit(DevTools.prepareDev(args[1]));
             return;

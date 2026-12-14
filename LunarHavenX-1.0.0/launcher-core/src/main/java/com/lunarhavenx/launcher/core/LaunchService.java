@@ -19,7 +19,24 @@ public final class LaunchService {
 
     public Path instanceDir() { return root.resolve("instances").resolve("default"); }
 
+    /** Resultado de {@link #prepare}: comando pronto e pasta do jogo. */
+    private static final class Prepared {
+        List<String> cmd;
+        Path game;
+    }
+
     public Process prepareAndLaunch(Account account, Progress p, Consumer<String> log) throws IOException {
+        Prepared pr = prepare(account, p, log);
+        p.update("Iniciando Minecraft…", 1.0);
+        return LaunchEngine.launch(pr.cmd, pr.game, account, log);
+    }
+
+    /** Baixa e instala tudo (Java, jogo, bibliotecas, natives, assets, cliente) e devolve o comando, sem iniciar o jogo. */
+    public List<String> prepareCommand(Account account, Progress p, Consumer<String> log) throws IOException {
+        return prepare(account, p, log).cmd;
+    }
+
+    private Prepared prepare(Account account, Progress p, Consumer<String> log) throws IOException {
         VersionManager vm = new VersionManager(root);
         Path java = JavaRuntime.find8(root, config.javaPath, p);
         log.accept("Java: " + java);
@@ -54,9 +71,10 @@ public final class LaunchService {
         LaunchEngine.Options o = new LaunchEngine.Options();
         o.java = java; o.gameDir = game; o.nativesDir = natives; o.account = account;
         o.ramMb = config.ramMb; o.extraJvmArgs = config.extraJvmArgs; o.assets = assets; o.versionId = versionId;
-        List<String> cmd = LaunchEngine.buildCommand(r, o);
-        p.update("Iniciando Minecraft…", 1.0);
-        return LaunchEngine.launch(cmd, game, account, log);
+        Prepared out = new Prepared();
+        out.cmd = LaunchEngine.buildCommand(r, o);
+        out.game = game;
+        return out;
     }
 
     /** Procura um JAR em LHX_CLIENT_DIR, ./client ou ao lado do launcher; devolve o de nome mais alto. */
