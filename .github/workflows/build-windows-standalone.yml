@@ -100,7 +100,7 @@ jobs:
           LHX_HOME: ${{ runner.temp }}\lhx-pacote
         run: |
           Remove-Item Env:LHX_CLIENT_DIR -ErrorAction SilentlyContinue
-          & portable\LunarHavenX\runtime\bin\java.exe -jar portable\LunarHavenX\app\LunarHavenX-Launcher.jar --check-install
+          & .\portable\LunarHavenX\runtime\bin\java.exe -jar .\portable\LunarHavenX\app\LunarHavenX-Launcher.jar --check-install
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Compactar

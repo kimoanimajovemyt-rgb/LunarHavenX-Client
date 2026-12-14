@@ -139,6 +139,9 @@ public class CoreTests {
         check(c2.standalone, "modo standalone é o padrão");
         c2.standalone = false; c2.save();
         check(!LauncherConfig.load(tmp).standalone, "standalone persiste");
+        java.util.List<String> mirrors = VersionManager.urlCandidates("https://repo1.maven.org/maven2/org/ow2/asm/asm-all/5.0.3/asm-all-5.0.3.jar");
+        check(mirrors.size() == 3 && mirrors.get(1).startsWith("https://repo.maven.apache.org/maven2/org/ow2/asm/"), "Maven Central tem espelhos de reserva");
+        check(VersionManager.urlCandidates("https://libraries.minecraft.net/x.jar").size() == 1, "outras URLs não têm espelho");
 
         System.out.println("\n" + passed + " ok, " + failures + " falhas");
         System.exit(failures == 0 ? 0 : 1);

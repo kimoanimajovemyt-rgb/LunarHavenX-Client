@@ -243,6 +243,19 @@ public final class VersionManager {
         }
     }
 
+    /** URL principal seguida de espelhos conhecidos (o Maven Central às vezes responde 429 a IPs compartilhados). */
+    public static List<String> urlCandidates(String url) {
+        List<String> out = new ArrayList<>();
+        out.add(url);
+        String central = "https://repo1.maven.org/maven2/";
+        if (url != null && url.startsWith(central)) {
+            String rest = url.substring(central.length());
+            out.add("https://repo.maven.apache.org/maven2/" + rest);
+            out.add("https://maven-central.storage-download.googleapis.com/maven2/" + rest);
+        }
+        return out;
+    }
+
     public void downloadAll(List<Download> all, Progress p, String title) throws IOException {
         List<Download> todo = new ArrayList<>();
         for (Download d : all) if (!upToDate(d)) todo.add(d);
@@ -255,9 +268,11 @@ public final class VersionManager {
             fs.add(ex.submit(() -> {
                 if (d.url == null) throw new IOException("Arquivo ausente e sem URL de download: " + d.label);
                 IOException last = null;
-                for (int attempt = 0; attempt < 3; attempt++) {
+                List<String> urls = urlCandidates(d.url);
+                for (int attempt = 0; attempt < Math.max(3, urls.size() * 2); attempt++) {
                     try {
-                        Http.download(d.url, d.dest, null);
+                        if (attempt > 0) Thread.sleep(1500L * attempt); // 429 do Maven Central some com um pouco de espera
+                        Http.download(urls.get(attempt % urls.size()), d.dest, null);
                         if (d.sha1 != null && !d.sha1.equalsIgnoreCase(Platform.sha1(d.dest))) {
                             Files.deleteIfExists(d.dest);
                             throw new IOException("SHA-1 não confere: " + d.label);
@@ -267,6 +282,9 @@ public final class VersionManager {
                         return null;
                     } catch (IOException e) {
                         last = e;
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException("Download interrompido: " + d.label, e);
                     }
                 }
                 throw last;
