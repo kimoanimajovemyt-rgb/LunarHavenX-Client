@@ -30,3 +30,9 @@ O objetivo informado pelo proprietário é continuar o LunarHavenX como launcher
 - **Não verificado:** aparência real das telas (o workflow tira capturas de tela no artefato `logs-inicializacao`, mas ninguém olhou ainda), HUD dentro de um mundo (o teste fica no menu), cliques/CPS, teclas na tela Controles, F3+T (recarregar recursos), Windows/macOS, login Microsoft real, servidores, desempenho.
 - Notas: o Maven Central devolveu 429/404 para o runner uma vez; o script agora tenta espelhos. O artefato do CI não é baixável do ambiente do Claude (host bloqueado): baixe pelo GitHub.
 
+## Atualização — autoteste dentro do jogo (dezembro/2026)
+- `Hooks`/`SelfTest` (ativo só com a variável `LHX_SELFTEST=1`, definida pelo workflow `smoke-test-launch.yml`) dirige o jogo no CI: abre as 7 telas do cliente, cria um mundo plano, confere HUD, simula clique esquerdo/direito, confere teclas e recarrega os recursos (como F3+T).
+- **Verificado no CI (run 49395368586, branch `claude/standalone-client`, Xvnc, 1ª tentativa):** menu principal LunarHavenX abre; as 7 telas abrem sem crash; entra no mundo; HUD é chamado no mundo; 2 cliques contados pelo gancho; 8 teclas LunarHavenX na lista de controles; recursos próprios continuam acessíveis depois de recarregar. Sem crash, sem recurso faltando.
+- **Ainda não verificado:** aparência (as capturas de tela estão no artefato `logs-inicializacao`, baixe pelo GitHub; o ambiente do Claude não consegue), o conteúdo do HUD/CPS na prática (só se confirmou que é chamado e que os cliques chegam ao gancho), teclas físicas e interação com o mouse, Windows/macOS, login Microsoft real, servidores, desempenho.
+- Nota: no Xvnc a janela não tem foco e o jogo abria o menu de pausa; o autoteste desliga `pauseOnLostFocus`.
+
