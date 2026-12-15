@@ -3,7 +3,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: [dev/launcher]
+    branches: [dev/launcher, "claude/android-engine"]
     paths:
       - "LunarHavenX-Android/**"
       - ".github/workflows/build-launcher-android.yml"
@@ -37,6 +37,8 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: "emulator platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1"
+      - name: Conferir que o app só gira na horizontal
+        run: python3 LunarHavenX-Android/scripts/check-landscape.py
       - name: Baixar SDL AAR upstream fixado e verificar integridade
         shell: bash
         run: bash LunarHavenX-Android/scripts/download-pinned-sdl-aar.sh

@@ -281,7 +281,10 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
                         }
                     )
                     "Contas" -> AccountsScreen(microsoftOAuth, onMicrosoftLogin)
-                    "Configurações" -> MemorySettingsScreen()
+                    "Configurações" -> {
+                        MemorySettingsScreen()
+                        JavaDiagnosticPanel()
+                    }
                     "Controles" -> ControllerScreen(gamepadInput) { selectedTab = "Controles touch" }
                     "Controles touch" -> MobileControlsScreen { selectedTab = "Controles" }
                     else -> InfoPanel(
