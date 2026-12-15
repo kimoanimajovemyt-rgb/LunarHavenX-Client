@@ -34,6 +34,12 @@ internal class MinecraftVersionInstaller(
         versionId: String,
         gameDirectory: File,
         onProgress: (Progress) -> Unit = {}
+    ): InstallResult = synchronized(INSTALL_LOCK) { installLocked(versionId, gameDirectory, onProgress) }
+
+    private fun installLocked(
+        versionId: String,
+        gameDirectory: File,
+        onProgress: (Progress) -> Unit
     ): InstallResult {
         require(versionId.matches(Regex("""[A-Za-z0-9._-]{1,64}"""))) {
             "Identificador de versão inválido."
@@ -141,7 +147,11 @@ internal class MinecraftVersionInstaller(
         val expectedSize: Long
     )
 
-    private fun downloadTasks(tasks: List<DownloadTask>, onProgress: (Progress) -> Unit) {
+    private fun downloadTasks(allTasks: List<DownloadTask>, onProgress: (Progress) -> Unit) {
+        // O índice de assets do Minecraft repete o mesmo hash em vários nomes lógicos. Sem remover
+        // as repetições, duas threads baixavam o mesmo destino ao mesmo tempo e uma delas perdia o
+        // arquivo temporário (ENOENT) quando a outra terminava.
+        val tasks = allTasks.distinctBy { it.destination.absolutePath }
         val completed = AtomicInteger(0)
         val pool = Executors.newFixedThreadPool(DOWNLOAD_THREADS)
         try {
@@ -174,8 +184,36 @@ internal class MinecraftVersionInstaller(
     }
 
     private fun download(task: DownloadTask) {
+        var lastError: java.io.IOException? = null
+        repeat(DOWNLOAD_ATTEMPTS) { attempt ->
+            if (Thread.currentThread().isInterrupted) throw InstallException("Download cancelado.")
+            try {
+                downloadOnce(task)
+                return
+            } catch (error: java.io.IOException) {
+                lastError = error
+                if (attempt < DOWNLOAD_ATTEMPTS - 1) {
+                    try {
+                        Thread.sleep(400L * (attempt + 1))
+                    } catch (interrupted: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        throw InstallException("Download cancelado.")
+                    }
+                }
+            }
+        }
+        throw InstallException(
+            "Falha ao baixar ${task.destination.name}: ${lastError?.message ?: "erro de rede ou de arquivo"}"
+        )
+    }
+
+    private fun downloadOnce(task: DownloadTask) {
         val connection = openGetConnection(task.url)
-        val temporary = File(task.destination.parentFile, task.destination.name + ".part")
+        // Nome temporário único: nunca dois downloads compartilham o mesmo arquivo .part.
+        val temporary = File(
+            task.destination.parentFile,
+            task.destination.name + "." + java.util.UUID.randomUUID().toString().take(8) + ".part"
+        )
         try {
             val status = connection.responseCode
             if (status !in 200..299) throw InstallException("Download recusado (HTTP $status).")
@@ -184,7 +222,8 @@ internal class MinecraftVersionInstaller(
                 throw InstallException("Arquivo excede o limite de tamanho permitido.")
             }
             task.destination.parentFile?.let {
-                if (!it.exists() && !it.mkdirs()) throw InstallException("Não foi possível criar pasta de instalação.")
+                // createDirectories não falha se outra thread criar a mesma pasta ao mesmo tempo.
+                java.nio.file.Files.createDirectories(it.toPath())
             }
             var total = 0L
             connection.inputStream.use { input ->
@@ -326,6 +365,9 @@ internal class MinecraftVersionInstaller(
         private const val MAX_METADATA_BYTES = 8 * 1024 * 1024
         private const val MAX_FILE_BYTES = 256L * 1024 * 1024
         private const val DOWNLOAD_THREADS = 4
+        private const val DOWNLOAD_ATTEMPTS = 3
+        /** Uma instalação por vez no processo: girar a tela recria a Activity e permitia tocar duas vezes. */
+        private val INSTALL_LOCK = Any()
         private const val MAX_REDIRECTS = 5
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
         private val ALLOWED_HOSTS = setOf(

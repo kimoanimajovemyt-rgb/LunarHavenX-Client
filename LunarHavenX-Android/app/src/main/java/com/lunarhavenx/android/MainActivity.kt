@@ -9,7 +9,9 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -118,6 +120,9 @@ class MainActivity : ComponentActivity() {
 private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: MicrosoftOAuthClient, onMicrosoftLogin: () -> Unit) {
     val context = LocalContext.current
     val versionPreferences = remember { context.getSharedPreferences("lhx_versions", Context.MODE_PRIVATE) }
+    val profilePreferences = remember { context.getSharedPreferences("lhx_profile", Context.MODE_PRIVATE) }
+    // Nome mostrado no topo: segue o perfil offline salvo na aba Contas.
+    var accountName by remember { mutableStateOf(profilePreferences.getString("offline_username", null)) }
     var selectedTab by remember { mutableStateOf("Início") }
     var versions by remember { mutableStateOf<List<VersionEntry>>(emptyList()) }
     var selectedVersion by remember { mutableStateOf(versionPreferences.getString("selected_version", "1.8.9") ?: "1.8.9") }
@@ -201,7 +206,7 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Header()
+                Header(accountName) { selectedTab = "Contas" }
                 when (selectedTab) {
                     "Início" -> HomeScreen(
                         selectedVersion = selectedVersion,
@@ -280,7 +285,7 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
                             selectedTab = "Início"
                         }
                     )
-                    "Contas" -> AccountsScreen(microsoftOAuth, onMicrosoftLogin)
+                    "Contas" -> AccountsScreen(microsoftOAuth, onMicrosoftLogin) { accountName = it }
                     "Configurações" -> {
                         MemorySettingsScreen()
                         JavaDiagnosticPanel()
@@ -307,7 +312,7 @@ private fun LunarHavenXApp(gamepadInput: GamepadInputState, microsoftOAuth: Micr
 }
 
 @Composable
-private fun Header() {
+private fun Header(accountName: String?, onAccountClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -321,7 +326,11 @@ private fun Header() {
                 ),
                 contentAlignment = Alignment.Center
             ) {
-                Text("☾", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Bold)
+                Image(
+                    painter = painterResource(R.drawable.ic_lhx_logo),
+                    contentDescription = "Logo LunarHavenX",
+                    modifier = Modifier.size(46.dp)
+                )
             }
             Spacer(Modifier.width(10.dp))
             Column {
@@ -331,11 +340,14 @@ private fun Header() {
         }
         Column(
             Modifier.background(PanelLight, RoundedCornerShape(14.dp))
-                .clickable { }.padding(horizontal = 12.dp, vertical = 9.dp),
+                .clickable { onAccountClick() }.padding(horizontal = 12.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Text("CONTA", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Text("Usuario  ⌄", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                (accountName ?: "Sem perfil") + "  ⌄",
+                color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
+            )
         }
     }
 }
@@ -589,7 +601,11 @@ private fun VersionsScreen(
 }
 
 @Composable
-private fun AccountsScreen(microsoftOAuth: MicrosoftOAuthClient, onMicrosoftLogin: () -> Unit) {
+private fun AccountsScreen(
+    microsoftOAuth: MicrosoftOAuthClient,
+    onMicrosoftLogin: () -> Unit,
+    onOfflineProfileChanged: (String?) -> Unit
+) {
     val context = LocalContext.current
     var secureVaultReady by remember { mutableStateOf<Boolean?>(null) }
     var savedSession by remember { mutableStateOf<MinecraftSessionRepository.SessionSummary?>(null) }
@@ -617,12 +633,13 @@ private fun AccountsScreen(microsoftOAuth: MicrosoftOAuthClient, onMicrosoftLogi
                     if (clean.length in 3..16) {
                         preferences.edit().putString("offline_username", clean).apply()
                         savedUsername = clean
+                        onOfflineProfileChanged(clean)
                         message = "Perfil offline salvo neste dispositivo."
                     } else { message = "Use um nome de 3 a 16 letras, números ou sublinhados." }
                 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("Salvar perfil offline") }
                 savedUsername?.let { name ->
                     Text("Perfil salvo: $name", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Button(onClick = { preferences.edit().remove("offline_username").apply(); savedUsername = null; username = ""; message = "Perfil offline removido." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelLight)) { Text("Remover perfil") }
+                    Button(onClick = { preferences.edit().remove("offline_username").apply(); savedUsername = null; username = ""; onOfflineProfileChanged(null); message = "Perfil offline removido." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PanelLight)) { Text("Remover perfil") }
                 }
                 message?.let { Text(it, color = Cyan, fontSize = 11.sp) }
             }
