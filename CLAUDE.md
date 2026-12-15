@@ -12,3 +12,8 @@ Este repositório agora contém uma árvore de fontes navegável em `LunarHavenX
 ## Direção do produto
 
 O objetivo informado pelo proprietário é continuar o LunarHavenX como launcher independente para PC, com Android planejado. Trate isso como objetivo futuro: o mod Forge existente não é, por si só, um launcher independente. Inspecione o código antes de propor alterações e não declare suporte, builds ou testes que não foram realizados.
+
+## Atualização — Android: teste do Java e tela deitada (dezembro/2026)
+- Branch `claude/android-engine` (a partir de `dev/launcher`, que não foi alterada). Novo: `engine-bridge/src/main/cpp/jvm_probe.cpp` (carrega o `libjvm.so` do JRE 8 ARM64 no processo e cria uma JVM de teste), `JvmProbe.kt`, painel "Testar Java agora" em Configurações (`JavaDiagnosticPanel.kt`) e telas travadas em `landscape` (manifest + `setOrientationBis` na SDL; `scripts/check-landscape.py` roda no CI).
+- **Verificado no CI (run 49445799052):** o APK debug compila nas 4 ABIs, a biblioteca JNI própria é verificada por ABI, os testes unitários e o teste do Keystore em emulador passam e o guarda da orientação passa.
+- **Não verificado:** nada em aparelho. Não se sabe se a JVM do JRE 8 realmente inicia dentro do app num celular ARM64. O jogo continua sem iniciar no Android (falta o lançador do jogo, a camada LWJGL2→3, o renderizador e a entrada por toque).
