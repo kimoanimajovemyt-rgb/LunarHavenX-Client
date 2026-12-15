@@ -12,6 +12,9 @@
 #include <string>
 #include <vector>
 
+// O jni.h do NDK nao define JNI_VERSION_1_8 (so ate 1_6); o valor e o mesmo do JDK.
+constexpr jint kJniVersion18 = 0x00010008;
+
 namespace {
 
 struct Context {
@@ -153,7 +156,7 @@ void *runProbe(void *arg) {
         options[i].extraInfo = nullptr;
     }
     JavaVMInitArgs args;
-    args.version = JNI_VERSION_1_8;
+    args.version = kJniVersion18;
     args.nOptions = static_cast<jint>(options.size());
     args.options = options.data();
     args.ignoreUnrecognized = JNI_TRUE;
