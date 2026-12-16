@@ -1,10 +1,9 @@
 package com.lunarhavenx.client.gui;
 
 import com.lunarhavenx.client.config.LunarLanguageManager;
+import com.lunarhavenx.client.config.LunarPlayProfileManager;
 import com.lunarhavenx.client.config.LunarVisualSettings;
 import com.lunarhavenx.client.cosmetics.LunarCosmeticManager;
-import com.lunarhavenx.client.gui.GuiLunarMainMenu;
-import com.lunarhavenx.client.gui.LunarUi;
 import com.lunarhavenx.client.input.LunarKeybindManager;
 import com.lunarhavenx.client.mobile.LunarMobileCompatibility;
 import com.lunarhavenx.client.performance.LunarPerformanceManager;
@@ -13,194 +12,233 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
 
+/**
+ * Tela de carregamento do LunarHavenX.
+ *
+ * A arte (lunarhavenx_loading_screen.png, 1280x720) traz o texto escrito na própria imagem. Para o
+ * progresso, o FPS, a conta e a resolução serem reais, esses trechos são cobertos por painéis
+ * desenhados aqui e redesenhados com os valores atuais. As posições abaixo estão no espaço 1280x720
+ * da imagem e são convertidas para a resolução da janela.
+ */
 public class GuiLunarLoading extends GuiScreen {
    private static final ResourceLocation BACKGROUND = new ResourceLocation("lunarhavenx", "textures/gui/lunarhavenx_loading_screen.png");
    private static final ResourceLocation FALLBACK_BACKGROUND = new ResourceLocation("lunarhavenx", "textures/gui/lunarhavenx_menu_background.png");
-   private static final ResourceLocation LOGO = new ResourceLocation("lunarhavenx", "textures/gui/lunarhavenx_logo.png");
-   private static final int TOTAL_STAGES = 3;
-   private final LunarLanguageManager language = LunarLanguageManager.get();
+   private static final float ART_W = 1280.0F;
+   private static final float ART_H = 720.0F;
+   private static final long MIN_DURATION_MS = 1700L;
+
+   private static final String[] STAGE_LABELS = new String[]{
+      "Sistema de Módulos", "HUD e Interface", "Configurações",
+      "Gamepad e Controles", "Cosméticos e Skins", "Desempenho",
+      "Recursos de PvP", "Multiplataforma", "Pronto para jogar!"
+   };
+   private static final int TOTAL_STAGES = STAGE_LABELS.length;
+
+   private static final int COLOR_TEXT = 0xFFEAF6FF;
+   private static final int COLOR_MUTED = 0xFF9CB4D8;
+   private static final int COLOR_CYAN = 0xFF36D9FF;
+   private static final int COLOR_PANEL = 0xEA061636;
+   private static final int COLOR_CHIP = 0xFF071B47;
+   private static final int COLOR_TRACK = 0xFF0B2A66;
+
    private long openedAt;
    private int completedStages;
-   private boolean prepared;
+   private float shownProgress;
    private boolean backgroundAvailable;
-   private String status;
+   private boolean prepared;
+   private boolean captured;
 
    public void initGui() {
       this.openedAt = Minecraft.getSystemTime();
-      this.prepared = false;
       this.completedStages = 0;
-      this.backgroundAvailable = false;
-      this.status = this.language.text("loadingPrepare");
+      this.shownProgress = 0.0F;
+      this.prepared = false;
+      this.backgroundAvailable = LunarUi.hasTexture(BACKGROUND);
    }
 
-   private void advanceLoading() {
-      if(!this.prepared) {
-         switch(this.completedStages) {
-         case 0:
-          this.backgroundAvailable = LunarUi.hasTexture(BACKGROUND);
-            this.status = this.backgroundAvailable?this.language.text("loadingResources"):this.language.text("loadingFallback");
-            break;
-         case 1:
-            LunarVisualSettings.get();
-            LunarPerformanceManager.get();
-            this.status = this.language.text("loadingPreferences");
-            break;
-         case 2:
-            LunarKeybindManager.get();
-            LunarCosmeticManager.get();
-            this.status = this.language.text("loadingReady");
-            break;
-         default:
-            this.prepared = true;
-            this.status = this.backgroundAvailable?this.language.text("loadingPlay"):this.language.text("loadingFallbackReady");
-            return;
+   /** Executa a próxima etapa real de inicialização. Uma falha não derruba o jogo. */
+   private void runStage(int stage) {
+      try {
+         switch(stage) {
+         case 0: LunarVisualSettings.get(); break;
+         case 1: LunarLanguageManager.get(); break;
+         case 2: LunarPlayProfileManager.get(); break;
+         case 3: LunarKeybindManager.get(); break;
+         case 4: LunarCosmeticManager.get(); break;
+         case 5: LunarPerformanceManager.get(); break;
+         case 6: this.backgroundAvailable = LunarUi.hasTexture(BACKGROUND); break;
+         case 7: LunarMobileCompatibility.isAndroid(); break;
+         default: break;
          }
-
-         ++this.completedStages;
-         if(this.completedStages >= 3) {
-            this.prepared = true;
-            this.status = this.backgroundAvailable?this.language.text("loadingPlay"):this.language.text("loadingFallbackReady");
-         }
-
+      } catch(Throwable t) {
+         t.printStackTrace();
       }
    }
 
    public void updateScreen() {
-      this.advanceLoading();
-      if(this.prepared && Minecraft.getSystemTime() - this.openedAt > 1250L) {
+      if(this.completedStages < TOTAL_STAGES) {
+         this.runStage(this.completedStages);
+         ++this.completedStages;
+      }
+      this.prepared = this.completedStages >= TOTAL_STAGES;
+      if(this.prepared && this.shownProgress >= 0.995F && Minecraft.getSystemTime() - this.openedAt >= MIN_DURATION_MS) {
          Minecraft.getMinecraft().displayGuiScreen(new GuiLunarMainMenu());
       }
-
    }
 
    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-      if(!this.backgroundAvailable && this.completedStages == 0) {
-         this.backgroundAvailable = LunarUi.hasTexture(BACKGROUND);
+      // A barra anda de forma suave até a fração de etapas concluídas e também respeita o tempo mínimo.
+      long elapsed = Minecraft.getSystemTime() - this.openedAt;
+      float timeCap = Math.min(1.0F, (float)elapsed / (float)MIN_DURATION_MS);
+      float target = Math.min((float)this.completedStages / (float)TOTAL_STAGES, timeCap);
+      this.shownProgress += (target - this.shownProgress) * 0.18F;
+      if(target - this.shownProgress < 0.002F) {
+         this.shownProgress = target;
       }
 
-       ResourceLocation background = this.backgroundAvailable ? BACKGROUND : FALLBACK_BACKGROUND;
-       boolean drawn = this.drawBackgroundTexture(background);
-       if(!drawn && background != FALLBACK_BACKGROUND) {
-          drawn = this.drawBackgroundTexture(FALLBACK_BACKGROUND);
-       }
-       if(!drawn) {
-         drawRect(0, 0, this.width, this.height, -16446684);
+      ResourceLocation art = this.backgroundAvailable ? BACKGROUND : FALLBACK_BACKGROUND;
+      boolean drawn = this.drawArt(art);
+      if(!drawn && art != FALLBACK_BACKGROUND) {
+         drawn = this.drawArt(FALLBACK_BACKGROUND);
+      }
+      if(!drawn) {
+         drawRect(0, 0, this.width, this.height, 0xFF020A24);
       }
 
+      // Os painéis dinâmicos só fazem sentido sobre a arte completa (com o texto na imagem).
+      if(this.backgroundAvailable && drawn) {
+         this.drawLiveChips();
+         this.drawLiveProgress();
+         this.drawLiveResolution();
+      } else {
+         this.drawPlainProgress();
+      }
+
+      this.captureForSelfTest();
       super.drawScreen(mouseX, mouseY, partialTicks);
    }
 
-    private boolean drawBackgroundTexture(ResourceLocation texture) {
-       if(!LunarUi.hasTexture(texture)) {
-          return false;
-       }
+   /** Só no autoteste do CI: guarda uma captura da tela de carregamento no meio do progresso. */
+   private void captureForSelfTest() {
+      if(this.captured || this.shownProgress < 0.6F || System.getenv("LHX_SELFTEST") == null) {
+         return;
+      }
+      this.captured = true;
+      try {
+         net.minecraft.util.ScreenShotHelper.saveScreenshot(this.mc.mcDataDir, this.mc.displayWidth,
+            this.mc.displayHeight, this.mc.getFramebuffer());
+         System.out.println("[LunarHavenX] selftest: captura da tela de carregamento salva");
+      } catch(Throwable t) {
+         System.out.println("[LunarHavenX] selftest: captura da tela de carregamento falhou: " + t);
+      }
+   }
 
-       try {
-          this.mc.getTextureManager().bindTexture(texture);
-          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-          drawModalRectWithCustomSizedTexture(0, 0, 0.0F, 0.0F,
-                  this.width, this.height, 1280.0F, 720.0F);
-          return true;
-       } catch (RuntimeException ignored) {
-          return false;
-       } finally {
-          try {
-             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-          } catch (RuntimeException ignored) {
-          }
-       }
-    }
-
-   private void drawHeader() {
-      LunarUi.drawPanel(18, 18, 250, 42, false);
-      if(LunarUi.hasTexture(LOGO)) {
-         this.mc.getTextureManager().bindTexture(LOGO);
+   private boolean drawArt(ResourceLocation texture) {
+      if(!LunarUi.hasTexture(texture)) {
+         return false;
+      }
+      try {
+         this.mc.getTextureManager().bindTexture(texture);
          GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-         drawModalRectWithCustomSizedTexture(25, 22, 0.0F, 0.0F, 34, 34, 128.0F, 128.0F);
-      }
-
-      this.drawString(this.fontRendererObj, "LUNARHAVENX", 66, 25, -919553);
-      this.drawString(this.fontRendererObj, "CLIENT  •  MINECRAFT 1.8.9", 66, 40, -11150849);
-      if(this.width >= 700) {
-         int[] widths = new int[]{74, 68, 120, 102};
-         String[] labels = new String[]{this.language.text("statVersion"), this.language.text("statFps"), this.language.text("statProfile"), this.language.text("statPlatform")};
-         String[] values = new String[]{"1.8.9", String.valueOf(Minecraft.getDebugFPS()), this.language.performanceName(LunarPerformanceManager.get().getProfile().name()), LunarMobileCompatibility.isAndroid()?this.language.text("android"):this.language.text("desktop")};
-         int gap = 7;
-         int total = widths[0] + widths[1] + widths[2] + widths[3] + gap * 3;
-         int x = this.width - total - 18;
-
-         for(int i = 0; i < widths.length; ++i) {
-            this.drawStatCard(x, widths[i], labels[i], values[i]);
-            x += widths[i] + gap;
+         // Escala a imagem inteira para a janela (a versão anterior mostrava só um canto dela).
+         drawScaledCustomSizedModalRect(0, 0, 0.0F, 0.0F, (int)ART_W, (int)ART_H, this.width, this.height, ART_W, ART_H);
+         return true;
+      } catch(RuntimeException ignored) {
+         return false;
+      } finally {
+         try {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+         } catch(RuntimeException ignored) {
          }
-
       }
    }
 
-   private void drawStatCard(int x, int cardWidth, String label, String value) {
-      LunarUi.drawPanel(x, 18, cardWidth, 42, false);
-      this.drawCenteredString(this.fontRendererObj, label, x + cardWidth / 2, 24, -6572852);
-      String clipped = this.fontRendererObj.trimStringToWidth(value, cardWidth - 10);
-      this.drawCenteredString(this.fontRendererObj, clipped, x + cardWidth / 2, 38, -919553);
+   private int sx(float artX) {
+      return Math.round(artX * (float)this.width / ART_W);
    }
 
-   private void drawFeatures() {
-      int panelHeight = 224;
-      LunarUi.drawPanel(18, 78, 238, panelHeight, false);
-      LunarUi.drawSection(this.language.text("resourceSection"), 30, 91);
-      String[][] features = new String[][]{{this.language.text("featureHud"), this.language.text("featureHudDesc")}, {this.language.text("featurePerformance"), this.language.text("featurePerformanceDesc")}, {this.language.text("featureEly"), this.language.text("featureElyDesc")}, {this.language.text("featureCosmetics"), this.language.text("featureCosmeticsDesc")}, {this.language.text("featureShortcuts"), this.language.text("featureShortcutsDesc")}};
+   private int sy(float artY) {
+      return Math.round(artY * (float)this.height / ART_H);
+   }
 
-      for(int i = 0; i < features.length; ++i) {
-         int y = 114 + i * 35;
-         this.drawString(this.fontRendererObj, ">", 31, y, -11150849);
-         this.drawString(this.fontRendererObj, features[i][0], 44, y, -919553);
-         String description = this.fontRendererObj.trimStringToWidth(features[i][1], 194);
-         this.drawString(this.fontRendererObj, description, 44, y + 12, -6572852);
+   private void fillArt(float x1, float y1, float x2, float y2, int color) {
+      drawRect(this.sx(x1), this.sy(y1), this.sx(x2), this.sy(y2), color);
+   }
+
+   private void drawLiveChips() {
+      // FPS
+      this.fillArt(858.0F, 38.0F, 938.0F, 56.0F, COLOR_CHIP);
+      this.drawCenteredString(this.fontRendererObj, String.valueOf(Minecraft.getDebugFPS()), this.sx(898.0F), this.sy(40.0F), COLOR_TEXT);
+      // Conta que vai entrar no jogo
+      this.fillArt(974.0F, 38.0F, 1066.0F, 56.0F, COLOR_CHIP);
+      String name = this.mc.getSession() != null ? this.mc.getSession().getUsername() : "Jogador";
+      String clipped = this.fontRendererObj.trimStringToWidth(name, Math.max(30, this.sx(88.0F)));
+      this.drawCenteredString(this.fontRendererObj, clipped, this.sx(1020.0F), this.sy(40.0F), COLOR_TEXT);
+   }
+
+   private void drawLiveProgress() {
+      // Painel que cobre o texto fixo da imagem (título, barra, porcentagem e lista).
+      this.fillArt(360.0F, 506.0F, 976.0F, 630.0F, COLOR_PANEL);
+      this.fillArt(360.0F, 506.0F, 976.0F, 507.0F, 0xFF1D5FD1);
+      this.fillArt(360.0F, 629.0F, 976.0F, 630.0F, 0xFF1D5FD1);
+
+      int percent = Math.min(100, Math.round(this.shownProgress * 100.0F));
+      String title = this.prepared && percent >= 100 ? "TUDO PRONTO!" : "CARREGANDO MÓDULOS...";
+      this.drawCenteredString(this.fontRendererObj, title, this.sx(640.0F), this.sy(514.0F), COLOR_TEXT);
+
+      int barLeft = this.sx(374.0F);
+      int barRight = this.sx(900.0F);
+      int barTop = this.sy(534.0F);
+      int barBottom = Math.max(barTop + 6, this.sy(548.0F));
+      drawRect(barLeft - 1, barTop - 1, barRight + 1, barBottom + 1, 0xFF1D5FD1);
+      drawRect(barLeft, barTop, barRight, barBottom, COLOR_TRACK);
+      int filled = barLeft + Math.round((float)(barRight - barLeft) * this.shownProgress);
+      if(filled > barLeft) {
+         drawRect(barLeft, barTop, filled, barBottom, COLOR_CYAN);
+         drawRect(barLeft, barTop, filled, barTop + Math.max(1, (barBottom - barTop) / 3), 0xFFB5F0FF);
       }
+      this.drawString(this.fontRendererObj, percent + "%", barRight + this.sx(10.0F), barTop, COLOR_TEXT);
 
-   }
-
-   private void drawBrand() {
-      int center = this.width >= 700?this.width * 2 / 3:this.width / 2;
-      int top = this.height >= 390?Math.max(105, this.height / 3 - 26):Math.max(58, this.height / 4);
-      float scale = this.width >= 700?1.8F:1.35F;
-      GlStateManager.pushMatrix();
-      GlStateManager.translate((float)center, (float)top, 0.0F);
-      GlStateManager.scale(scale, scale, 1.0F);
-      this.drawCenteredString(this.fontRendererObj, "LUNARHAVENX", 0, 0, -919553);
-      this.drawCenteredString(this.fontRendererObj, "C L I E N T", 0, 13, -11150849);
-      GlStateManager.popMatrix();
-      drawRect(center - 93, top + 39, center + 93, top + 40, -866788865);
-   }
-
-   private void drawProgress() {
-      boolean wide = this.width >= 700 && this.height >= 420;
-      int panelWidth = wide?Math.min(484, this.width - 280):Math.min(500, this.width - 32);
-      panelWidth = Math.max(180, panelWidth);
-      int panelLeft = wide?this.width - panelWidth - 18:(this.width - panelWidth) / 2;
-      int panelHeight = this.height >= 390?82:70;
-      int panelTop = Math.max(18, this.height - panelHeight - 26);
-      LunarUi.drawPanel(panelLeft, panelTop, panelWidth, panelHeight, false);
-      this.drawString(this.fontRendererObj, this.language.text("loadingTitle"), panelLeft + 12, panelTop + 9, -919553);
-      String clippedStatus = this.fontRendererObj.trimStringToWidth(this.status, panelWidth - 24);
-      this.drawString(this.fontRendererObj, clippedStatus, panelLeft + 12, panelTop + 22, -6572852);
-      int barLeft = panelLeft + 12;
-      int barWidth = panelWidth - 58;
-      int barY = panelTop + 39;
-      int progress = (int)((float)this.completedStages / 3.0F * (float)barWidth);
-      drawRect(barLeft, barY, barLeft + barWidth, barY + 8, -15389629);
-      if(progress > 0) {
-         drawRect(barLeft, barY, barLeft + progress, barY + 8, -11150849);
+      float[] columnX = new float[]{384.0F, 574.0F, 778.0F};
+      float[] rowY = new float[]{566.0F, 585.0F, 604.0F};
+      for(int i = 0; i < TOTAL_STAGES; ++i) {
+         int column = i / 3;
+         int row = i % 3;
+         int x = this.sx(columnX[column]);
+         int y = this.sy(rowY[row]);
+         boolean done = i < this.completedStages;
+         this.drawTick(x, y, done ? COLOR_CYAN : 0xFF2C4C86);
+         this.drawString(this.fontRendererObj, STAGE_LABELS[i], x + 11, y, done ? COLOR_TEXT : COLOR_MUTED);
       }
-
-      this.drawString(this.fontRendererObj, this.completedStages * 100 / 3 + "%", barLeft + barWidth + 7, barY, -919553);
-      this.drawString(this.fontRendererObj, this.language.text("loadingCompatibility"), panelLeft + 12, panelTop + 55, -6572852);
    }
 
-   private void drawTip() {
-      String tip = LunarMobileCompatibility.isAndroid()?this.language.text("tipAndroid"):this.language.text("tipDesktop");
-      tip = this.fontRendererObj.trimStringToWidth(tip, Math.max(80, this.width - 36));
-      this.drawCenteredString(this.fontRendererObj, tip, this.width / 2, this.height - 13, -919553);
+   /** Marca de verificação feita de pequenos quadrados, sem depender de glifos da fonte. */
+   private void drawTick(int x, int y, int color) {
+      int[][] points = new int[][]{{0, 4}, {1, 5}, {2, 6}, {3, 5}, {4, 4}, {5, 3}, {6, 2}, {7, 1}};
+      for(int i = 0; i < points.length; ++i) {
+         drawRect(x + points[i][0], y + points[i][1] - 1, x + points[i][0] + 1, y + points[i][1], color);
+      }
+   }
+
+   private void drawLiveResolution() {
+      this.fillArt(64.0F, 656.0F, 230.0F, 694.0F, 0xE004122E);
+      this.drawString(this.fontRendererObj, "Tema: Lunar", this.sx(66.0F), this.sy(662.0F), COLOR_MUTED);
+      this.drawString(this.fontRendererObj, "Resolução: " + this.mc.displayWidth + "x" + this.mc.displayHeight,
+         this.sx(66.0F), this.sy(676.0F), COLOR_MUTED);
+   }
+
+   /** Versão simples, usada só se a arte não existir no pacote de recursos. */
+   private void drawPlainProgress() {
+      int panelWidth = Math.max(180, Math.min(500, this.width - 32));
+      int left = (this.width - panelWidth) / 2;
+      int top = Math.max(18, this.height - 72);
+      drawRect(left, top, left + panelWidth, top + 50, COLOR_PANEL);
+      this.drawString(this.fontRendererObj, "CARREGANDO MÓDULOS...", left + 10, top + 8, COLOR_TEXT);
+      int barLeft = left + 10;
+      int barRight = left + panelWidth - 46;
+      drawRect(barLeft, top + 26, barRight, top + 34, COLOR_TRACK);
+      drawRect(barLeft, top + 26, barLeft + Math.round((float)(barRight - barLeft) * this.shownProgress), top + 34, COLOR_CYAN);
+      this.drawString(this.fontRendererObj, Math.round(this.shownProgress * 100.0F) + "%", barRight + 6, top + 26, COLOR_TEXT);
    }
 
    public boolean doesGuiPauseGame() {

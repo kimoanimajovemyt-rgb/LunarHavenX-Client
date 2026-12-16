@@ -74,6 +74,7 @@ jobs:
           path: |
             LunarHavenX-1.0.0/shots/
             lhx-data/instances/default/logs/
+            lhx-data/instances/default/screenshots/
             lhx-data/instances/default/crash-reports/
             lhx-data/instances/default/config/
             lhx-data/versions/LunarHavenX-1.8.9/LunarHavenX-1.8.9.json
